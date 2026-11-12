@@ -43,4 +43,4 @@ describe("shortenReference (libellé du relevé)", () => {
 });
 
 import { formatDocumentReference as fdr } from "./document-reference";
-test("bon de retour RET-261112-002 → |RET|26|2", () => { expect(fdr("RET-261112-002")).toBe("|RET|26|2"); });
+it("bon de retour RET-261112-002 → |RET|26|2", () => { expect(fdr("RET-261112-002")).toBe("|RET|26|2"); });
