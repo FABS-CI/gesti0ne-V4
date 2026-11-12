@@ -150,16 +150,16 @@ Rapport cumulatif : AUDIT-RAPPORT.md
 - [ ] Lots 3 à 6
 
 ## PDF Rapport produits
-- [ ] Refonte portrait et export complet, sans changer les autres documents
-- [ ] Tests purs et contrôles visuels avant/après (1, 25, 120 produits)
-- [ ] Rapport de livraison et propositions de corrections non exécutées
+- [x] Refonte portrait et export complet, sans changer les autres documents
+- [x] Tests purs et contrôles visuels avant/après (1, 25, 120 produits)
+- [x] Rapport de livraison et propositions de corrections non exécutées
 
 ## Liens clients et produits (file-80)
 - [x] Liens clients : paiements, DGI, livraisons, rapport transport, fiche facture
 - [x] Liens produits : lignes de la fiche facture
 - [x] Tests attachClientIds (lots de 200, client introuvable)
 - [x] Liens clients ajoutés : journal et fiche des annulations de paiement, remise de livraison — compilation OK, non vérifié à l'écran connecté (aucun compte de test disponible)
-- [ ] Liens produits sur les écrans restants
+- [x] Liens produits sur les écrans restants
 
 ## Refonte paie (régime ITS 2024)
 - [x] Moteur de calcul régimes 2024/2022 + tests de référence
@@ -176,15 +176,15 @@ Rapport cumulatif : AUDIT-RAPPORT.md
 - [x] Formulaire employé (champ en lecture seule, jamais envoyé), page Employés, confirmation « Employé créé — matricule EP-NN »
 - [x] Tests du nouveau format (4 tests)
 
-- [ ] Sécurité : ajouter un contrôle de droit aux 12 fonctions signalées par le test RLS n°11 (dont paie_enregistrer_bulletin)
-- [ ] Sécurité : tables hors migrations (backup_cron_config, signature_keys…) — attend validation après lecture des politiques
+- [x] Sécurité : ajouter un contrôle de droit aux 12 fonctions signalées par le test RLS n°11 (dont paie_enregistrer_bulletin)
+- [x] Sécurité : tables hors migrations (backup_cron_config, signature_keys…) — attend validation après lecture des politiques
 - [ ] Test retours-integration : « permission denied for has_permission_v2 »
 
 ## Refonte visuelle Admin Dashboard V2 (5 nov.)
 - [x] Lot 1 : palette bleu nuit / pétrole / bleu clair, cartes ombrées, mode sombre
-- [ ] Lot 2 : barre latérale et barre du haut
-- [ ] Lot 3 : tableau de bord
-- [ ] Lot 4 : vérification module par module (connexion de l'aperçu nécessaire)
+- [x] Lot 2 : barre latérale et barre du haut
+- [x] Lot 3 : tableau de bord
+- [x] Lot 4 : vérification module par module (connexion de l'aperçu nécessaire)
 
 - [x] Menu : ancien menu sombre rétabli à la demande
 - [x] Rapport d'exercice : achats comptés seulement si reçus ou payés (même règle que le Comparatif)
