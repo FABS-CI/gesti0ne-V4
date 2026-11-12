@@ -1,10 +1,10 @@
 // Construit un relevé bancaire client unique : factures, paiements et retours.
-import { shortenReference } from "@/lib/document-reference";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase as browserSupabase } from "@/integrations/supabase/client";
 import type { EtatCompteLigne } from "@/lib/pdf/fabsTemplates";
 import type { Database } from "@/integrations/supabase/types";
 import { retourFinancierValide, computeSoldeClient } from "@/lib/pdf/etat-compte-solde";
+import { statementLineLabel } from "@/lib/pdf/statement-labels";
 
 export type EtatCompteClientArgs = {
   clientId: string;
@@ -200,22 +200,9 @@ export async function loadReleveClient(
               String(paiementsFlat.find((p) => p.reference === l.reference)?.facture_id ?? ""),
             )
           : l.reference,
-    libelle:
-      l.type === "Facture"
-        ? `Facture client ${shortenReference(l.reference)}`
-        : l.type === "Paiement"
-          ? `Paiement de la facture ${
-              shortenReference(
-                factureRefParId.get(
-                  String(paiementsFlat.find((p) => p.reference === l.reference)?.facture_id ?? ""),
-                ) ?? null,
-              ) || "—"
-            }`
-          : l.type === "Avoir"
-            ? `Retour sur facture ${
-                shortenReference(factureRefParRetour.get(l.reference) ?? null) || "—"
-              }`
-            : "",
+    // Le libellé reste un simple nom d'opération : la colonne RÉFÉRENCE porte déjà
+    // la référence du document, et la colonne d'origine celle de la facture liée.
+    libelle: statementLineLabel(l.type),
   }));
 
   const ref = cli?.reference || "RELEVÉ"; // Plus d'identifiant technique composite
