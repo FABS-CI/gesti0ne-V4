@@ -16,10 +16,15 @@ const TYPE_MAP: Record<string, string> = {
   REC: "REC",
 };
 
+/** Bons de retour : RET-AAMMJJ-NNN → |RET|AA|N. */
+const RET_RE = /^RET-(\d{2})\d{4}-0*(\d+)$/i;
+
 const RE = /^([A-Z]+)-(\d{2}|\d{4})-0*(\d+)$/i;
 
 export function formatDocumentReference(ref: string | null | undefined): string {
   const raw = (ref ?? "").trim();
+  const r = RET_RE.exec(raw);
+  if (r) return `|RET|${r[1]}|${parseInt(r[2], 10)}`;
   const m = RE.exec(raw);
   if (!m) return raw;
   const type = TYPE_MAP[m[1].toUpperCase()];
