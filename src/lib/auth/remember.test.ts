@@ -4,7 +4,7 @@ import { applyRememberPolicy, initRememberPolicyFromStorage, SESSION_MARKER } fr
 
 const TOKEN = "sb-test-auth-token";
 function clearCookie() {
-  document.cookie = `${SESSION_MARKER}=; path=/; max-age=0`;
+  document.cookie = `${SESSION_MARKER}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
 describe("Se souvenir de moi", () => {
