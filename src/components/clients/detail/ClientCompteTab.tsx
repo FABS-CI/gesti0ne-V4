@@ -1,4 +1,5 @@
 import { formatDocumentReference } from "@/lib/document-reference";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { AlertTriangle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Kpi } from "./shared";
@@ -76,7 +77,7 @@ export function ClientCompteTab({
                 <span className="font-mono text-xs">{formatDocumentReference(f.reference)}</span>
                 <span className="text-muted-foreground">{frDate(f.date_facture)}</span>
                 <span className="font-semibold text-destructive">
-                  {formatFCFA(Number(f.montant_total) - Number(f.montant_paye))}
+                  {formatFCFA(resteFacture(f))}
                 </span>
               </button>
             ))}

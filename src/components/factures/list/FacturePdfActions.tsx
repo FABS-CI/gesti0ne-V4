@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { toast } from "sonner";
 import { Receipt, Truck, CircleDollarSign, Loader2 } from "lucide-react";
 import { friendlyError } from "@/lib/friendly-error";
@@ -43,7 +44,7 @@ export function FacturePdfActions({ facture: f, pdfState: st }: Props) {
   const { has, isLoading: permsLoading } = usePermissions();
   const canPayer = !permsLoading && has("paiements.creer");
   const [solderOpen, setSolderOpen] = useState(false);
-  const reste = Number(f.montant_total) - Number(f.montant_paye);
+  const reste = resteFacture(f);
   const commandeId = f.commande_id ?? null;
   const showSolder = canPayer && !!commandeId && reste > 0 && f.statut !== "annulee";
 
