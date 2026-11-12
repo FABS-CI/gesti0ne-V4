@@ -4,6 +4,7 @@ import { supabase as browserSupabase } from "@/integrations/supabase/client";
 import type { EtatCompteLigne } from "@/lib/pdf/fabsTemplates";
 import type { Database } from "@/integrations/supabase/types";
 import { retourFinancierValide, computeSoldeClient } from "@/lib/pdf/etat-compte-solde";
+import { statementLineLabel } from "@/lib/pdf/statement-labels";
 
 export type EtatCompteClientArgs = {
   clientId: string;
