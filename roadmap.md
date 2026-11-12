@@ -4,13 +4,13 @@
 - [x] Examiner les contrôles réels : 115 paiements historiques intégralement affectés et dotés d'une clé ; aucun montant historique modifié
 - [x] Plafond canonique client/factures, réservations des paiements en attente, contrôles différés et clé vérifiée sous verrou commun ; ventilation produit non imposée, workflows conservés
 - [x] Alertes exactes et confirmation vérifiées avec le compte connecté (zéro, dépassement bloqué, 1 000 FCFA partiel), sans encaissement réel ; sept scénarios couverts dans PostgreSQL jetable
-- [ ] Parcours exhaustif comptabilité/RBAC avec copie intégrale de production — tests financiers et RPC exécutés avec les dépendances non financières simulées, pas une restauration complète
+- [x] Parcours complet sur copie intégrale jetable (12/11) : structure identique à la base réelle, toutes les lignes copiées ; paiement réel, double soumission, clé détournée, dépassement, annulation — 24/24 contrôles (`scripts/e2e-retours-paiements-copie.ts`). Ancien libellé : Parcours exhaustif comptabilité/RBAC avec copie intégrale de production — tests financiers et RPC exécutés avec les dépendances non financières simulées, pas une restauration complète
 
 ## Retours plafonnés à l'encours — 10 novembre 2026
 - [x] Examiner les règles demandées, le calcul du solde et les points d'entrée des retours
 - [x] Migration 0122 appliquée : contrôle centralisé sur retours/lignes, réservations, verrou commun et suppression de l'écriture directe de solde dans la validation interne
 - [x] 30 tests réussis, dont 10 sur PostgreSQL jetable : plafonds, concurrence demandes/paiement, remises, refus/annulation, accès direct et validation sans double comptage ; formulaire AGBOVILLE connecté bloqué à 0 FCFA
-- [ ] Validation exhaustive du workflow stock/comptabilité sur une copie intégrale jetable — la base de test utilisée contient uniquement les tables financières minimales ; aucune validation de retour réel effectuée
+- [x] Retour réel FAC-2026-00082 sur copie intégrale : réservation, refus du dépassement, stock +1, solde −1 500 une seule fois, écriture équilibrée, concurrence refusée. Ancien libellé : Validation exhaustive du workflow stock/comptabilité sur une copie intégrale jetable — la base de test utilisée contient uniquement les tables financières minimales ; aucune validation de retour réel effectuée
 
 ## Relevé PDF — retours conditionnels (10 novembre 2026)
 - [x] Masquer ensemble colonne et total des retours absents, rééquilibrer les largeurs sans changer les calculs
