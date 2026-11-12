@@ -114,6 +114,11 @@ export function FacturesImpayeesCard({
                     </TableCell>
                     <TableCell className="text-right text-success">
                       {formatFCFA(Number(f.montant_paye))}
+                      {Number(f.montant_retours) > 0 && (
+                        <div className="text-xs font-normal text-muted-foreground">
+                          Retours : {formatFCFA(Number(f.montant_retours))}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-semibold text-destructive">
                       {formatFCFA(Number(f.solde))}
