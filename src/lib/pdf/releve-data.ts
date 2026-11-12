@@ -200,21 +200,15 @@ export async function loadReleveClient(
               String(paiementsFlat.find((p) => p.reference === l.reference)?.facture_id ?? ""),
             )
           : l.reference,
+    // Le libellé reste un simple nom d'opération : la colonne RÉFÉRENCE porte déjà
+    // la référence du document, et la colonne d'origine celle de la facture liée.
     libelle:
       l.type === "Facture"
-        ? `Facture client ${shortenReference(l.reference)}`
+        ? "Facture"
         : l.type === "Paiement"
-          ? `Paiement de la facture ${
-              shortenReference(
-                factureRefParId.get(
-                  String(paiementsFlat.find((p) => p.reference === l.reference)?.facture_id ?? ""),
-                ) ?? null,
-              ) || "—"
-            }`
+          ? "Paiement"
           : l.type === "Avoir"
-            ? `Retour sur facture ${
-                shortenReference(factureRefParRetour.get(l.reference) ?? null) || "—"
-              }`
+            ? "Retour"
             : "",
   }));
 
