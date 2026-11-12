@@ -171,6 +171,7 @@ export type ClientRelations = {
     date_facture: string;
     montant_total: number;
     montant_paye: number;
+    montant_retours?: number;
   }>;
   paiements: Array<{
     paiement_id: string;
