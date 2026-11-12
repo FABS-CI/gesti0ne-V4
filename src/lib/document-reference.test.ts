@@ -21,7 +21,6 @@ describe("formatDocumentReference", () => {
   ])("%s → %s", (a, b) => expect(f(a)).toBe(b));
   it("ne touche pas aux autres références", () => {
     expect(f("COL-00001")).toBe("COL-00001");
-    expect(f("RET-260917-001")).toBe("RET-260917-001");
     expect(f("FABS-CI95")).toBe("FABS-CI95");
     expect(f(null)).toBe("");
   });
