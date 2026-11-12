@@ -876,6 +876,13 @@
       "when": 1794487389518,
       "tag": "0126_securite_lecture_comptes_actifs",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1794494256503,
+      "tag": "0127_signature_keys_lecture_serveur_seule",
+      "breakpoints": true
     }
   ]
 }
