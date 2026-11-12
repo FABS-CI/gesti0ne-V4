@@ -201,14 +201,7 @@ export async function loadReleveClient(
           : l.reference,
     // Le libellé reste un simple nom d'opération : la colonne RÉFÉRENCE porte déjà
     // la référence du document, et la colonne d'origine celle de la facture liée.
-    libelle:
-      l.type === "Facture"
-        ? "Facture"
-        : l.type === "Paiement"
-          ? "Paiement"
-          : l.type === "Avoir"
-            ? "Retour"
-            : "",
+    libelle: statementLineLabel(l.type),
   }));
 
   const ref = cli?.reference || "RELEVÉ"; // Plus d'identifiant technique composite
