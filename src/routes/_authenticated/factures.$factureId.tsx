@@ -1,4 +1,5 @@
 import { ClientLink } from "@/components/common/ClientLink";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { formatDocumentReference } from "@/lib/document-reference";
@@ -162,7 +163,7 @@ function FactureDetailPage() {
               totalVente: Number(facture.montant_total),
               montantHT: Number(facture.montant_total),
               paye: Number(facture.montant_paye),
-              soldeDu: Math.max(0, Number(facture.montant_total) - Number(facture.montant_paye)),
+              soldeDu: resteFacture(facture),
               statut: statut ? { label: statut.label, color: statut.color } : null,
             };
             return (

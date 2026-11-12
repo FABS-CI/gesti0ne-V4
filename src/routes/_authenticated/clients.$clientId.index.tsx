@@ -1,4 +1,5 @@
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -99,7 +100,7 @@ function ClientDetailInner({ clientId }: { clientId: string }) {
   const type = TYPE_COLOR[normalizeTypeClient(client.type_client)];
   const encoursFactures = factures.reduce((s, f) => {
     if (f.statut === "annulee" || f.statut === "avoir") return s;
-    const solde = Number(f.montant_total) - Number(f.montant_paye);
+    const solde = resteFacture(f);
     return solde > 0 ? s + solde : s;
   }, 0);
   const soldeClient = Number(client.solde) || 0;
@@ -111,7 +112,7 @@ function ClientDetailInner({ clientId }: { clientId: string }) {
     (f) =>
       f.statut !== "annulee" &&
       f.statut !== "avoir" &&
-      Number(f.montant_total) - Number(f.montant_paye) > 0,
+      resteFacture(f) > 0,
   );
   const creditDisponible = Math.max(0, plafond - encours);
 

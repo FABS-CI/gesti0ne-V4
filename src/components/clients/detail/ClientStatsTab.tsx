@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatFCFA } from "@/lib/format";
@@ -50,7 +51,7 @@ export function ClientStatsTab({
   const soldeRestant = Math.max(0, caFacture - totalPaye);
   const facturesEnRetard = factures.filter((f) => {
     if (f.statut === "annulee" || f.statut === "avoir") return false;
-    const solde = Number(f.montant_total) - Number(f.montant_paye);
+    const solde = resteFacture(f);
     if (solde <= 0) return false;
     const d = new Date(f.date_facture);
     return Date.now() - d.getTime() > 30 * 24 * 60 * 60 * 1000;

@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/common/PageHeader";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { ClientLink } from "@/components/common/ClientLink";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -251,7 +252,7 @@ function FacturesPage() {
         f.client_nom ?? "",
         String(f.montant_total),
         String(f.montant_paye),
-        String(Number(f.montant_total) - Number(f.montant_paye)),
+        String(resteFacture(f)),
         STATUT_FACTURE_LABEL[f.statut]?.label ?? f.statut,
       ]),
       {
@@ -293,7 +294,7 @@ function FacturesPage() {
         f.client_nom ?? "",
         formatFCFA(Number(f.montant_total), false),
         formatFCFA(Number(f.montant_paye), false),
-        formatFCFA((Number(f.montant_total) - Number(f.montant_paye)), false),
+        formatFCFA((resteFacture(f)), false),
         STATUT_FACTURE_LABEL[f.statut]?.label ?? f.statut,
       ]),
       filtres,
@@ -455,7 +456,7 @@ function FacturesPage() {
               ) : (
                 factures.map((f) => {
                   const statutMeta = STATUT_FACTURE_LABEL[f.statut];
-                  const reste = Number(f.montant_total) - Number(f.montant_paye);
+                  const reste = resteFacture(f);
                   const fneInfo = fneMap[f.facture_id];
                   const enRetard =
                     !!f.date_echeance &&

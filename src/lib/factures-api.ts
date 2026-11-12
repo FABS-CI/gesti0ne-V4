@@ -1,4 +1,5 @@
 import { pgSafe } from "@/lib/postgrest-filter";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { supabase } from "@/integrations/supabase/client";
 
 export const STATUTS_FACTURE = [
@@ -178,7 +179,7 @@ export async function listFacturesPaginated(params: {
   );
 
   return {
-    items: (await withLiveClientNom(items)) as Facture[],
+    items: (await attachRetoursFactures((await withLiveClientNom(items)) as Facture[])) as Facture[],
     totalCount: count ?? (items?.length ?? 0),
     sumMontantTotal,
     sumMontantPaye,
@@ -219,7 +220,8 @@ export async function getFacture(id: string) {
     .eq("facture_id", id)
     .maybeSingle();
   if (error) throw error;
-  return data as Facture | null;
+  if (!data) return null;
+  return (await attachRetoursFactures([data as Facture]))[0] as Facture;
 }
 
 export async function getFacturePaiements(factureId: string) {

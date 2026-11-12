@@ -1,4 +1,5 @@
 import {
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
   drawHeader,
   drawFooter,
   addPageNumbers,
@@ -80,7 +81,7 @@ export async function buildClientHistoriquePDF(
   const totalAvoirs = rel.avoirs.reduce((s, a) => s + Number(a.montant), 0);
   const encours = rel.factures.reduce((s, f) => {
     if (f.statut === "annulee" || f.statut === "avoir") return s;
-    const solde = Number(f.montant_total) - Number(f.montant_paye);
+    const solde = resteFacture(f);
     return solde > 0 ? s + solde : s;
   }, 0);
 

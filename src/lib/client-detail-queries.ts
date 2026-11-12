@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { supabase } from "@/integrations/supabase/client";
 import type { Client, ClientRelations } from "@/lib/clients-api";
 
@@ -44,7 +45,7 @@ export const clientFacturesQO = (clientId: string) =>
         .eq("client_id", clientId)
         .order("date_facture", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as ClientRelations["factures"];
+      return (await attachRetoursFactures((data ?? []) as ClientRelations["factures"])) as ClientRelations["factures"];
     },
     staleTime: SLICE_STALE,
   });
