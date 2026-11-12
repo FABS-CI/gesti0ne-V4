@@ -43,3 +43,4 @@
 - `src/routes/__root.tsx` injects a dev-only `$RefreshReg$` stub before the bundle because the dev bundler can evaluate shared chunks before its refresh preamble (blank preview); it is absent in production builds.
 - Shared reference tables and the product-covers bucket allow reads only for `account_is_active(auth.uid())` (admin-created active profile), never bare `auth.uid() IS NOT NULL` or `true`. Why: open auth sign-up would otherwise make them readable to strangers.
 - `signature_keys` has no client policy or grant: certification and QR verification read keys only server-side with the service role (`certification.server.ts`). Why: no browser ever needs the key table.
+- "Se souvenir de moi" unchecked relies on a browser-session marker (session cookie + sessionStorage) checked by `src/lib/auth/remember-boot.ts`, imported first in `src/start.ts` and `src/router.tsx`; never use `pagehide`. Why: pagehide also fires on reload and logged users out on every refresh.

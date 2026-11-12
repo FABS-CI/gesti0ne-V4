@@ -1,17 +1,20 @@
 /**
  * Politique de persistance de session en fonction du choix "Se souvenir de moi".
  *
- * - remember = true  : le token Supabase reste dans localStorage (persistance
- *   durable, y compris après fermeture de l'APK / du navigateur).
- * - remember = false : on installe un handler qui purge le token à la fermeture
- *   de la page (pagehide) pour que la session ne survive pas à la prochaine
- *   ouverture de l'APK.
+ * - remember = true  : le token reste stocké durablement (survit à la fermeture
+ *   du navigateur / de l'APK).
+ * - remember = false : la session dure le temps de la session du navigateur.
+ *   Un marqueur de session (cookie sans date d'expiration + sessionStorage) est
+ *   posé à la connexion ; il survit aux rechargements et aux autres onglets,
+ *   mais disparaît à la fermeture du navigateur. Au démarrage suivant, s'il est
+ *   absent, le token est purgé avant que le client d'authentification ne le lise.
  *
- * Idempotent : les handlers précédents sont retirés avant chaque application.
+ * On n'utilise plus `pagehide` : cet événement se déclenche aussi lors d'un
+ * simple rechargement et déconnectait l'utilisateur à chaque F5.
  */
 
-const FLAG_KEY = "auth:remember";
-let installedHandler: ((this: Window, ev: Event) => void) | null = null;
+export const REMEMBER_FLAG_KEY = "auth:remember";
+export const SESSION_MARKER = "fabs_session_alive";
 
 function clearSupabaseAuthTokens() {
   try {
@@ -26,36 +29,60 @@ function clearSupabaseAuthTokens() {
   }
 }
 
-export function applyRememberPolicy(remember: boolean) {
-  if (typeof window === "undefined") return;
-
+function markBrowserSession() {
   try {
-    window.localStorage.setItem(FLAG_KEY, remember ? "1" : "0");
+    const secure = window.location.protocol === "https:";
+    // Pas de Max-Age/Expires : cookie de session, effacé à la fermeture.
+    // SameSite=None + Partitioned pour fonctionner aussi dans l'aperçu encadré.
+    document.cookie = `${SESSION_MARKER}=1; path=/${secure ? "; SameSite=None; Secure; Partitioned" : "; SameSite=Lax"}`;
   } catch {
     /* ignore */
   }
-
-  if (installedHandler) {
-    window.removeEventListener("pagehide", installedHandler);
-    installedHandler = null;
-  }
-
-  if (!remember) {
-    installedHandler = () => clearSupabaseAuthTokens();
-    window.addEventListener("pagehide", installedHandler);
+  try {
+    window.sessionStorage.setItem(SESSION_MARKER, "1");
+  } catch {
+    /* ignore */
   }
 }
 
+export function hasBrowserSessionMarker(): boolean {
+  try {
+    if (document.cookie.split(";").some((c) => c.trim().startsWith(`${SESSION_MARKER}=`))) return true;
+  } catch {
+    /* ignore */
+  }
+  try {
+    return window.sessionStorage.getItem(SESSION_MARKER) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function applyRememberPolicy(remember: boolean) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(REMEMBER_FLAG_KEY, remember ? "1" : "0");
+  } catch {
+    /* ignore */
+  }
+  if (!remember) markBrowserSession();
+}
+
 /**
- * À appeler au démarrage : si l'utilisateur avait décoché "Se souvenir de moi"
- * lors d'une session précédente, on réinstalle le handler de purge.
+ * À appeler le plus tôt possible au démarrage : si "Se souvenir de moi" était
+ * décoché et que la session du navigateur est nouvelle, on purge le token.
+ * Un rechargement garde le marqueur et donc la session.
  */
 export function initRememberPolicyFromStorage() {
   if (typeof window === "undefined") return;
   try {
-    const flag = window.localStorage.getItem(FLAG_KEY);
-    if (flag === "0") applyRememberPolicy(false);
+    if (window.localStorage.getItem(REMEMBER_FLAG_KEY) !== "0") return;
   } catch {
-    /* ignore */
+    return;
   }
+  if (hasBrowserSessionMarker()) {
+    markBrowserSession(); // rafraîchit le marqueur (ex. nouvel onglet)
+    return;
+  }
+  clearSupabaseAuthTokens();
 }
