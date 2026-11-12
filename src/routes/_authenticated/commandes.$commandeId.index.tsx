@@ -1,3 +1,4 @@
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
 import { PageHeader } from "@/components/common/PageHeader";
 import { formatDocumentReference } from "@/lib/document-reference";
@@ -300,7 +301,7 @@ function CommandeDetailPage() {
                       />
                     </TableCell>
                     <TableCell>
-                      <div className="font-medium">{l.designation}</div>
+                      <div className="font-medium"><ProduitLink produitId={l.produit_id} nom={l.designation} /></div>
                       <div className="text-xs text-muted-foreground font-mono">
                         {l.reference_produit || "—"}
                       </div>

@@ -1,3 +1,4 @@
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -216,7 +217,7 @@ function AchatDetailPage() {
                         className="shadow-sm"
                       />
                     </TableCell>
-                    <TableCell className="font-medium">{l.designation}</TableCell>
+                    <TableCell className="font-medium"><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="font-mono text-xs">
                       {l.reference_produit ?? "—"}
                     </TableCell>

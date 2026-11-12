@@ -69,9 +69,9 @@
 - [x] Arbitrage I.G.R régime 2022 : formule 2024 retenue (0 FCFA correct) — décision du 12 novembre
 
 ## Liens clients et produits (file-80)
-- [ ] Enrichir les lectures avec les identifiants réels, par lots de 200
-- [ ] Liens sur les écrans internes demandés, sans modifier PDF/public/sélecteurs
-- [ ] Tests du repli sans identifiant et clic sans propagation, navigation réelle
+- [x] Enrichir les lectures avec les identifiants réels, par lots de 200
+- [x] Liens sur les écrans internes : clients partout ; produits sur fiches facture, commande, proforma, retour, achat, spécimen, incident, inventaire, ventilation paiement (formulaires de saisie exclus)
+- [x] Navigation réelle connectée : commande → fiche produit OK ; repli texte sans identifiant
 
 Livrable par module : rapport (gravité) + correction des problèmes critiques.
 

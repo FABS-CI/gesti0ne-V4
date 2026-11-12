@@ -1,3 +1,4 @@
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -195,7 +196,7 @@ function SpecimenDetailPage() {
                     <TableCell className="font-mono text-xs">
                       {l.reference_produit ?? "—"}
                     </TableCell>
-                    <TableCell>{l.designation}</TableCell>
+                    <TableCell><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="text-right">{l.quantite}</TableCell>
                   </TableRow>
                 ))

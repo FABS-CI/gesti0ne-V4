@@ -1,3 +1,4 @@
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -268,7 +269,7 @@ function IncidentDetailPage() {
               <TableBody>
                 {lignes.map((l) => (
                   <TableRow key={l.ligne_id}>
-                    <TableCell className="font-medium">{l.designation}</TableCell>
+                    <TableCell className="font-medium"><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="font-mono text-xs">
                       {l.reference_produit ?? "—"}
                     </TableCell>
