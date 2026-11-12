@@ -8095,6 +8095,13 @@ export type Database = {
         }
         Relationships: []
       }
+      factures_retours_valides: {
+        Row: {
+          facture_id: string | null
+          montant_retours: number | null
+        }
+        Relationships: []
+      }
       paie_parametres: {
         Row: {
           actif: boolean | null
