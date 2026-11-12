@@ -20,6 +20,7 @@ export type FactureImpayeeRow = {
   montant_paye: number | string;
   solde: number | string;
   statut: string;
+  montant_retours?: number | string | null;
 };
 
 type Props = {
