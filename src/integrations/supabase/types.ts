@@ -9598,6 +9598,7 @@ export type Database = {
           date_facture: string
           facture_id: string
           montant_paye: number
+          montant_retours: number
           montant_total: number
           reference: string
           solde: number

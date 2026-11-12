@@ -361,6 +361,8 @@ export type FactureImpayee = {
   montant_paye: number;
   solde: number;
   statut: string;
+  /** Retours validés rattachés à la facture, déjà déduits de `solde`. */
+  montant_retours?: number;
 };
 
 export async function listFacturesImpayeesClient(clientId: string) {
