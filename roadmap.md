@@ -60,7 +60,7 @@
 - [x] Lot 1 : contrôle de statut dans les fonctions serveur, suspension Auth par identifiant avec erreurs contrôlées ; compilation validée
 - [ ] Lot 1 : droits SQL, rôles actifs et champs de profil — bloque sur simulation de restauration authentifiée : session expirée, renouvellement personnel indisponible ; aucune migration appliquée
 - [x] Lot 1 : validation connectée du contrôle de statut (compte actif : tableau de bord, clients, paie, comptabilité OK)
-- [ ] Lot 1 : session perdue au rechargement quand « Se souvenir de moi » est décoché — à analyser
+- [x] Lot 1 : « Se souvenir de moi » décoché — session gardée au rechargement, effacée à la fermeture du navigateur (3 tests + contrôle connecté)
 
 ## Paramètres Paie CI — demande du 22 octobre 2026
 - [x] Source unique régime, paramètres éditables et audit, suppression du chemin legacy
