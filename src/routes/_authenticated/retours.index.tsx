@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ClientLink } from "@/components/common/ClientLink";
@@ -321,7 +322,7 @@ function RetoursListPage() {
                       return (
                     <TableRow key={r.retour_id} className="hover:bg-muted/30 transition-colors">
                       <TableCell className="font-mono font-medium text-xs md:text-xs whitespace-nowrap">
-                        {r.numero || r.reference}
+                        {formatDocumentReference(r.numero || r.reference)}
                       </TableCell>
                       <TableCell className="text-xs whitespace-nowrap">
                         {formatDate(r.date_retour)}

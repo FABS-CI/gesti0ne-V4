@@ -21,7 +21,6 @@ describe("formatDocumentReference", () => {
   ])("%s → %s", (a, b) => expect(f(a)).toBe(b));
   it("ne touche pas aux autres références", () => {
     expect(f("COL-00001")).toBe("COL-00001");
-    expect(f("RET-260917-001")).toBe("RET-260917-001");
     expect(f("FABS-CI95")).toBe("FABS-CI95");
     expect(f(null)).toBe("");
   });
@@ -42,3 +41,6 @@ describe("shortenReference (libellé du relevé)", () => {
     expect(s(null)).toBe("");
   });
 });
+
+import { formatDocumentReference as fdr } from "./document-reference";
+it("bon de retour RET-261112-002 → |RET|26|2", () => { expect(fdr("RET-261112-002")).toBe("|RET|26|2"); });

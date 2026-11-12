@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -171,7 +172,7 @@ function RetourDetailPage() {
     );
 
   const st = STATUT_RETOUR_LABEL[retour.statut];
-  const titre = retour.numero ?? retour.reference;
+  const titre = formatDocumentReference(retour.numero ?? retour.reference);
   const version = retour.version_no ?? 1;
 
   const canReceptionner =
