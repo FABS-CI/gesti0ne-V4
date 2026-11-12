@@ -158,6 +158,8 @@ Rapport cumulatif : AUDIT-RAPPORT.md
 - [x] Liens clients : paiements, DGI, livraisons, rapport transport, fiche facture
 - [x] Liens produits : lignes de la fiche facture
 - [x] Tests attachClientIds (lots de 200, client introuvable)
+- [x] Liens clients ajoutés : journal et fiche des annulations de paiement, remise de livraison — compilation OK, non vérifié à l'écran connecté (aucun compte de test disponible)
+- [ ] Liens produits sur les écrans restants
 
 ## Refonte paie (régime ITS 2024)
 - [x] Moteur de calcul régimes 2024/2022 + tests de référence
