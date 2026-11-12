@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
+import { ClientLink } from "@/components/common/ClientLink";
 
 export const Route = createFileRoute("/_authenticated/admin/audit-paiements/$auditId")({
   component: AuditPaiementDetailPage,
@@ -108,7 +109,9 @@ function AuditPaiementDetailPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">Client</CardTitle>
           </CardHeader>
-          <CardContent className="font-medium">{paiement?.client_nom ?? "—"}</CardContent>
+          <CardContent className="font-medium">
+            <ClientLink clientId={audit.client_id} nom={paiement?.client_nom ?? audit.client_nom} />
+          </CardContent>
         </Card>
       </div>
 
