@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -131,7 +132,7 @@ function IncidentDetailPage() {
           <AlertTriangle className="h-6 w-6 text-warning" />
           <div>
             <p className="ds-overline">Logistique</p>
-            <h1 className="ds-page-title mt-1">Incident {incident.numero ?? incident.reference}</h1>
+            <h1 className="ds-page-title mt-1">Incident {formatDocumentReference(incident.numero ?? incident.reference)}</h1>
             <p className="text-sm text-muted-foreground">{typeLabel}</p>
           </div>
         </div>
@@ -206,7 +207,7 @@ function IncidentDetailPage() {
           </div>
           <div className="text-right text-xs">
             <p>
-              <strong>N° :</strong> {incident.numero ?? incident.reference}
+              <strong>N° :</strong> {formatDocumentReference(incident.numero ?? incident.reference)}
             </p>
             <p>
               <strong>Date :</strong> {frDate(incident.date_incident)}
@@ -217,7 +218,7 @@ function IncidentDetailPage() {
         <div className="grid gap-4 sm:grid-cols-2 text-sm">
           <div>
             <p className="text-muted-foreground">Numéro</p>
-            <p className="font-mono font-semibold">{incident.numero ?? incident.reference}</p>
+            <p className="font-mono font-semibold">{formatDocumentReference(incident.numero ?? incident.reference)}</p>
           </div>
           <div>
             <p className="text-muted-foreground">Date</p>

@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDateTime } from "@/lib/format";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -459,7 +460,7 @@ function EditTourneePage() {
             <div>
               <p className="ds-overline">Logistique</p>
               <h1 className="ds-page-title mt-1">
-                Tournée <span className="font-mono text-primary">{form.reference}</span>
+                Tournée <span className="font-mono text-primary">{formatDocumentReference(form.reference)}</span>
               </h1>
               <p className="text-xs text-muted-foreground mt-1">
                 Gérer les colis affectés, les coûts et le statut de la tournée.
@@ -646,7 +647,7 @@ function EditTourneePage() {
                           : form.cloture_by
                             ? `Par utilisateur ${form.cloture_by.slice(0, 8)}…`
                             : "Auteur inconnu"}
-                        <span className="ml-1">· Tournée {form.reference}</span>
+                        <span className="ml-1">· Tournée {formatDocumentReference(form.reference)}</span>
                       </div>
                     </>
                   }

@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -117,7 +118,7 @@ function SpecimenDetailPage() {
           </Button>
           <Gift className="h-6 w-6 text-primary" />
           <div>
-            <h1 className="ds-page-title">{data.numero}</h1>
+            <h1 className="ds-page-title">{formatDocumentReference(data.numero)}</h1>
             <p className="text-sm text-muted-foreground">
               {formatDate(data.date_envoi)} — {data.etablissement}
             </p>
@@ -209,7 +210,7 @@ function SpecimenDetailPage() {
       <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Annuler le spécimen {data.numero} ?</AlertDialogTitle>
+            <AlertDialogTitle>Annuler le spécimen {formatDocumentReference(data.numero)} ?</AlertDialogTitle>
             <AlertDialogDescription>
               Le stock sera réinjecté ({data.total_quantite} article(s)).
             </AlertDialogDescription>

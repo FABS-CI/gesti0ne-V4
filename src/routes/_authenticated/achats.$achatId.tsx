@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -118,7 +119,7 @@ function AchatDetailPage() {
           </Button>
           <div>
             <p className="ds-overline">Achats</p>
-            <h1 className="ds-page-title mt-1">Approvisionnement {achat.reference}</h1>
+            <h1 className="ds-page-title mt-1">Approvisionnement {formatDocumentReference(achat.reference)}</h1>
             <p className="text-sm text-muted-foreground">{achat.libelle}</p>
           </div>
         </div>

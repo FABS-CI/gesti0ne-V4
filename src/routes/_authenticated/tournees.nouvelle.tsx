@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
@@ -433,7 +434,7 @@ function NouvelleTourneePage() {
       await finaliserTournee(tourneeId);
 
       toast.success("Tournée validée", {
-        description: `${totals.nb_colis} colis affectés à ${form.reference}. Le suivi de livraison a été ouvert.`,
+        description: `${totals.nb_colis} colis affectés à ${formatDocumentReference(form.reference)}. Le suivi de livraison a été ouvert.`,
       });
       qc.invalidateQueries({ queryKey: ["tournees"] });
       invalidateColisage(qc);
@@ -492,7 +493,7 @@ function NouvelleTourneePage() {
             <AlertDialogTitle>Confirmer la création de cette tournée ?</AlertDialogTitle>
             <AlertDialogDescription>
               Après validation, les {totals.nb_colis} colis sélectionnés seront affectés à la
-              tournée <strong>{form.reference}</strong> et deviendront disponibles dans le module
+              tournée <strong>{formatDocumentReference(form.reference)}</strong> et deviendront disponibles dans le module
               Suivi de livraison. Cette opération est définitive : un colis affecté ne peut plus
               être déplacé vers une autre tournée.
             </AlertDialogDescription>

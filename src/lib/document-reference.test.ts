@@ -44,3 +44,20 @@ describe("shortenReference (libellé du relevé)", () => {
 
 import { formatDocumentReference as fdr } from "./document-reference";
 it("bon de retour RET-261112-002 → |RET|26|2", () => { expect(fdr("RET-261112-002")).toBe("|RET|26|2"); });
+
+describe("format |TYPE|AA|N étendu à tous les documents", () => {
+  it.each([
+    ["APP-2026-00002", "|APP|26|2"],
+    ["BUL-2026-00027", "|BUL|26|27"],
+    ["INV-2026-00001", "|INV|26|1"],
+    ["SPC-2026-00003", "|SPC|26|3"],
+    ["INC-2026-00012", "|INC|26|12"],
+    ["AV-2026-00004", "|AV|26|4"],
+    ["TRN-20260719-2394", "|TRN|26|2394"],
+  ])("%s → %s", (a, b) => expect(f(a)).toBe(b));
+  it("codes clients et matricules inchangés", () => {
+    expect(f("CL-ABJ-12")).toBe("CL-ABJ-12");
+    expect(f("EP-01")).toBe("EP-01");
+  });
+  it("recherche inverse BUL", () => expect(back("|BUL|26|27")).toBe("BUL-2026-00027"));
+});

@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -163,7 +164,7 @@ function TransfertsPage() {
               ) : (
                 transferts.map((t) => (
                   <TableRow key={t.transfert_id}>
-                    <TableCell className="font-mono text-sm font-medium">{t.numero}</TableCell>
+                    <TableCell className="font-mono text-sm font-medium">{formatDocumentReference(t.numero)}</TableCell>
                     <TableCell>{format(new Date(t.date_creation), "dd/MM/yyyy")}</TableCell>
                     <TableCell>{t.source?.nom ?? "—"}</TableCell>
                     <TableCell>{t.destination?.nom ?? "—"}</TableCell>

@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -128,7 +129,7 @@ function BLPage() {
         <div className="rounded-lg border bg-card p-8 print:border-0 print:p-4">
           <div className="mb-6 text-center">
             <h1 className="ds-page-title">BON DE LIVRAISON — TOURNÉE</h1>
-            <p className="mt-1 text-sm text-muted-foreground">N° {t.reference}</p>
+            <p className="mt-1 text-sm text-muted-foreground">N° {formatDocumentReference(t.reference)}</p>
           </div>
 
           <div className="mb-6 grid grid-cols-2 gap-4 text-sm">

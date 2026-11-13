@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -238,7 +239,7 @@ function ExportsPaiePage() {
           <TableBody>
             {duMois.map((b) => (
               <TableRow key={b.bulletin_id}>
-                <TableCell>{b.reference}</TableCell>
+                <TableCell>{formatDocumentReference(b.reference)}</TableCell>
                 <TableCell>{b.employe_nom}</TableCell>
                 <TableCell>{MOIS[b.m]} {b.y}</TableCell>
                 <TableCell>{b.statut}</TableCell>
