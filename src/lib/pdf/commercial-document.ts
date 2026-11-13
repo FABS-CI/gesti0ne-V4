@@ -148,7 +148,8 @@ export class CommercialDocument extends BaseDocument {
 
   async drawSignatures(y: number) {
     const boxW = (CONTENT_W - 20) / 2;
-    const boxH = 60;
+    const isBL = this.data.type === 'Bon de Livraison';
+    const boxH = isBL ? 95 : 60;
     // Zone de validation positionnée sous le bloc précédent ; nouvelle page si elle ne tient pas.
     const isVente = this.data.type === 'Facture' || this.data.type === 'Proforma' || this.data.type === 'Commande';
     const needH = isVente ? TAMPON_SIZE - 10 : boxH;
