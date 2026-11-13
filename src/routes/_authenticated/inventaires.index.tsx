@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { askConfirm } from "@/components/common/GlobalConfirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -327,7 +328,7 @@ function InventairesPage() {
                   };
                   return (
                     <TableRow key={i.inventaire_id}>
-                      <TableCell className="font-mono text-xs">{i.numero}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatDocumentReference(i.numero)}</TableCell>
                       <TableCell className="capitalize">{i.type_inventaire}</TableCell>
                       <TableCell>
                         {formatDate(i.date_inventaire)}
@@ -395,7 +396,7 @@ function InventairesPage() {
                             variant="ghost"
                             title="Supprimer"
                             onClick={async () => {
-                              if (await askConfirm(`Supprimer l'inventaire ${i.numero} ?`)) {
+                              if (await askConfirm(`Supprimer l'inventaire ${formatDocumentReference(i.numero)} ?`)) {
                                 supprimerMut.mutate(i.inventaire_id);
                               }
                             }}

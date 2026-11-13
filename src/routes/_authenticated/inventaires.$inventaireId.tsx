@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -186,7 +187,7 @@ function InventaireDetailPage() {
           <ClipboardList className="h-7 w-7 text-primary" />
           <div>
             <p className="ds-overline">Stock</p>
-            <h1 className="ds-page-title mt-1">{inv.numero}</h1>
+            <h1 className="ds-page-title mt-1">{formatDocumentReference(inv.numero)}</h1>
             <p className="text-sm text-muted-foreground capitalize">
               Inventaire {inv.type_inventaire} ·{" "}
               {formatDate(inv.date_inventaire)} ·{" "}

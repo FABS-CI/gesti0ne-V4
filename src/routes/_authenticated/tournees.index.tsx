@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle2, ClipboardList, Navigation, Receipt } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -147,7 +148,7 @@ function buildConfig(onCloturer: (tourneeId: string, ref: string) => void): Reso
         onClick: (row) => {
           const id = row.tournee_id as string;
           viewCached(`bon-tournee-${id}`, () => generateBonTourneePDF(id), {
-            title: `Bon de tournée · ${row.reference ?? ""}`,
+            title: `Bon de tournée · ${formatDocumentReference(row.reference)}`,
             filename: `bon-tournee-${row.reference ?? id}.pdf`,
           });
         },
@@ -158,7 +159,7 @@ function buildConfig(onCloturer: (tourneeId: string, ref: string) => void): Reso
         onClick: (row) => {
           const id = row.tournee_id as string;
           viewCached(`bon-sortie-${id}`, () => generateBonSortiePDF(id), {
-            title: `Bon de sortie · ${row.reference ?? ""}`,
+            title: `Bon de sortie · ${formatDocumentReference(row.reference)}`,
             filename: `bon-sortie-${row.reference ?? id}.pdf`,
           });
         },

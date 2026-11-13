@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -327,7 +328,7 @@ function IncidentsPage() {
                   return (
                     <TableRow key={inc.incident_id}>
                       <TableCell className="font-mono text-xs">
-                        {inc.numero ?? inc.reference}
+                        {formatDocumentReference(inc.numero ?? inc.reference)}
                       </TableCell>
                       <TableCell>{frDate(inc.date_incident)}</TableCell>
                       <TableCell>

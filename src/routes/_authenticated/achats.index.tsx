@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { friendlyError } from '@/lib/friendly-error';
 import { useMemo, useState } from "react";
@@ -225,7 +226,7 @@ function ApprovisionnementsPage() {
       // Même construction que la fiche : sous-total brut, remise sur lignes, net.
       const blobPromise = generateApprovisionnementPDF(buildAchatPdfData(achat, lignes));
       await viewBlobAsync(Promise.resolve(blobPromise), {
-        title: `Reçu ${achat.reference}`,
+        title: `Reçu ${formatDocumentReference(achat.reference)}`,
         filename: `approvisionnement_${achat.reference}.pdf`,
       });
       toast.success("Reçu généré", { id: tid });
@@ -449,7 +450,7 @@ function ApprovisionnementsPage() {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{a.reference}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatDocumentReference(a.reference)}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatDate(a.date_achat)}</TableCell>
                       <TableCell>{a.fournisseurs?.raison_sociale ?? "—"}</TableCell>
                       <TableCell className="text-right">{ls.length}</TableCell>

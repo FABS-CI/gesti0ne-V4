@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -53,7 +54,7 @@ export function AchatsTab({ achats }: { achats: Achat[] }) {
               achats.map((a) => (
                 <TableRow key={a.achat_id}>
                   <TableCell>{frDate(a.date_achat)}</TableCell>
-                  <TableCell className="font-mono text-xs">{a.reference}</TableCell>
+                  <TableCell className="font-mono text-xs">{formatDocumentReference(a.reference)}</TableCell>
                   <TableCell>{a.libelle}</TableCell>
                   <TableCell>{a.fournisseur ?? "—"}</TableCell>
                   <TableCell className="text-right font-medium">{a.quantite}</TableCell>
