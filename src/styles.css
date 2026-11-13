@@ -103,7 +103,7 @@
  */
 :root {
   --fabsci-blue-electric: #0047ff;
-  /* Orange de la marque FABS-CI : réservé au logo et à la signature du menu. */
+  /* Orange de la marque FABS-CI : réservé au logo. */
   --fabsci-orange: #e9530d;
   --radius: 0.75rem;
   --background: oklch(0.9682 0.0042 84.6);
