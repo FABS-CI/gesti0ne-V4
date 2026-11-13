@@ -26,6 +26,8 @@
 @theme inline {
   /* Bleu électrique FABS-CI — teinte unique (identique aux QR codes) */
   --color-fabsci-blue: var(--fabsci-blue-electric);
+  /* Blanc pur — signature du pied de menu, identique en clair et en sombre */
+  --color-fabsci-white: var(--fabsci-white);
   --color-fabsci-orange: var(--fabsci-orange);
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -103,6 +105,8 @@
  */
 :root {
   --fabsci-blue-electric: #0047ff;
+  /* Blanc pur : même valeur en clair et en sombre. */
+  --fabsci-white: #ffffff;
   /* Orange de la marque FABS-CI : réservé au logo. */
   --fabsci-orange: #e9530d;
   --radius: 0.75rem;
