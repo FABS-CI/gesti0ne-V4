@@ -148,7 +148,8 @@ export class CommercialDocument extends BaseDocument {
 
   async drawSignatures(y: number) {
     const boxW = (CONTENT_W - 20) / 2;
-    const boxH = 60;
+    const isBL = this.data.type === 'Bon de Livraison';
+    const boxH = isBL ? 95 : 60;
     // Zone de validation positionnée sous le bloc précédent ; nouvelle page si elle ne tient pas.
     const isVente = this.data.type === 'Facture' || this.data.type === 'Proforma' || this.data.type === 'Commande';
     const needH = isVente ? TAMPON_SIZE - 10 : boxH;
@@ -161,16 +162,16 @@ export class CommercialDocument extends BaseDocument {
     // Zone signatures conditionnelle
     if (this.data.type === 'Bon de Livraison') {
       // Signature 1 : Le Livreur
-      roundedRect(this.page, MARGINS.x, curY - boxH, boxW, boxH, 6, { borderColor: BODY.bord, borderWidth: 0.6 });
-      this.page.drawText("LE LIVREUR", { x: MARGINS.x + 5, y: curY - 15, size: 8, font: this.fonts.bold, color: BODY.nuit });
-      this.page.drawText("Nom : ....................................", { x: MARGINS.x + 5, y: curY - 30, size: 7, font: this.fonts.regular, color: BODY.ardoise });
-      this.page.drawText("Signature :", { x: MARGINS.x + 5, y: curY - 50, size: 7, font: this.fonts.italic, color: BODY.ardoise });
+      roundedRect(this.page, MARGINS.x, curY - boxH, boxW, boxH, 8, { borderColor: BODY.bord, borderWidth: 0.8 });
+      this.page.drawText("LE LIVREUR", { x: MARGINS.x + 8, y: curY - 20, size: 10, font: this.fonts.bold, color: BODY.nuit });
+      this.page.drawText("Nom : ....................................", { x: MARGINS.x + 8, y: curY - 42, size: 9, font: this.fonts.regular, color: BODY.ardoise });
+      this.page.drawText("Signature :", { x: MARGINS.x + 8, y: curY - 66, size: 9, font: this.fonts.italic, color: BODY.ardoise });
 
       // Signature 2 : Le Client
-      roundedRect(this.page, PAGE.w - MARGINS.x - boxW, curY - boxH, boxW, boxH, 6, { borderColor: BODY.bord, borderWidth: 0.6 });
-      this.page.drawText("RÉCEPTION CLIENT", { x: PAGE.w - MARGINS.x - boxW + 5, y: curY - 15, size: 8, font: this.fonts.bold, color: BODY.nuit });
-      this.page.drawText("Nom : ....................................", { x: PAGE.w - MARGINS.x - boxW + 5, y: curY - 30, size: 7, font: this.fonts.regular, color: BODY.ardoise });
-      this.page.drawText("Signature & Cachet :", { x: PAGE.w - MARGINS.x - boxW + 5, y: curY - 50, size: 7, font: this.fonts.italic, color: BODY.ardoise });
+      roundedRect(this.page, PAGE.w - MARGINS.x - boxW, curY - boxH, boxW, boxH, 8, { borderColor: BODY.bord, borderWidth: 0.8 });
+      this.page.drawText("RÉCEPTION CLIENT", { x: PAGE.w - MARGINS.x - boxW + 8, y: curY - 20, size: 10, font: this.fonts.bold, color: BODY.nuit });
+      this.page.drawText("Nom : ....................................", { x: PAGE.w - MARGINS.x - boxW + 8, y: curY - 42, size: 9, font: this.fonts.regular, color: BODY.ardoise });
+      this.page.drawText("Signature & Cachet :", { x: PAGE.w - MARGINS.x - boxW + 8, y: curY - 66, size: 9, font: this.fonts.italic, color: BODY.ardoise });
     } else if (
       this.data.type === 'Facture' ||
       this.data.type === 'Proforma' ||
