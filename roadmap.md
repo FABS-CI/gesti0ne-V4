@@ -1,5 +1,8 @@
 # Audit ERP — module par module
 
+## Factures en retard — 13 novembre 2026
+- [x] Compteur du tableau de bord : reste = total − payé − retours validés (migration 0130) ; aucune donnée modifiée, 5 factures / 1 674 100 FCFA avant et après
+
 ## Paiements plafonnés à la dette — 10 novembre 2026
 - [x] Examiner les contrôles réels : 115 paiements historiques intégralement affectés et dotés d'une clé ; aucun montant historique modifié
 - [x] Plafond canonique client/factures, réservations des paiements en attente, contrôles différés et clé vérifiée sous verrou commun ; ventilation produit non imposée, workflows conservés
