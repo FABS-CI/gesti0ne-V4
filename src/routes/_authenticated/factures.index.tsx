@@ -194,15 +194,13 @@ function FacturesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("factures")
-        .select("montant_total, montant_paye")
+        .select("facture_id, montant_total, montant_paye")
         .eq("exercice_id", exerciceId!)
         .lt("date_echeance", today)
         .in("statut", ["impayee", "partielle"]);
       if (error) throw error;
-      return (data ?? []).reduce(
-        (a, r) => a + Math.max(0, Number(r.montant_total ?? 0) - Number(r.montant_paye ?? 0)),
-        0,
-      );
+      const rows = await attachRetoursFactures(data ?? []);
+      return rows.reduce((a, r) => a + resteFacture(r), 0);
     },
   });
 
