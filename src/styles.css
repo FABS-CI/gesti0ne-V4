@@ -28,6 +28,8 @@
   --color-fabsci-blue: var(--fabsci-blue-electric);
   /* Blanc pur — signature du pied de menu, identique en clair et en sombre */
   --color-fabsci-white: var(--fabsci-white);
+  /* Bleu du logo FABS-CI — planche de la signature en pied de menu */
+  --color-fabsci-logo-blue: var(--fabsci-logo-blue);
   --color-fabsci-orange: var(--fabsci-orange);
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
@@ -107,6 +109,8 @@
   --fabsci-blue-electric: #0047ff;
   /* Blanc pur : même valeur en clair et en sombre. */
   --fabsci-white: #ffffff;
+  /* Bleu prélevé sur le logo FABS-CI (#00009d) : planche de la signature. */
+  --fabsci-logo-blue: #00009d;
   /* Orange de la marque FABS-CI : réservé au logo. */
   --fabsci-orange: #e9530d;
   --radius: 0.75rem;
