@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ function ParametresPaiePage() {
                 const diff = Object.keys(changementsRegime(h.anciens ?? {}, h.nouveaux));
                 return (
                   <li key={h.id} className="py-2 text-sm">
-                    <span className="font-medium">{new Date(h.modifie_le).toLocaleString("fr-FR")}</span>
+                    <span className="font-medium">{formatDateTime(h.modifie_le)}</span>
                     {" · "}{h.regime_code === "REGIME_2024" ? "Régime 2024" : "Régime 2022"}
                     {" · "}{h.modifie_par_nom ?? "—"}
                     <div className="ds-secondary">
@@ -163,7 +164,7 @@ function RegimeEditor({ regime, peutModifier }: { regime: Regime; peutModifier: 
   return (
     <ListCard className="mt-4">
       <div className="space-y-6 p-5">
-        <p className="ds-secondary">{regime.libelle}{regime.date_effet ? ` — applicable depuis le ${new Date(regime.date_effet).toLocaleDateString("fr-FR")}` : ""}</p>
+        <p className="ds-secondary">{regime.libelle}{regime.date_effet ? ` — applicable depuis le ${formatDate(regime.date_effet)}` : ""}</p>
         {GROUPES.map((g) => {
           const list = champs.filter((c) => c.groupe === g);
           if (!list.length) return null;
