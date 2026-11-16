@@ -27,6 +27,9 @@ const TRN_RE = /^TRN-\d{2}(\d{2})\d{4}-0*(\d+)$/i;
 /** Colisage : CL-AAAA-N-CXXX → |CL|AA|N-CXXX. */
 const COLIS_RE = /^CL-(\d{4})-0*(\d+)-(C\d+)$/i;
 
+/** Cartons de livraison : BL-AAAA-NNNNN-CXXX(-hash) → |BL|AA|N-CX. */
+const CARTON_BL_RE = /^BL-(\d{4})-0*(\d+)-(C\d+)(?:-[0-9a-f]+)?$/i;
+
 const RE = /^([A-Z]{2,5})-(\d{2}|\d{4})-0*(\d+)$/i;
 
 export function formatDocumentReference(ref: string | null | undefined): string {
@@ -37,6 +40,8 @@ export function formatDocumentReference(ref: string | null | undefined): string 
   if (t) return `|TRN|${t[1]}|${parseInt(t[2], 10)}`;
   const c = COLIS_RE.exec(raw);
   if (c) return `|CL|${c[1].slice(-2)}|${parseInt(c[2], 10)}-C${parseInt(c[3].slice(1), 10)}`;
+  const cb = CARTON_BL_RE.exec(raw);
+  if (cb) return `|BL|${cb[1].slice(-2)}|${parseInt(cb[2], 10)}-C${parseInt(cb[3].slice(1), 10)}`;
   const m = RE.exec(raw);
   if (!m) return raw;
   const type = TYPE_MAP[m[1].toUpperCase()] ?? m[1].toUpperCase();
