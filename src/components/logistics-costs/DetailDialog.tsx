@@ -1,4 +1,5 @@
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function DetailDialog({
       `recap-couts-${row.tournee_id}`,
       () => generateRecapCoutsTourneePDF(row.tournee_id),
       {
-        title: `Récapitulatif coûts — ${row.reference}`,
+        title: `Récapitulatif coûts — ${formatDocumentReference(row.reference)}`,
         filename: `recap-couts-${row.reference}.pdf`,
       },
     );
@@ -35,13 +36,13 @@ export function DetailDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Détail des coûts — {row.reference}</DialogTitle>
+          <DialogTitle>Détail des coûts — {formatDocumentReference(row.reference)}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <div className="grid grid-cols-2 gap-2">
             <div>
               <span className="text-muted-foreground">Date : </span>
-              {row.date_tournee ?? "—"}
+              {formatDate(row.date_tournee)}
             </div>
             <div>
               <span className="text-muted-foreground">Chauffeur : </span>
