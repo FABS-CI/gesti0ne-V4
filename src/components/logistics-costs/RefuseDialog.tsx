@@ -12,6 +12,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { TourneeCout } from "./types";
 import { friendlyError } from "@/lib/friendly-error";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 export function RefuseDialog({
   row,
@@ -51,7 +52,7 @@ export function RefuseDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Refuser les coûts — {row.reference}</DialogTitle>
+          <DialogTitle>Refuser les coûts — {formatDocumentReference(row.reference)}</DialogTitle>
         </DialogHeader>
         <Textarea
           rows={4}

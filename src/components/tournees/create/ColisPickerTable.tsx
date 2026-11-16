@@ -1,4 +1,6 @@
 import { Loader2 } from "lucide-react";
+import { formatDate } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ColisRow, CommandeRow } from "./types";
 
@@ -70,15 +72,15 @@ export function ColisPickerTable({
                 <td className="p-2" onClick={(e) => e.stopPropagation()}>
                   <Checkbox checked={isSel} onCheckedChange={() => toggle(c.colis_id)} />
                 </td>
-                <td className="p-2 font-mono">{c.reference ?? "—"}</td>
-                <td className="p-2 font-mono">{c.bl_reference ?? "—"}</td>
-                <td className="p-2 font-mono">{cli?.reference ?? "—"}</td>
+                <td className="p-2 font-mono">{formatDocumentReference(c.reference) || "—"}</td>
+                <td className="p-2 font-mono">{formatDocumentReference(c.bl_reference) || "—"}</td>
+                <td className="p-2 font-mono">{formatDocumentReference(cli?.reference) || "—"}</td>
                 <td className="p-2">{cli?.client_nom ?? "—"}</td>
                 <td className="p-2">{rep}</td>
                 <td className="p-2">{ville}</td>
                 <td className="p-2 text-right">{cartonLabel}</td>
                 <td className="p-2 text-right">{cli?.total_quantite ?? "—"}</td>
-                <td className="p-2">{c.date_colisage ? c.date_colisage.slice(0, 10) : "—"}</td>
+                <td className="p-2">{formatDate(c.date_colisage)}</td>
                 <td className="p-2">{depotNom}</td>
                 <td className="p-2">{c.responsable_nom ?? "—"}</td>
               </tr>

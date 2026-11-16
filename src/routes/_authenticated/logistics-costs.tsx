@@ -1,6 +1,7 @@
 import { askConfirm } from "@/components/common/GlobalConfirm";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { formatFCFA } from "@/lib/format";
+import { formatDate, formatFCFA } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -173,8 +174,8 @@ function LogisticsCostsPage() {
     exportListePDF({
       titre: "Coûts logistiques — Récapitulatif",
       filtres: [
-        f.from ? `Du ${f.from}` : "Depuis le début",
-        f.to ? `au ${f.to}` : "à ce jour",
+        f.from ? `Du ${formatDate(f.from)}` : "Depuis le début",
+        f.to ? `au ${formatDate(f.to)}` : "à ce jour",
         f.statut !== "all" ? `Statut : ${statutMeta(f.statut).label}` : "Tous statuts",
         f.type !== "all" ? `Type : ${f.type}` : "Tous types",
       ],
@@ -190,8 +191,8 @@ function LogisticsCostsPage() {
         "Statut",
       ],
       lignes: rows.map((r) => [
-        r.reference,
-        r.date_tournee ?? "—",
+        formatDocumentReference(r.reference),
+        formatDate(r.date_tournee),
         r.chauffeur_nom ?? "—",
         r.vehicules?.immatriculation ?? "—",
         r.type_tournee ?? "—",
@@ -365,8 +366,8 @@ function LogisticsCostsPage() {
                   const meta = statutMeta(r.validation_statut);
                   return (
                     <tr key={r.tournee_id} className="hover:bg-muted/20">
-                      <td className="border-b px-3 py-2.5 font-mono">{r.reference}</td>
-                      <td className="border-b px-3 py-2.5">{r.date_tournee ?? "—"}</td>
+                      <td className="border-b px-3 py-2.5 font-mono">{formatDocumentReference(r.reference)}</td>
+                      <td className="border-b px-3 py-2.5">{formatDate(r.date_tournee)}</td>
                       <td className="border-b px-3 py-2.5">{r.chauffeur_nom ?? "—"}</td>
                       <td className="border-b px-3 py-2.5">{r.vehicules?.immatriculation ?? "—"}</td>
                       <td className="border-b px-3 py-2.5 capitalize">{r.type_tournee ?? "—"}</td>

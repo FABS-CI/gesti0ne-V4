@@ -1,4 +1,5 @@
 import { formatDocumentReference } from "@/lib/document-reference";
+import { formatDate } from "@/lib/format";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -133,7 +134,7 @@ function BLPage() {
           </div>
 
           <div className="mb-6 grid grid-cols-2 gap-4 text-sm">
-            <Info label="Date" value={t.date_tournee ?? "—"} />
+            <Info label="Date" value={formatDate(t.date_tournee)} />
             <Info label="Statut" value={t.statut} />
             <Info label="Responsable" value={t.responsable_nom ?? "—"} />
             <Info label="Chauffeur" value={t.chauffeur_nom ?? "—"} />
@@ -162,10 +163,10 @@ function BLPage() {
               ) : (
                 livraisons.map((l) => (
                   <tr key={l.livraison_id} className="border-b">
-                    <td className="px-2 py-2 font-mono">{l.reference ?? "—"}</td>
+                    <td className="px-2 py-2 font-mono">{formatDocumentReference(l.reference) || "—"}</td>
                     <td className="px-2 py-2">{l.client_nom ?? "—"}</td>
                     <td className="px-2 py-2">{l.adresse ?? "—"}</td>
-                    <td className="px-2 py-2">{l.date_livraison ?? "—"}</td>
+                    <td className="px-2 py-2">{formatDate(l.date_livraison)}</td>
                     <td className="px-2 py-2">{l.statut ?? "—"}</td>
                   </tr>
                 ))
@@ -194,10 +195,10 @@ function BLPage() {
               ) : (
                 expeditions.map((e) => (
                   <tr key={e.expedition_id} className="border-b">
-                    <td className="px-2 py-2 font-mono">{e.reference ?? "—"}</td>
+                    <td className="px-2 py-2 font-mono">{formatDocumentReference(e.reference) || "—"}</td>
                     <td className="px-2 py-2">{e.transporteur ?? "—"}</td>
                     <td className="px-2 py-2 font-mono">{e.tracking ?? "—"}</td>
-                    <td className="px-2 py-2">{e.date_depart ?? "—"}</td>
+                    <td className="px-2 py-2">{formatDate(e.date_depart)}</td>
                     <td className="px-2 py-2">{e.statut ?? "—"}</td>
                   </tr>
                 ))

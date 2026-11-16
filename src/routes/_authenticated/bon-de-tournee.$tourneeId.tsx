@@ -406,7 +406,7 @@ function FeuilleTourneePage() {
     exportListePDF({
       titre: `Bon de tournée ${formatDocumentReference(t.reference)}`,
       filtres: [
-        `Date : ${t.date_tournee ?? "—"}`,
+        `Date : ${formatDate(t.date_tournee)}`,
         `Responsable : ${t.responsable_nom ?? "—"}`,
         `Chauffeur : ${t.chauffeur_nom ?? "—"}`,
         `Véhicule : ${vehiculeLabel}`,

@@ -23,6 +23,7 @@ describe("formatPercent", () => {
 
 describe("dates", () => {
   it("formatDate JJ/MM/AAAA", () => expect(formatDate(new Date(2026, 9, 8))).toBe("08/10/2026"));
+  it("date ISO affichée jour/mois/année", () => expect(formatDate("2026-11-16")).toBe("16/11/2026"));
   it("formatDateLong", () => expect(formatDateLong(new Date(2026, 9, 8))).toBe("8 octobre 2026"));
   it("formatRelative en jours", () =>
     expect(formatRelative(new Date(2026, 9, 5), new Date(2026, 9, 8))).toBe("il y a 3 jours"));

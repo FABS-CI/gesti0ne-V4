@@ -9,7 +9,8 @@ import {
 } from "@/lib/pdf/pdfChrome";
 import { PDF_TABLE, getActiveTemplate } from "@/lib/pdf/pdfConfig";
 import type { Client, ClientRelations } from "@/lib/clients-api";
-import { formatFCFA } from "@/lib/format";
+import { formatDate, formatFCFA } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 type Section = {
   titre: string;
@@ -18,8 +19,7 @@ type Section = {
 };
 
 function frDate(d: string | null | undefined): string {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString("fr-FR");
+  return formatDate(d);
 }
 
 /**
@@ -122,7 +122,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date", "Référence", "Statut", "Montant"],
       lignes: rel.commandes.map((c) => [
         frDate(c.date_commande),
-        c.reference,
+        formatDocumentReference(c.reference),
         c.statut,
         formatFCFA(Number(c.montant_total)),
       ]),
@@ -132,7 +132,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date", "Référence", "Statut", "Validité", "Montant"],
       lignes: rel.proformas.map((p) => [
         frDate(p.date_proforma),
-        p.reference,
+        formatDocumentReference(p.reference),
         p.statut,
         frDate(p.date_validite),
         formatFCFA(Number(p.montant_total)),
@@ -143,7 +143,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date", "Référence", "Statut", "Total", "Payé"],
       lignes: rel.factures.map((f) => [
         frDate(f.date_facture),
-        f.reference,
+        formatDocumentReference(f.reference),
         f.statut,
         formatFCFA(Number(f.montant_total)),
         formatFCFA(Number(f.montant_paye)),
@@ -154,7 +154,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date", "Référence", "Mode", "Statut", "Montant"],
       lignes: rel.paiements.map((p) => [
         frDate(p.date_paiement),
-        p.reference,
+        formatDocumentReference(p.reference),
         p.mode_paiement,
         p.statut,
         formatFCFA(Number(p.montant)),
@@ -165,7 +165,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date émission", "Référence", "Statut", "Livraison", "Montant"],
       lignes: rel.bons_livraison.map((b) => [
         frDate(b.date_emission),
-        b.reference,
+        formatDocumentReference(b.reference),
         b.statut,
         frDate(b.date_livraison),
         formatFCFA(Number(b.montant_total)),
@@ -176,7 +176,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date", "Référence", "Statut", "Transporteur"],
       lignes: rel.livraisons.map((l) => [
         frDate(l.date_livraison),
-        l.reference,
+        formatDocumentReference(l.reference),
         l.statut,
         l.transporteur ?? "—",
       ]),
@@ -186,7 +186,7 @@ export async function buildClientHistoriquePDF(
       colonnes: ["Date", "Référence", "Statut", "Motif", "Montant"],
       lignes: rel.avoirs.map((a) => [
         frDate(a.date_retour),
-        a.reference,
+        formatDocumentReference(a.reference),
         a.statut,
         a.motif ?? "—",
         formatFCFA(Number(a.montant)),
