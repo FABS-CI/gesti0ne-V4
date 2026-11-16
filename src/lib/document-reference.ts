@@ -24,6 +24,9 @@ const RET_RE = /^RET-(\d{2})\d{4}-0*(\d+)$/i;
 /** Tournées : TRN-AAAAMMJJ-NNNN → |TRN|AA|NNNN. */
 const TRN_RE = /^TRN-\d{2}(\d{2})\d{4}-0*(\d+)$/i;
 
+/** Colisage : CL-AAAA-N-CXXX → |CL|AA|N-CXXX. */
+const COLIS_RE = /^CL-(\d{4})-0*(\d+)-(C\d+)$/i;
+
 const RE = /^([A-Z]{2,5})-(\d{2}|\d{4})-0*(\d+)$/i;
 
 export function formatDocumentReference(ref: string | null | undefined): string {
@@ -32,6 +35,8 @@ export function formatDocumentReference(ref: string | null | undefined): string 
   if (r) return `|RET|${r[1]}|${parseInt(r[2], 10)}`;
   const t = TRN_RE.exec(raw);
   if (t) return `|TRN|${t[1]}|${parseInt(t[2], 10)}`;
+  const c = COLIS_RE.exec(raw);
+  if (c) return `|CL|${c[1].slice(-2)}|${parseInt(c[2], 10)}-${c[3].toUpperCase()}`;
   const m = RE.exec(raw);
   if (!m) return raw;
   const type = TYPE_MAP[m[1].toUpperCase()] ?? m[1].toUpperCase();

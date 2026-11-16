@@ -8,7 +8,7 @@ import type { EtiquettePayload } from "@/components/colisage/EtiquetteCarton";
 
 const mk = (n: number, nb: number): EtiquettePayload => ({
   colis_id: `0000000${n}-aaaa-bbbb-cccc-dddddddddddd`,
-  reference_colis: `COL-0000${n}`,
+  reference_colis: `CL-2026-47-C00${n}`,
   bl: "BL-2026-00047",
   commande: "CMD-2026-00047",
   client: "ADJAME ROXY",
@@ -26,8 +26,12 @@ describe("buildEtiquettesPrintHtml", () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("x")) as unknown as typeof fetch;
     const html = await buildEtiquettesPrintHtml([mk(1, 1)]);
     expect(html).toContain("single-label-page");
-    for (const t of ["ADJAME ROXY", "M. FOFANA", "07 07 16 12 30", "BL-2026-00047", "CMD-2026-00047", "COL-00001", "1 / 1", "data:image/png;base64,QR"])
+    for (const t of ["ADJAME ROXY", "M. FOFANA", "07 07 16 12 30", "|BL|26|47", "|BC|26|47", "|CL|26|47-C001", "MODE : LIVRAISON", "1 / 1", "data:image/png;base64,QR"])
       expect(html).toContain(t);
+    expect(html).not.toContain("BL-2026-00047");
+    expect(html).not.toContain("CMD-2026-00047");
+    expect(html).not.toContain("CL-2026-47-C001");
+    expect(html).not.toContain("MODE DE LIVRAISON");
     expect(html).not.toContain("PRODUITS");
     expect(html).not.toContain("QUANTITÉ");
     expect(html).not.toContain("00000001".toUpperCase() + "<");
@@ -38,7 +42,7 @@ describe("buildEtiquettesPrintHtml", () => {
     expect(html.match(/double-label-page/g)?.length).toBe(1);
     expect(html).toContain("1 / 2");
     expect(html).toContain("2 / 2");
-    expect(html).toContain("COL-00002");
+    expect(html).toContain("|CL|26|47-C002");
     expect(html).not.toContain("PRODUITS");
   });
 });
