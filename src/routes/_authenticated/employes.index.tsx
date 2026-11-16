@@ -159,6 +159,20 @@ function EmployesPage() {
       ]),
       {
         pageTitle: "LISTE DU PERSONNEL",
+        // Largeurs fixes (277 mm utiles en paysage) : chaque en-tête et
+        // chaque valeur restent dans leur colonne, avec retour à la ligne.
+        columnStyles: {
+          0: { cellWidth: 22, overflow: "linebreak" },
+          1: { cellWidth: 34, overflow: "linebreak" },
+          2: { cellWidth: 30, overflow: "linebreak" },
+          3: { cellWidth: 30, overflow: "linebreak" },
+          4: { cellWidth: 30, overflow: "linebreak" },
+          5: { cellWidth: 45, overflow: "linebreak" },
+          6: { cellWidth: 26, overflow: "linebreak" },
+          7: { cellWidth: 22, overflow: "linebreak" },
+          8: { cellWidth: 22, overflow: "linebreak", halign: "right" },
+          9: { cellWidth: 16, overflow: "linebreak" },
+        },
         summary: [
           { label: "Effectif total", value: String(employes.length) },
           { label: "Employés actifs", value: String(employes.filter((e) => e.actif).length) },
