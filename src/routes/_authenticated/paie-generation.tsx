@@ -58,11 +58,11 @@ function GenerationPage() {
       const { debut, fin } = bornes(mois);
       const { data, error } = await supabase
         .from("bulletins_paie")
-        .select("id, employe_id, statut")
+        .select("bulletin_id, employe_id, statut")
         .gte("date_fin", debut)
         .lte("date_fin", fin);
       if (error) throw error;
-      return new Map((data ?? []).map((r) => [r.employe_id as string, { id: r.id as string, statut: String(r.statut ?? "") }]));
+      return new Map((data ?? []).map((r) => [r.employe_id as string, { id: r.bulletin_id as string, statut: String(r.statut ?? "") }]));
     },
   });
 
