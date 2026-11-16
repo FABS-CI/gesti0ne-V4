@@ -1,13 +1,14 @@
 # Audit ERP — module par module
 
 ## Project monitoring — 16 novembre 2026
-- [ ] Connexion : le message d'erreur ne vole plus le focus pendant la saisie
-- [ ] Sauvegardes : les deux tâches planifiées envoient le secret unique, sur les bonnes adresses
-- [ ] Rapports produits : restaurer la ventilation des nouveaux paiements et compléter les ventilations dérivées manquantes
-- [ ] Menu ordinateur : défilement rétabli lorsque le panneau est ouvert au survol
-- [ ] Nouveau bulletin : les jours travaillés saisis restent stables et alimentent le calcul serveur
-- [ ] Employés : renumérotation compatible avec le format EP-NN, sans modifier les matricules réels pendant les tests
-- [ ] Filtre mensuel Paie : vérifier les périodes françaises déjà enregistrées et clore l'anomalie si elle est obsolète
+- [x] Connexion : focus conservé pendant cinq frappes après une erreur, vérifié dans le navigateur et par test
+- [x] Sauvegardes : les deux tâches actives envoient le secret unique sur les bonnes adresses (migration 0133) ; aucune sauvegarde réelle déclenchée pendant le contrôle
+- [x] Rapports produits : ventilation automatique rétablie (migration 0131), 13 ventilations dérivées complétées, aucune manquante ni divergente
+- [x] Menu ordinateur : défilement vertical rétabli au survol et vérifié dans le navigateur
+- [x] Nouveau bulletin : 22 jours saisis restent prioritaires sur l'ancien calcul de 30 jours, trois tests réussis
+- [x] Employés : renumérotation EP-NN réparée (migration 0132), deux passages validés sur PGlite sans toucher aux matricules réels
+- [x] Filtre mensuel Paie : anomalie obsolète, les huit bulletins réels utilisent déjà les mois en français
+- [x] Vérifications : 774 tests réussis, 41 ignorés (base jetable externe non activée), 1 à faire ; compilation et aperçu sans erreur
 
 ## Factures en retard — 13 novembre 2026
 - [x] Compteur du tableau de bord : reste = total − payé − retours validés (migration 0130) ; aucune donnée modifiée, 5 factures / 1 674 100 FCFA avant et après
