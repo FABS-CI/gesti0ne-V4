@@ -144,7 +144,7 @@ export function labelHtml(e: EtiquettePayload, qr: string, logo: string, mode: L
     ${row2(cell("REPRÉSENTANT", dash(e.representant), s.contactSize, 800, "#000", true), cell("CONTACT", tel, s.contactSize, 800, "#000", false, true))}
 
     <div style="border:2.5px solid #000;background:#000;color:#fff;text-align:center;padding:${s.modePad} 2mm;font-size:${s.modeSize};font-weight:900;letter-spacing:0.04em;${WRAP}">
-      MODE DE LIVRAISON : ${esc(modeLabel)}
+      MODE : ${esc(modeLabel)}
     </div>
 
     <div style="display:flex;gap:${s.gap};align-items:center">

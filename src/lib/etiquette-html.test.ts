@@ -26,8 +26,12 @@ describe("buildEtiquettesPrintHtml", () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("x")) as unknown as typeof fetch;
     const html = await buildEtiquettesPrintHtml([mk(1, 1)]);
     expect(html).toContain("single-label-page");
-    for (const t of ["ADJAME ROXY", "M. FOFANA", "07 07 16 12 30", "BL-2026-00047", "CMD-2026-00047", "COL-00001", "1 / 1", "data:image/png;base64,QR"])
+    for (const t of ["ADJAME ROXY", "M. FOFANA", "07 07 16 12 30", "|BL|26|47", "|BC|26|47", "|CL|26|47-C001", "MODE : LIVRAISON", "1 / 1", "data:image/png;base64,QR"])
       expect(html).toContain(t);
+    expect(html).not.toContain("BL-2026-00047");
+    expect(html).not.toContain("CMD-2026-00047");
+    expect(html).not.toContain("CL-2026-47-C001");
+    expect(html).not.toContain("MODE DE LIVRAISON");
     expect(html).not.toContain("PRODUITS");
     expect(html).not.toContain("QUANTITÉ");
     expect(html).not.toContain("00000001".toUpperCase() + "<");
