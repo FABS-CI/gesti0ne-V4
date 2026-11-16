@@ -116,6 +116,23 @@ suite('paiements — base locale explicitement jetable', () => {
     await db.query('SET CONSTRAINTS ALL IMMEDIATE');
     expect(await balance(c.id)).toBe(200000);
   }));
+  it('100 000 sur deux lignes de 200 000 et 300 000 ventile 40 000 et 60 000', async () => rollback(async () => {
+    const c = await setup();
+    const commande = await db.query('INSERT INTO commandes(client_id) VALUES($1) RETURNING commande_id', [c.id]);
+    const commandeId = commande.rows[0].commande_id;
+    await db.query('UPDATE factures SET commande_id=$1 WHERE facture_id=$2', [commandeId, c.invoices[0]]);
+    await db.query(`INSERT INTO commande_lignes(commande_id,designation,quantite,prix_unitaire,total_ligne)
+      VALUES ($1,'Premier produit',1,200000,200000),($1,'Second produit',1,300000,300000)`, [commandeId]);
+    const pid = await pay(payload(c.id, c.invoices, [100000]));
+    const lines = await db.query(`SELECT cl.designation, pla.montant
+      FROM payment_allocations pa
+      JOIN payment_line_allocations pla ON pla.allocation_id=pa.allocation_id
+      JOIN commande_lignes cl ON cl.ligne_id=pla.ligne_id
+      WHERE pa.paiement_id=$1 ORDER BY cl.designation`, [pid]);
+    expect(lines.rows.map(row => [row.designation, Number(row.montant)])).toEqual([
+      ['Premier produit', 40000], ['Second produit', 60000],
+    ]);
+  }));
   it('écriture directe excédentaire et suppression d’affectation refusées', async () => rollback(async () => {
     const c = await setup(); const pid = await pay(payload(c.id,c.invoices,[300000])); await db.query('SET CONSTRAINTS ALL IMMEDIATE');
     await reject(() => db.query('UPDATE paiements SET montant=600000 WHERE paiement_id=$1',[pid]));
