@@ -58,11 +58,11 @@ function GenerationPage() {
       const { debut, fin } = bornes(mois);
       const { data, error } = await supabase
         .from("bulletins_paie")
-        .select("employe_id")
+        .select("id, employe_id, statut")
         .gte("date_fin", debut)
         .lte("date_fin", fin);
       if (error) throw error;
-      return new Set((data ?? []).map((r) => r.employe_id as string));
+      return new Map((data ?? []).map((r) => [r.employe_id as string, { id: r.id as string, statut: String(r.statut ?? "") }]));
     },
   });
 
@@ -198,7 +198,9 @@ function GenerationPage() {
                             <Link to="/employes/$employeId" params={{ employeId: e.employe_id }} className="underline">corriger la fiche</Link>
                           </span>
                         ) : deja ? (
-                          <span className="text-muted-foreground">Bulletin déjà existant</span>
+                          <Link to="/paie/$bulletinId" params={{ bulletinId: existants!.get(e.employe_id)!.id }} className="text-primary underline">
+                            {existants!.get(e.employe_id)!.statut === "valide" ? "Bulletin validé" : "Bulletin en brouillon"} — ouvrir
+                          </Link>
                         ) : (
                           <span className="text-muted-foreground">À générer</span>
                         )}
