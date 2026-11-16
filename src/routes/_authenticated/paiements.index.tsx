@@ -187,8 +187,8 @@ function PaiementsPage() {
       hasPeriode ? `paiements_${applied.from}_${applied.to}.csv` : "paiements.csv",
       ["Référence", "Date", "Client", "Montant", "Mode", "Statut"],
       paiements.map((p) => [
-        p.reference,
-        p.date_paiement,
+        formatDocumentReference(p.reference),
+        formatDate(p.date_paiement),
         p.client_nom ?? "",
         String(p.montant),
         MODE_PAIEMENT_LABEL[p.mode_paiement] ?? p.mode_paiement,
@@ -557,7 +557,7 @@ function PaiementsPage() {
             <AlertDialogTitle>Supprimer définitivement ce paiement ?</AlertDialogTitle>
             <AlertDialogDescription>
               Action irréversible réservée aux super-admins et directeurs généraux.
-              {deleteTarget && ` Paiement ${deleteTarget.ref} sera effacé de la base.`}
+              {deleteTarget && ` Paiement ${formatDocumentReference(deleteTarget.ref)} sera effacé de la base.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1 py-2">

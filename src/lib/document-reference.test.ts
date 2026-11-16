@@ -17,6 +17,7 @@ describe("formatDocumentReference", () => {
     ["CMD-2026-00042", "|BC|26|42"],
     ["BL-2026-00040", "|BL|26|40"],
     ["PAI-2026-00031", "|PAI|26|31"],
+    ["PAI-2026-00135", "|PAI|26|135"],
     ["REC-2026-00015", "|REC|26|15"],
   ])("%s → %s", (a, b) => expect(f(a)).toBe(b));
   it("ne touche pas aux autres références", () => {
