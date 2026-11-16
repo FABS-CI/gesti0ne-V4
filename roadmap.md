@@ -1,5 +1,14 @@
 # Audit ERP — module par module
 
+## Project monitoring — 16 novembre 2026
+- [ ] Connexion : le message d'erreur ne vole plus le focus pendant la saisie
+- [ ] Sauvegardes : les deux tâches planifiées envoient le secret unique, sur les bonnes adresses
+- [ ] Rapports produits : restaurer la ventilation des nouveaux paiements et compléter les ventilations dérivées manquantes
+- [ ] Menu ordinateur : défilement rétabli lorsque le panneau est ouvert au survol
+- [ ] Nouveau bulletin : les jours travaillés saisis restent stables et alimentent le calcul serveur
+- [ ] Employés : renumérotation compatible avec le format EP-NN, sans modifier les matricules réels pendant les tests
+- [ ] Filtre mensuel Paie : vérifier les périodes françaises déjà enregistrées et clore l'anomalie si elle est obsolète
+
 ## Factures en retard — 13 novembre 2026
 - [x] Compteur du tableau de bord : reste = total − payé − retours validés (migration 0130) ; aucune donnée modifiée, 5 factures / 1 674 100 FCFA avant et après
 
