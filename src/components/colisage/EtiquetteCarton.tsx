@@ -1,6 +1,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useMemo } from "react";
 import { QR_COLOR_DARK } from "@/lib/pdf/qr-logic";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 export interface EtiquettePayload {
   colis_id?: string;

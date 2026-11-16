@@ -8,7 +8,7 @@ import type { EtiquettePayload } from "@/components/colisage/EtiquetteCarton";
 
 const mk = (n: number, nb: number): EtiquettePayload => ({
   colis_id: `0000000${n}-aaaa-bbbb-cccc-dddddddddddd`,
-  reference_colis: `COL-0000${n}`,
+  reference_colis: `CL-2026-47-C00${n}`,
   bl: "BL-2026-00047",
   commande: "CMD-2026-00047",
   client: "ADJAME ROXY",

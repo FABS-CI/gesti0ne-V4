@@ -24,6 +24,9 @@ const RET_RE = /^RET-(\d{2})\d{4}-0*(\d+)$/i;
 /** Tournées : TRN-AAAAMMJJ-NNNN → |TRN|AA|NNNN. */
 const TRN_RE = /^TRN-\d{2}(\d{2})\d{4}-0*(\d+)$/i;
 
+/** Colisage : CL-AAAA-N-CXXX → |CL|AA|N-CXXX. */
+const COLIS_RE = /^CL-(\d{4})-0*(\d+)-(C\d+)$/i;
+
 const RE = /^([A-Z]{2,5})-(\d{2}|\d{4})-0*(\d+)$/i;
 
 export function formatDocumentReference(ref: string | null | undefined): string {
