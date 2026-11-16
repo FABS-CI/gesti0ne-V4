@@ -355,6 +355,11 @@ a[href*="lovable.dev"][target="_blank"],
   z-index: 40;
   box-shadow: 8px 0 24px -12px rgb(0 0 0 / 0.3);
 }
+/* Le rail reste en mode « icon » pendant le survol : le contenu développé
+   doit malgré tout garder son défilement vertical. */
+.app-shell-sidebar[data-hover-open="true"] .app-sidebar-panel [data-sidebar="content"] {
+  overflow-y: auto !important;
+}
 
 /* ------------------------------------------------------------------
  * Animations des tableaux de bord (uniquement les pages « tableau de bord »).

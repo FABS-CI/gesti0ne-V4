@@ -1,7 +1,7 @@
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -40,6 +40,10 @@ export function LoginForm({
   authReady,
 }: Props) {
   const [caps, setCaps] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
   const checkCaps = (e: React.KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.("CapsLock") ?? false);
   return (
     <form className="space-y-4" onSubmit={onSubmit} action="javascript:void(0)" noValidate>
@@ -50,7 +54,7 @@ export function LoginForm({
         </div>
       )}
       {error && (
-        <div role="alert" tabIndex={-1} ref={(el) => el?.focus()} className={cn(alertCls, "border-destructive/30 bg-destructive/10 text-destructive")}>
+        <div role="alert" tabIndex={-1} ref={errorRef} className={cn(alertCls, "border-destructive/30 bg-destructive/10 text-destructive")}>
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>

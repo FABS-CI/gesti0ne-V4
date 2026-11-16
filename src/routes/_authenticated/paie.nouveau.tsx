@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { avertissementPeriode } from "@/lib/paie/periode-avertissement";
+import { joursTravaillesAffiches } from "@/lib/paie/jours-travailles";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -172,7 +173,7 @@ function NouveauBulletinPage() {
                 <Label className="text-xs">au</Label>
                 <Input type="date" value={dateFin} onChange={(e) => setDateFin(e.target.value)} />
               </div>
-              <NumField label="Jours travaillés" value={val("jours")} onChange={setO("jours_travailles")} source={src("jours_travailles")} />
+              <NumField label="Jours travaillés" value={joursTravaillesAffiches(ov, calc)} onChange={setO("jours_travailles")} source={src("jours_travailles")} />
               <NumField label="Parts" value={val("parts")} onChange={setO("parts")} step={0.5} source={src("parts")} />
               <NumField label="Salaire de base" value={val("salaire_base")} onChange={setO("salaire_base")} source={src("salaire_base")} />
               <NumField label="Sursalaire" value={val("sursalaire")} onChange={setO("sursalaire")} source={src("sursalaire")} />
