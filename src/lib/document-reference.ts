@@ -36,7 +36,7 @@ export function formatDocumentReference(ref: string | null | undefined): string 
   const t = TRN_RE.exec(raw);
   if (t) return `|TRN|${t[1]}|${parseInt(t[2], 10)}`;
   const c = COLIS_RE.exec(raw);
-  if (c) return `|CL|${c[1].slice(-2)}|${parseInt(c[2], 10)}-${c[3].toUpperCase()}`;
+  if (c) return `|CL|${c[1].slice(-2)}|${parseInt(c[2], 10)}-C${parseInt(c[3].slice(1), 10)}`;
   const m = RE.exec(raw);
   if (!m) return raw;
   const type = TYPE_MAP[m[1].toUpperCase()] ?? m[1].toUpperCase();

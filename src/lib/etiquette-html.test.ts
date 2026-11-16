@@ -26,7 +26,7 @@ describe("buildEtiquettesPrintHtml", () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("x")) as unknown as typeof fetch;
     const html = await buildEtiquettesPrintHtml([mk(1, 1)]);
     expect(html).toContain("single-label-page");
-    for (const t of ["ADJAME ROXY", "M. FOFANA", "07 07 16 12 30", "|BL|26|47", "|BC|26|47", "|CL|26|47-C001", "MODE : LIVRAISON", "1 / 1", "data:image/png;base64,QR"])
+    for (const t of ["ADJAME ROXY", "M. FOFANA", "07 07 16 12 30", "|BL|26|47", "|BC|26|47", "|CL|26|47-C1", "MODE : LIVRAISON", "1 / 1", "data:image/png;base64,QR"])
       expect(html).toContain(t);
     expect(html).not.toContain("BL-2026-00047");
     expect(html).not.toContain("CMD-2026-00047");
@@ -42,7 +42,7 @@ describe("buildEtiquettesPrintHtml", () => {
     expect(html.match(/double-label-page/g)?.length).toBe(1);
     expect(html).toContain("1 / 2");
     expect(html).toContain("2 / 2");
-    expect(html).toContain("|CL|26|47-C002");
+    expect(html).toContain("|CL|26|47-C2");
     expect(html).not.toContain("PRODUITS");
   });
 });
