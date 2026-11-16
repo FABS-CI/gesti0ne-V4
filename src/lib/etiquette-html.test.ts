@@ -42,7 +42,7 @@ describe("buildEtiquettesPrintHtml", () => {
     expect(html.match(/double-label-page/g)?.length).toBe(1);
     expect(html).toContain("1 / 2");
     expect(html).toContain("2 / 2");
-    expect(html).toContain("COL-00002");
+    expect(html).toContain("|CL|26|47-C002");
     expect(html).not.toContain("PRODUITS");
   });
 });
