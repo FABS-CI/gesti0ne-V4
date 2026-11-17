@@ -351,6 +351,7 @@ function NouveauPaiementPage() {
           selected={allocs}
           onToggle={toggleFacture}
           onMontantChange={changeMontant}
+          detteReelle={detteQuery.data ? Number(detteQuery.data.disponible) : null}
         />
       )}
 
