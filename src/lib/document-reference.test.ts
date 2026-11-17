@@ -66,3 +66,9 @@ describe("format |TYPE|AA|N étendu à tous les documents", () => {
   });
   it("recherche inverse BUL", () => expect(back("|BUL|26|27")).toBe("BUL-2026-00027"));
 });
+
+import { test as t2, expect as e2 } from "vitest";
+import { formatDocumentReference as fdr } from "./document-reference";
+t2("numéro de tournée séquentiel TRN-2026-00005 → |TRN|26|5", () => {
+  e2(fdr("TRN-2026-00005")).toBe("|TRN|26|5");
+});
