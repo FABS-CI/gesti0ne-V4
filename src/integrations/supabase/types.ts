@@ -6492,6 +6492,66 @@ export type Database = {
           },
         ]
       }
+      remboursements_clients: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          date_remboursement: string
+          exercice_id: string | null
+          facture_id: string
+          mode_paiement: string
+          montant: number
+          notes: string | null
+          reference: string
+          remboursement_id: string
+          statut: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          date_remboursement: string
+          exercice_id?: string | null
+          facture_id: string
+          mode_paiement: string
+          montant: number
+          notes?: string | null
+          reference: string
+          remboursement_id?: string
+          statut?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          date_remboursement?: string
+          exercice_id?: string | null
+          facture_id?: string
+          mode_paiement?: string
+          montant?: number
+          notes?: string | null
+          reference?: string
+          remboursement_id?: string
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remboursements_clients_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "remboursements_clients_facture_id_fkey"
+            columns: ["facture_id"]
+            isOneToOne: false
+            referencedRelation: "factures"
+            referencedColumns: ["facture_id"]
+          },
+        ]
+      }
       retour_lignes: {
         Row: {
           commentaire_reception: string | null
@@ -9505,6 +9565,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      enregistrer_remboursement_client: {
+        Args: {
+          _date: string
+          _facture_id: string
+          _mode: string
+          _montant: number
+          _notes?: string
+        }
+        Returns: string
+      }
       etats_financiers_completude: {
         Args: { p_debut: string; p_fin: string }
         Returns: Json
@@ -9599,6 +9669,7 @@ export type Database = {
         Args: { _facture_id: string; _sauf_allocation?: string }
         Returns: number
       }
+      facture_trop_paye: { Args: { _facture_id: string }; Returns: number }
       factures_impayees_client: {
         Args: { _client_id: string }
         Returns: {
