@@ -234,7 +234,7 @@ export async function generateBonTourneePDF(tourneeId: string): Promise<Blob> {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text(`N° Bon de tournée : BT-${formatDocumentReference(t.reference)}`, marginX, y);
+  doc.text(`N° Bon de tournée : ${formatDocumentReference(t.reference)}`, marginX, y);
   y += 6;
 
   const isExpedition = (t.type_tournee ?? "").toLowerCase().includes("exped");
@@ -456,7 +456,7 @@ export async function generateBonSortieCaissePDF(tourneeId: string): Promise<Blo
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text(`N° Bon de sortie de caisse : BSC-${formatDocumentReference(t.reference)}`, marginX, y);
+  doc.text(`N° Bon de sortie de caisse : ${formatDocumentReference(t.reference)}`, marginX, y);
   y += 6;
 
   y = drawInfoBlock(
