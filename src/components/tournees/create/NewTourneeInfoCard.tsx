@@ -29,8 +29,8 @@ export function NewTourneeInfoCard({
         <CardTitle className="text-sm">Informations tournée</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2">
-        <Field label="Référence *">
-          <Input value={form.reference} onChange={(e) => patch({ reference: e.target.value })} />
+        <Field label="Référence">
+          <Input value="Attribuée automatiquement à la validation" readOnly disabled />
         </Field>
         <Field label="Date">
           <Input

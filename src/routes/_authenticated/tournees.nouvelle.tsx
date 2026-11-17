@@ -372,7 +372,6 @@ function NouvelleTourneePage() {
   const [saving, setSaving] = useState(false);
   const missingFields = useMemo(() => {
     const missing: string[] = [];
-    if (!form.reference.trim()) missing.push("Référence");
     if (!form.chauffeur_nom.trim()) missing.push("Chauffeur");
     if (!form.date_tournee) missing.push("Date de départ");
     if (!form.heure_depart) missing.push("Heure de départ");
@@ -401,7 +400,6 @@ function NouvelleTourneePage() {
           ? [`Véhicule: ${vehInput}`, form.notes].filter(Boolean).join("\n")
           : form.notes || null;
       const payload: Record<string, unknown> = {
-        reference: form.reference.trim(),
         date_tournee: form.date_tournee,
         heure_depart: form.heure_depart,
         depot_depart_id: form.depot_depart_id,
@@ -419,10 +417,10 @@ function NouvelleTourneePage() {
       const { data: created, error } = await supabase
         .from("tournees")
         .insert(payload as never)
-        .select("tournee_id")
+        .select("tournee_id, reference")
         .single();
       if (error) throw error;
-      const tourneeId = (created as { tournee_id: string }).tournee_id;
+      const { tournee_id: tourneeId, reference: refCreee } = created as { tournee_id: string; reference: string };
 
       const ids = Array.from(selected);
       const { error: upErr } = await supabase.rpc("affecter_colis_tournee" as never, {
@@ -434,7 +432,7 @@ function NouvelleTourneePage() {
       await finaliserTournee(tourneeId);
 
       toast.success("Tournée validée", {
-        description: `${totals.nb_colis} colis affectés à ${formatDocumentReference(form.reference)}. Le suivi de livraison a été ouvert.`,
+        description: `${totals.nb_colis} colis affectés à ${formatDocumentReference(refCreee)}. Le suivi de livraison a été ouvert.`,
       });
       qc.invalidateQueries({ queryKey: ["tournees"] });
       invalidateColisage(qc);
@@ -493,7 +491,7 @@ function NouvelleTourneePage() {
             <AlertDialogTitle>Confirmer la création de cette tournée ?</AlertDialogTitle>
             <AlertDialogDescription>
               Après validation, les {totals.nb_colis} colis sélectionnés seront affectés à la
-              tournée <strong>{formatDocumentReference(form.reference)}</strong> et deviendront disponibles dans le module
+              nouvelle tournée et deviendront disponibles dans le module
               Suivi de livraison. Cette opération est définitive : un colis affecté ne peut plus
               être déplacé vers une autre tournée.
             </AlertDialogDescription>
