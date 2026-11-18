@@ -10,7 +10,7 @@ import { formatFCFA } from "@/lib/format";
 
 export type MouvementLigne = {
   date: string;
-  type: "Report" | "Facture" | "Paiement" | "Avoir";
+  type: "Report" | "Facture" | "Paiement" | "Avoir" | "Remboursement";
   reference: string;
   debit?: number;
   credit?: number;
@@ -38,6 +38,13 @@ export type RawInputs = {
   avoirs: Array<{
     reference?: string | null;
     date_retour: string;
+    montant: number | null;
+    statut?: string | null;
+  }>;
+  /** Remboursements de trop-payés validés : augmentent ce que le client doit. */
+  remboursements?: Array<{
+    reference?: string | null;
+    date_remboursement: string;
     montant: number | null;
     statut?: string | null;
   }>;
@@ -143,6 +150,11 @@ export function computeSoldeClient(input: RawInputs): SoldeResultat {
       const t = new Date(a.date_retour).getTime();
       if (t < cutoff) reportAnterieur -= Number(a.montant ?? 0);
     }
+    for (const r of input.remboursements ?? []) {
+      if (r.statut && r.statut !== "valide") continue;
+      if (!r.date_remboursement) continue;
+      if (new Date(r.date_remboursement).getTime() < cutoff) reportAnterieur += Number(r.montant ?? 0);
+    }
   }
 
   const soldeOuverture = soldeOuvertureRow + reportAnterieur;
@@ -189,9 +201,21 @@ export function computeSoldeClient(input: RawInputs): SoldeResultat {
     });
   }
 
+  for (const r of input.remboursements ?? []) {
+    if (r.statut && r.statut !== "valide") continue;
+    if (!r.date_remboursement) continue;
+    if (!inRange(r.date_remboursement, dateDebut, dateFin)) continue;
+    lignes.push({
+      date: r.date_remboursement,
+      type: "Remboursement",
+      reference: r.reference ?? "",
+      debit: Number(r.montant ?? 0),
+    });
+  }
+
   // Tri chronologique ; à date égale : facture, puis paiement, puis retour,
   // départagés par référence (ex. RET-…-002 avant RET-…-003).
-  const ordreType: Record<MouvementLigne["type"], number> = { Report: 0, Facture: 1, Paiement: 2, Avoir: 3 };
+  const ordreType: Record<MouvementLigne["type"], number> = { Report: 0, Facture: 1, Paiement: 2, Avoir: 3, Remboursement: 4 };
   lignes.sort(
     (a, b) =>
       new Date(a.date).getTime() - new Date(b.date).getTime() ||

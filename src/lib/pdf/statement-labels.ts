@@ -9,6 +9,8 @@ export function statementLineLabel(type: string | null | undefined): string {
       return "Paiement";
     case "Avoir":
       return "Retour";
+    case "Remboursement":
+      return "Remboursement";
     default:
       return "";
   }

@@ -106,7 +106,7 @@ export async function loadReleveClient(
 
 
   // Le relevé présente tout l'historique réel, sans report ni solde d'ouverture.
-  const [{ data: factures }, { data: paiements }, { data: avoirs }] =
+  const [{ data: factures }, { data: paiements }, { data: avoirs }, { data: rembs }] =
     await Promise.all([
       supabase
         .from("factures")
@@ -129,6 +129,11 @@ export async function loadReleveClient(
         .neq("statut", "refus_magasin")
         .neq("statut", "refus_compta")
         .order("date_retour", { ascending: true }),
+      supabase
+        .from("remboursements_clients")
+        .select("reference, date_remboursement, montant, statut, facture_id")
+        .eq("client_id", args.clientId)
+        .eq("statut", "valide"),
     ]);
 
   type AllocRow = {
@@ -187,7 +192,11 @@ export async function loadReleveClient(
     factures: facturesReleve,
     paiements: paiementsFlat,
     avoirs: avoirsReleve,
+    remboursements: (rembs ?? []) as Array<{ reference: string; date_remboursement: string; montant: number; statut: string }>,
   });
+  const factureRefParRemb = new Map(
+    ((rembs ?? []) as Array<{ reference: string; facture_id: string }>).map((r) => [r.reference, factureRefParId.get(r.facture_id) ?? ""]),
+  );
 
   // --- Enrichit les lignes avec un libellé humain
   const lignes: EtatCompteLigne[] = res.lignes.map((l) => ({
@@ -195,6 +204,8 @@ export async function loadReleveClient(
     factureReference:
       l.type === "Avoir"
         ? factureRefParRetour.get(l.reference)
+        : l.type === "Remboursement"
+          ? factureRefParRemb.get(l.reference)
         : l.type === "Paiement"
           ? factureRefParId.get(
               String(paiementsFlat.find((p) => p.reference === l.reference)?.facture_id ?? ""),

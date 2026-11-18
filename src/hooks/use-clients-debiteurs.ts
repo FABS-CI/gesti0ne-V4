@@ -114,13 +114,14 @@ export function useClientsDebiteurs() {
           factures: Array<{ facture_id: string; date_facture: string; montant_total: number | null }>;
           paiements: Array<{ date_paiement: string; montant: number | null; statut: string | null }>;
           avoirs: Array<{ date_retour: string; montant: number | null; statut: string | null }>;
+          remboursements: Array<{ date_remboursement: string; montant: number | null; statut: string | null }>;
           soldeOuvertureRow: number;
         }
       >();
       const bucket = (id: string) => {
         let b = byClient.get(id);
         if (!b) {
-          b = { factures: [], paiements: [], avoirs: [], soldeOuvertureRow: 0 };
+          b = { factures: [], paiements: [], avoirs: [], remboursements: [], soldeOuvertureRow: 0 };
           byClient.set(id, b);
         }
         return b;
@@ -153,6 +154,19 @@ export function useClientsDebiteurs() {
         });
       }
 
+      const { data: rembData, error: rembErr } = await supabase
+        .from("remboursements_clients")
+        .select("client_id, date_remboursement, montant, statut")
+        .eq("statut", "valide");
+      if (rembErr) throw rembErr;
+      for (const r of rembData ?? []) {
+        bucket(r.client_id).remboursements.push({
+          date_remboursement: r.date_remboursement,
+          montant: Number(r.montant ?? 0),
+          statut: r.statut,
+        });
+      }
+
       const rows: ClientDebiteur[] = [];
       for (const c of clients) {
         const b = byClient.get(c.client_id);
@@ -165,6 +179,7 @@ export function useClientsDebiteurs() {
               factures: b.factures,
               paiements: b.paiements,
               avoirs: b.avoirs,
+              remboursements: b.remboursements,
             }).solde
           : 0;
         if (solde <= 0.01) continue;

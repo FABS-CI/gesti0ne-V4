@@ -66,6 +66,7 @@ import { formatFCFA as fmt } from "@/lib/format";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { CertificationCard } from "@/components/certification/CertificationCard";
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
+import { RemboursementTropPayeCard } from "@/components/factures/RemboursementTropPayeCard";
 
 export const Route = createFileRoute("/_authenticated/factures/$factureId")({
   component: FactureDetailPage,
@@ -332,6 +333,8 @@ function FactureDetailPage() {
           </p>
         </CardContent>
       </Card>
+
+      <RemboursementTropPayeCard factureId={factureId} />
       
       <Card>
         <CardHeader>
