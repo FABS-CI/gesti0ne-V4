@@ -117,7 +117,11 @@ function FactureDetailPage() {
         date_facture: facture!.date_facture,
       }),
     onSuccess: (d) => {
-      toast.success(`Facture certifiée avec succès — code ${d.code_dgi}`);
+      if (d.statut === "accepted") {
+        toast.success(`Facture certifiée avec succès — code ${d.code_dgi}`);
+      } else {
+        toast.warning("Envoi de TEST effectué — facture NON certifiée (mode sandbox)");
+      }
       setConfirmOpen(false);
       invalidateFne(qc, factureId);
     },
@@ -199,7 +203,8 @@ function FactureDetailPage() {
           })()}
           {fne ? (
             <Badge variant="outline" className="gap-1">
-              <ShieldCheck className="h-3 w-3" /> FNE {fne.code_dgi}
+              <ShieldCheck className="h-3 w-3" />{" "}
+              {fne.statut === "accepted" ? `FNE ${fne.code_dgi ?? ""}` : "FNE test"}
             </Badge>
           ) : (
             <Button

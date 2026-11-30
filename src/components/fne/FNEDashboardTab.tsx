@@ -47,11 +47,12 @@ export function FNEDashboardTab() {
           Actualiser
         </Button>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
         {(
           [
             ["Total", stats?.total ?? 0, "#0A2540"],
             ["Certifiées", stats?.accepted ?? 0, "#10B981"],
+            ["Tests (sandbox)", stats?.sandbox ?? 0, "#6B7280"],
             ["En attente", stats?.pending ?? 0, "#F59E0B"],
             ["En cours", stats?.submitted ?? 0, "#3B82F6"],
             ["Rejetées", stats?.rejected ?? 0, "#EF4444"],

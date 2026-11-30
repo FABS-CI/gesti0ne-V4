@@ -1,6 +1,6 @@
 export type FNETemplate = "B2B" | "B2C" | "B2G" | "B2F";
 export type FNEPaymentMethod = "cash" | "card" | "check" | "mobile-money" | "transfer" | "deferred";
-export type FNEStatus = "pending" | "submitted" | "accepted" | "rejected" | "error";
+export type FNEStatus = "pending" | "submitted" | "accepted" | "rejected" | "error" | "sandbox";
 
 export const STATUT_FNE_LABEL: Record<FNEStatus, string> = {
   pending: "En attente",
@@ -8,6 +8,7 @@ export const STATUT_FNE_LABEL: Record<FNEStatus, string> = {
   accepted: "Certifiée",
   rejected: "Rejetée",
   error: "Erreur",
+  sandbox: "Test — non certifiée",
 };
 export const STATUT_FNE_COLOR: Record<FNEStatus, string> = {
   pending: "#F59E0B",
@@ -15,6 +16,7 @@ export const STATUT_FNE_COLOR: Record<FNEStatus, string> = {
   accepted: "#10B981",
   rejected: "#EF4444",
   error: "#EF4444",
+  sandbox: "#6B7280",
 };
 
 export interface FNEInvoiceItem {

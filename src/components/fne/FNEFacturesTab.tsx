@@ -26,6 +26,7 @@ const FNE_ORANGE = "#FF6200";
 const CHIPS: { key: string; label: string; color?: string }[] = [
   { key: "all", label: "Toutes" },
   { key: "accepted", label: "Certifiées", color: "#10B981" },
+  { key: "sandbox", label: "Tests (sandbox)", color: "#6B7280" },
   { key: "pending", label: "En attente", color: "#F59E0B" },
   { key: "submitted", label: "En cours", color: "#3B82F6" },
   { key: "rejected", label: "Rejetées", color: "#EF4444" },

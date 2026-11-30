@@ -142,7 +142,11 @@ export function FNESettingsPanel() {
           },
         ],
       });
-      setTestResult(`Certifiée — code ${r.code_dgi}`);
+      setTestResult(
+        r.statut === "accepted"
+          ? `Certifiée — code ${r.code_dgi}`
+          : "Test réussi (sandbox) — facture NON certifiée",
+      );
     } catch (e) {
       setTestResult(`Échec — ${(e as Error).message}`);
     }
