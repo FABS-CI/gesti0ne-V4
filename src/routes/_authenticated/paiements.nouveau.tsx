@@ -131,6 +131,12 @@ function NouveauPaiementPage() {
     [allocs],
   );
 
+  // Montant proposé limité à ce que le client doit réellement (trop-payé ou avoir déduits).
+  const plafonner = (m: number) => {
+    const dispo = detteQuery.data?.disponible;
+    return dispo != null && Number.isFinite(dispo) ? Math.max(0, Math.min(m, dispo)) : m;
+  };
+
   const toggleFacture = (f: FactureImpayeeRow, checked: boolean) => {
     const ids = new Set(Object.keys(allocs));
     if (checked) ids.add(f.facture_id);
@@ -138,7 +144,7 @@ function NouveauPaiementPage() {
 
     const selection = factures.filter((facture) => ids.has(facture.facture_id));
     const premierMontant = checked && Object.keys(allocs).length === 0 && form.montant <= 0
-      ? Number(f.solde)
+      ? plafonner(Number(f.solde))
       : Number(form.montant);
     if (premierMontant !== form.montant) {
       setForm((s) => ({ ...s, montant: premierMontant }));
@@ -165,12 +171,12 @@ function NouveauPaiementPage() {
   useEffect(() => {
     if (factures.length === 1 && Object.keys(allocs).length === 0) {
       const f = factures[0];
-      const next = { [f.facture_id]: Number(f.solde) };
-      setAllocs(next);
-      setForm((s) => ({ ...s, montant: Number(f.solde) }));
+      const montant = plafonner(Number(f.solde));
+      setAllocs(repartirMontantRecu(montant, [f]));
+      setForm((s) => ({ ...s, montant }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [factures]);
+  }, [factures, detteQuery.data?.disponible]);
 
   // Clé d'idempotence stable pour toute la saisie (anti-doublon)
   const idempotencyKey = useMemo(() => newIdempotencyKey("pai"), []);
