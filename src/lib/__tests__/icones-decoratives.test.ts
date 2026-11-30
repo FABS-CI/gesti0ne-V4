@@ -98,9 +98,12 @@ describe("menu latéral : une icône par module, aucune par page", () => {
   it("aucune icône lucide décorative importée", () => {
     expect(iconesImportees(src).filter((n) => !ICONES_FONCTIONNELLES.has(n))).toEqual([]);
   });
-  it("les icônes de module sont monochromes, 16 px, trait 1,75", () => {
+  // Taille carrée libre (26 px mise par Lovable le 16/11 pour le menu en rail), trait 1,75.
+  it("les icônes de module sont monochromes, carrées, trait 1,75", () => {
     for (const m of src.matchAll(/<Icon\b[^>]*>/g)) {
-      expect(m[0]).toMatch(/h-4 w-4/);
+      const taille = m[0].match(/\bh-(\[\d+px\]|\d+) w-(\[\d+px\]|\d+)/);
+      expect(taille, m[0]).not.toBeNull();
+      expect(taille![1]).toBe(taille![2]);
       expect(m[0]).toMatch(/strokeWidth=\{1\.75\}/);
     }
   });
