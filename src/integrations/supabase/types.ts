@@ -6627,6 +6627,8 @@ export type Database = {
       }
       remboursements_clients: {
         Row: {
+          annule_le: string | null
+          annule_par: string | null
           client_id: string
           created_at: string
           created_by: string | null
@@ -6635,6 +6637,7 @@ export type Database = {
           facture_id: string
           mode_paiement: string
           montant: number
+          motif_annulation: string | null
           notes: string | null
           reference: string
           remboursement_id: string
@@ -6642,6 +6645,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          annule_le?: string | null
+          annule_par?: string | null
           client_id: string
           created_at?: string
           created_by?: string | null
@@ -6650,12 +6655,15 @@ export type Database = {
           facture_id: string
           mode_paiement: string
           montant: number
+          motif_annulation?: string | null
           notes?: string | null
           reference: string
           remboursement_id?: string
           statut?: string
         }
         Update: {
+          annule_le?: string | null
+          annule_par?: string | null
           client_id?: string
           created_at?: string
           created_by?: string | null
@@ -6664,6 +6672,7 @@ export type Database = {
           facture_id?: string
           mode_paiement?: string
           montant?: number
+          motif_annulation?: string | null
           notes?: string | null
           reference?: string
           remboursement_id?: string
@@ -8895,6 +8904,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      annuler_remboursement_client: {
+        Args: { _motif: string; _remboursement_id: string }
+        Returns: undefined
       }
       annuler_retour: {
         Args: { _motif?: string; _retour_id: string }
