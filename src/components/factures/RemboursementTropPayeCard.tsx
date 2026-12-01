@@ -71,6 +71,26 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
     onError: (e: Error) => toast.error("Remboursement refusé", { description: friendlyError(e) }),
   });
 
+  const [aAnnuler, setAAnnuler] = useState<Remboursement | null>(null);
+  const [motif, setMotif] = useState("");
+  const annuler = useMutation({
+    mutationFn: async (r: Remboursement) => {
+      const { error } = await supabase.rpc("annuler_remboursement_client", {
+        _remboursement_id: r.remboursement_id, _motif: motif.trim(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Remboursement annulé", { description: "L'écriture comptable a été contre-passée." });
+      setAAnnuler(null);
+      qc.invalidateQueries({ queryKey: ["facture-trop-paye", factureId] });
+      qc.invalidateQueries({ queryKey: ["facture-remboursements", factureId] });
+      qc.invalidateQueries({ queryKey: ["clients"] });
+      qc.invalidateQueries({ queryKey: ["etat-compte-clients"] });
+    },
+    onError: (e: Error) => toast.error("Annulation refusée", { description: friendlyError(e) }),
+  });
+
   const dispo = dispoQ.data ?? 0;
   const list = listQ.data ?? [];
   if (dispo <= 0 && list.length === 0) return null;
@@ -93,11 +113,44 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
           <p>Le client a payé <span className="font-semibold">{formatFCFA(dispo)}</span> de plus que cette facture.</p>
         )}
         {list.map((r) => (
-          <p key={r.remboursement_id} className="text-muted-foreground">
-            Remboursé {formatFCFA(r.montant)} le {formatDate(r.date_remboursement)} ({MODE_PAIEMENT_LABEL[r.mode_paiement] ?? r.mode_paiement}) — {formatDocumentReference(r.reference)}
-          </p>
+          <div key={r.remboursement_id} className="flex items-center justify-between gap-2">
+            <p className="text-muted-foreground">
+              Remboursé {formatFCFA(r.montant)} le {formatDate(r.date_remboursement)} ({MODE_PAIEMENT_LABEL[r.mode_paiement] ?? r.mode_paiement}) — {formatDocumentReference(r.reference)}
+            </p>
+            {has("paiements.annuler") && (
+              <Button size="sm" variant="outline" onClick={() => { setMotif(""); setAAnnuler(r); }}>
+                Annuler
+              </Button>
+            )}
+          </div>
         ))}
       </CardContent>
+
+      <Dialog open={!!aAnnuler} onOpenChange={(o) => { if (!o) setAAnnuler(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Annuler le remboursement {aAnnuler ? formatDocumentReference(aAnnuler.reference) : ""}</DialogTitle>
+            <DialogDescription>
+              {aAnnuler ? formatFCFA(aAnnuler.montant) : ""} redeviendront un trop-payé du client. L'écriture comptable sera
+              contre-passée (pas supprimée). Cette annulation est définitive.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1">
+            <Label htmlFor="rmb-motif">Motif de l'annulation</Label>
+            <Textarea id="rmb-motif" value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex. : erreur de montant, remboursement non effectué" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAAnnuler(null)}>Fermer</Button>
+            <Button
+              variant="destructive"
+              disabled={motif.trim().length < 3 || annuler.isPending}
+              onClick={() => aAnnuler && annuler.mutate(aAnnuler)}
+            >
+              Annuler le remboursement
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

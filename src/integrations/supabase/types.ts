@@ -6497,6 +6497,8 @@ export type Database = {
       }
       remboursements_clients: {
         Row: {
+          annule_le: string | null
+          annule_par: string | null
           client_id: string
           created_at: string
           created_by: string | null
@@ -6505,6 +6507,7 @@ export type Database = {
           facture_id: string
           mode_paiement: string
           montant: number
+          motif_annulation: string | null
           notes: string | null
           reference: string
           remboursement_id: string
@@ -6512,6 +6515,8 @@ export type Database = {
         }
         Insert: {
           client_id: string
+          annule_le?: string | null
+          annule_par?: string | null
           created_at?: string
           created_by?: string | null
           date_remboursement: string
@@ -6519,6 +6524,7 @@ export type Database = {
           facture_id: string
           mode_paiement: string
           montant: number
+          motif_annulation?: string | null
           notes?: string | null
           reference: string
           remboursement_id?: string
@@ -6526,6 +6532,8 @@ export type Database = {
         }
         Update: {
           client_id?: string
+          annule_le?: string | null
+          annule_par?: string | null
           created_at?: string
           created_by?: string | null
           date_remboursement?: string
@@ -6533,6 +6541,7 @@ export type Database = {
           facture_id?: string
           mode_paiement?: string
           montant?: number
+          motif_annulation?: string | null
           notes?: string | null
           reference?: string
           remboursement_id?: string
@@ -8675,6 +8684,10 @@ export type Database = {
       annuler_incident: { Args: { _incident_id: string }; Returns: undefined }
       annuler_inventaire: {
         Args: { _inventaire_id: string }
+        Returns: undefined
+      }
+      annuler_remboursement_client: {
+        Args: { _motif: string; _remboursement_id: string }
         Returns: undefined
       }
       annuler_paiement: {

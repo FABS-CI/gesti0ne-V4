@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { ipDeConfiance } from "@/lib/client-ip";
 
 /** Même validation stricte que la vérification publique. */
 const REFERENCE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{2,60}$/
@@ -22,9 +23,7 @@ export const Route = createFileRoute('/api/public/verify-doc/$uuid/document')({
           )
 
           const ip =
-            request.headers.get('cf-connecting-ip') ??
-            request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-            null
+            ipDeConfiance((nom) => request.headers.get(nom))
           if (await isRateLimited(ip)) {
             return Response.json(
               { error: 'Trop de requêtes, réessayez plus tard.' },
