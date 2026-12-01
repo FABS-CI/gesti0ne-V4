@@ -98,6 +98,8 @@ export function invalidateFacture(
   // on rafraîchit systématiquement les listes de paiements et l'audit d'annulation.
   qc.invalidateQueries({ queryKey: ["paiements"] });
   qc.invalidateQueries({ queryKey: ["paiement-annulations-audit"] });
+  // Solde réel affiché par l'icône $ de la liste des commandes (clé par commande : tout invalider).
+  qc.invalidateQueries({ queryKey: ["facture-solde"] });
   if (opts.factureId) {
     qc.invalidateQueries({ queryKey: ["facture", opts.factureId] });
     qc.invalidateQueries({ queryKey: ["facture-paiements", opts.factureId] });

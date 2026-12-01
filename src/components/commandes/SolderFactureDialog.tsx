@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateInvoicePaymentStatus } from "@/lib/factures/payment-status";
+import { afficherIconePaiement, computeSoldeFactureCommande } from "@/lib/factures/solde-commande";
 import { enregistrerPaiement, getPaiementDette } from "@/lib/paiements-api";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { friendlyError } from "@/lib/friendly-error";
@@ -51,10 +52,29 @@ export async function loadFactureSolde(commandeId: string) {
   if (!fac) return null;
   const status = await calculateInvoicePaymentStatus(fac.facture_id, supabase);
   if (!status) return null;
-  // Dette réelle du client (trop-payé ou avoir déduits) : le règlement proposé ne la dépasse jamais.
+  // Retours / avoirs validés imputés à cette facture (vue factures_retours_valides).
+  const { data: ret, error: retError } = await supabase
+    .from("factures_retours_valides")
+    .select("montant_retours")
+    .eq("facture_id", fac.facture_id)
+    .maybeSingle();
+  if (retError) throw retError;
+  const base = computeSoldeFactureCommande({
+    totalFacture: status.totalAPayer,
+    montantPaye: status.montantPaye,
+    montantAvoirs: ret?.montant_retours ?? 0,
+  });
+  // Facture soldée : inutile d'interroger la dette du client.
+  if (base.soldee) return { factureId: fac.facture_id, reference: fac.reference as string, ...base };
+  // Dette réelle du client (trop-payé ou avoir ailleurs déduits) : le règlement proposé ne la dépasse jamais.
   const dette = fac.client_id ? await getPaiementDette(fac.client_id as string) : null;
-  const resteAPayer = dette ? Math.max(0, Math.min(status.resteAPayer, dette.disponible)) : status.resteAPayer;
-  return { factureId: fac.facture_id, reference: fac.reference as string, ...status, resteFacture: status.resteAPayer, resteAPayer };
+  const solde = computeSoldeFactureCommande({
+    totalFacture: status.totalAPayer,
+    montantPaye: status.montantPaye,
+    montantAvoirs: ret?.montant_retours ?? 0,
+    detteDisponible: dette?.disponible ?? null,
+  });
+  return { factureId: fac.facture_id, reference: fac.reference as string, ...solde };
 }
 
 export function SolderFactureDialog({
@@ -71,6 +91,7 @@ export function SolderFactureDialog({
     queryKey: ["facture-solde", commande.commande_id],
     queryFn: () => loadFactureSolde(commande.commande_id),
     enabled: open,
+    staleTime: 0,
   });
   const [montant, setMontant] = useState("");
   const [modeKey, setModeKey] = useState<string>("especes");
@@ -84,8 +105,9 @@ export function SolderFactureDialog({
   }, [data]);
 
   const reste = data?.resteAPayer ?? 0;
+  const payable = afficherIconePaiement(data);
   const value = Number(montant);
-  const invalid = !data || !(value > 0) || value > reste + 0.005 || !date;
+  const invalid = !data || !payable || !(value > 0) || value > reste + 0.005 || !date;
 
   const submit = async () => {
     if (!data || invalid || saving) return;
@@ -126,8 +148,12 @@ export function SolderFactureDialog({
           <p className="text-sm text-destructive">{friendlyError(error, "Impossible de charger la facture")}</p>
         ) : !data ? (
           <p className="text-sm text-muted-foreground">Aucune facture n'est encore liée à cette commande.</p>
-        ) : data.statut === "PAYÉE" ? (
-          <p className="text-sm text-muted-foreground">Cette facture est déjà entièrement payée.</p>
+        ) : data.soldee ? (
+          <p className="text-sm text-muted-foreground">Cette facture est déjà entièrement réglée.</p>
+        ) : !payable ? (
+          <p className="text-sm text-muted-foreground">
+            Le compte de ce client est déjà couvert (trop-payé ou avoir sur une autre facture) : aucun règlement à enregistrer.
+          </p>
         ) : (
           <div className="space-y-3">
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -136,9 +162,15 @@ export function SolderFactureDialog({
               <dt className="text-muted-foreground">Client</dt>
               <dd className="text-right font-medium">{commande.client_nom ?? "Non renseigné"}</dd>
               <dt className="text-muted-foreground">Montant total</dt>
-              <dd className="text-right">{fmt(data.totalAPayer)}</dd>
+              <dd className="text-right">{fmt(data.totalFacture)}</dd>
               <dt className="text-muted-foreground">Déjà payé</dt>
               <dd className="text-right">{fmt(data.montantPaye)}</dd>
+              {data.montantAvoirs > 0 && (
+                <>
+                  <dt className="text-muted-foreground">Retours / avoirs</dt>
+                  <dd className="text-right">{fmt(data.montantAvoirs)}</dd>
+                </>
+              )}
               <dt className="font-semibold">Reste à payer</dt>
               <dd className="text-right font-semibold">{fmt(data.resteAPayer)}</dd>
             </dl>
@@ -187,7 +219,7 @@ export function SolderFactureDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Fermer
           </Button>
-          {data && data.statut !== "PAYÉE" && (
+          {payable && (
             <Button onClick={submit} disabled={invalid || saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Enregistrer le règlement
             </Button>

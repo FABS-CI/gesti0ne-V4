@@ -66,6 +66,7 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
       qc.invalidateQueries({ queryKey: ["facture-trop-paye", factureId] });
       qc.invalidateQueries({ queryKey: ["facture-remboursements", factureId] });
       qc.invalidateQueries({ queryKey: ["clients"] });
+      qc.invalidateQueries({ queryKey: ["facture-solde"] });
       qc.invalidateQueries({ queryKey: ["etat-compte-clients"] });
     },
     onError: (e: Error) => toast.error("Remboursement refusé", { description: friendlyError(e) }),

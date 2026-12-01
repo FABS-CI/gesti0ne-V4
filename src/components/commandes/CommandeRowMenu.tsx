@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SolderFactureDialog, loadFactureSolde } from "@/components/commandes/SolderFactureDialog";
+import { afficherIconePaiement } from "@/lib/factures/solde-commande";
 import {
   Pencil,
   Trash2,
@@ -84,9 +85,12 @@ export function CommandeRowMenu({
     queryKey: ["facture-solde", c.commande_id],
     queryFn: () => loadFactureSolde(c.commande_id),
     enabled: hasFactureBL && canPayer,
-    staleTime: 60_000,
+    // Toujours le solde actuel : rechargé à l'affichage de la liste et après chaque opération.
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
-  const showSolder = hasFactureBL && canPayer && !!solde && solde.statut !== "PAYÉE";
+  // Icône $ seulement s'il reste réellement un montant à encaisser (paiements et avoirs déduits).
+  const showSolder = hasFactureBL && canPayer && afficherIconePaiement(solde);
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-1">
