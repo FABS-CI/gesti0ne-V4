@@ -29,6 +29,7 @@ import { buildRetourDocBase } from "@/lib/pdf/retour-builder";
 import { ListCard, ListFilterBar, ListPageHeader } from "@/components/common/list/ListParts";
 import { StatusPill } from "@/components/common/StatusPill";
 import { toneForStatut } from "@/lib/statut-tone";
+import { attachRetoursFactures, statutFactureAffiche } from "@/lib/facture-reste";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PdfActions } from "@/components/pdf/PdfActions";
@@ -73,17 +74,17 @@ async function fetchRows(kind: DocKind): Promise<Row[]> {
   if (kind === "factures") {
     const { data, error } = await supabase
       .from("factures")
-      .select("facture_id, reference, date_facture, client_nom, montant_total, statut, updated_at")
+      .select("facture_id, reference, date_facture, client_nom, montant_total, montant_paye, statut, updated_at")
       .order("date_facture", { ascending: false })
       .limit(200);
     if (error) throw error;
-    return (data ?? []).map((r) => ({
+    return (await attachRetoursFactures(data ?? [])).map((r) => ({
       id: r.facture_id,
       reference: r.reference ?? "—",
       date: r.date_facture,
       client: r.client_nom ?? "—",
       montant: r.montant_total,
-      statut: r.statut,
+      statut: r.statut ? statutFactureAffiche({ ...r, statut: r.statut }) : r.statut,
       version: (r as { updated_at?: string }).updated_at ?? r.date_facture,
     }));
   }

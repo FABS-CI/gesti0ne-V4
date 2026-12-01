@@ -1,4 +1,4 @@
-import { resteFacture } from "@/lib/facture-reste";
+import { resteFacture, statutFactureAffiche } from "@/lib/facture-reste";
 import {
   drawHeader,
   drawFooter,
@@ -144,7 +144,7 @@ export async function buildClientHistoriquePDF(
       lignes: rel.factures.map((f) => [
         frDate(f.date_facture),
         formatDocumentReference(f.reference),
-        f.statut,
+        statutFactureAffiche(f),
         formatFCFA(Number(f.montant_total)),
         formatFCFA(Number(f.montant_paye)),
       ]),

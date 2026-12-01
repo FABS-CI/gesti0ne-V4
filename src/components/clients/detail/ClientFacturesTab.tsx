@@ -12,6 +12,7 @@ import {
 import { EmptyRow } from "./shared";
 import { frDate } from "@/lib/client-detail-helpers";
 import { formatFCFA } from "@/lib/format";
+import { statutFactureAffiche } from "@/lib/facture-reste";
 import type { ClientRelations } from "@/lib/clients-api";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -27,7 +28,7 @@ const FactureRow = React.memo(function FactureRow({ f }: { f: Facture }) {
       <TableCell className="font-mono text-xs">{formatDocumentReference(f.reference)}</TableCell>
       <TableCell>{frDate(f.date_facture)}</TableCell>
       <TableCell>
-        <Badge variant="secondary">{f.statut}</Badge>
+        <Badge variant="secondary">{statutFactureAffiche(f)}</Badge>
       </TableCell>
       <TableCell className="text-right">{formatFCFA(f.montant_total)}</TableCell>
       <TableCell className="text-right">{formatFCFA(f.montant_paye)}</TableCell>
