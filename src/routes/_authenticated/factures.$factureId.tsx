@@ -1,5 +1,5 @@
 import { ClientLink } from "@/components/common/ClientLink";
-import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
+import { resteFacture, attachRetoursFactures, statutFactureAffiche } from "@/lib/facture-reste";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { formatDocumentReference } from "@/lib/document-reference";
@@ -140,8 +140,8 @@ function FactureDetailPage() {
       </div>
     );
 
-  const statut = STATUT_FACTURE_LABEL[facture.statut];
-  const reste = Math.max(0, (facture.montant_total ?? 0) - (facture.montant_paye ?? 0));
+  const statut = STATUT_FACTURE_LABEL[statutFactureAffiche(facture)];
+  const reste = resteFacture(facture);
   const pct = facture.montant_total
     ? Math.round((facture.montant_paye / facture.montant_total) * 100)
     : 0;

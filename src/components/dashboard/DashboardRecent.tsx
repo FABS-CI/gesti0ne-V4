@@ -7,6 +7,7 @@ import { ClientLink } from "@/components/common/ClientLink";
 import { listFacturesPaginated, STATUT_FACTURE_LABEL } from "@/lib/factures-api";
 import { getCrmDashboard } from "@/lib/crm-api";
 import { FACTURE_STATUT_TONE } from "@/lib/statut-tone";
+import { statutFactureAffiche } from "@/lib/facture-reste";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate, formatFCFA } from "@/lib/format";
 import type { Periode } from "@/lib/dashboard-helpers";
@@ -81,8 +82,8 @@ export function DashboardRecent({
                     {formatFCFA(Number(f.montant_total))}
                   </span>
                   <span className="hidden w-24 justify-end sm:flex">
-                    <StatusPill tone={FACTURE_STATUT_TONE[f.statut] ?? "neutral"}>
-                      {STATUT_FACTURE_LABEL[f.statut]?.label ?? f.statut}
+                    <StatusPill tone={FACTURE_STATUT_TONE[statutFactureAffiche(f)] ?? "neutral"}>
+                      {STATUT_FACTURE_LABEL[statutFactureAffiche(f)]?.label ?? f.statut}
                     </StatusPill>
                   </span>
                 </li>

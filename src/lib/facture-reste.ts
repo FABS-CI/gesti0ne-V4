@@ -17,3 +17,13 @@ export async function attachRetoursFactures<T extends { facture_id: string }>(fa
   }
   return factures.map((f) => ({ ...f, montant_retours: map.get(f.facture_id) ?? 0 }));
 }
+
+/**
+ * Statut affiché d'une facture : « payée » quand paiements + retours validés couvrent
+ * tout le montant, même si le statut enregistré (calculé sur les seuls paiements) est
+ * « partielle » ou « impayée ». Affichage seulement : la donnée n'est pas modifiée.
+ */
+export function statutFactureAffiche(f: { statut: string; montant_total?: unknown; montant_paye?: unknown; montant_retours?: unknown }): string {
+  if ((f.statut === "partielle" || f.statut === "impayee") && Number(f.montant_retours ?? 0) > 0 && resteFacture(f) === 0) return "payee";
+  return f.statut;
+}

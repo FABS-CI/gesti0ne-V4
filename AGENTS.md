@@ -45,6 +45,7 @@
 - `signature_keys` has no client policy or grant: certification and QR verification read keys only server-side with the service role (`certification.server.ts`). Why: no browser ever needs the key table.
 - "Se souvenir de moi" unchecked relies on a browser-session marker (session cookie + sessionStorage) checked by `src/lib/auth/remember-boot.ts`, imported first in `src/start.ts` and `src/router.tsx`; never use `pagehide`. Why: pagehide also fires on reload and logged users out on every refresh.
 - Reste à payer d'une facture = total − payé − retours validés rattachés, via `resteFacture` / `attachRetoursFactures` (`src/lib/facture-reste.ts`, vue `factures_retours_valides`). Why: même règle que `solde_client_calcule`, sans modifier les factures signées.
+- Displayed invoice status comes from `statutFactureAffiche` (`src/lib/facture-reste.ts`): stored `partielle`/`impayee` shows as `payee` when payments + validated returns cover the total; stored `factures.statut` and status filters stay unchanged. Why: returns settle an invoice without rewriting signed invoices.
 
 - Overpayment refunds are separate `remboursements_clients` rows created only by `enregistrer_remboursement_client` (permission, shared financial lock, cap = `facture_trop_paye`, accounting entry 411/treasury); statements show them as debit lines via `computeSoldeClient`. Why: refunds never rewrite historical payments.
 
