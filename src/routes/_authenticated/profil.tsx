@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { friendlyError } from "@/lib/friendly-error";
+import { MfaProfilCard } from "@/components/auth/MfaProfilCard";
 
 export const Route = createFileRoute("/_authenticated/profil")({
   component: Profil,
@@ -197,6 +198,8 @@ function Profil() {
           </Button>
         </CardContent>
       </Card>
+
+      {user?.id && <MfaProfilCard userId={user.id} />}
     </div>
   );
 }

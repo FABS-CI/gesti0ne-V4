@@ -5515,6 +5515,7 @@ export type Database = {
           locked_at: string | null
           locked_reason: string | null
           matricule: string | null
+          mfa_required: boolean
           must_change_password: boolean
           nom: string | null
           nom_complet: string | null
@@ -5541,6 +5542,7 @@ export type Database = {
           locked_at?: string | null
           locked_reason?: string | null
           matricule?: string | null
+          mfa_required?: boolean
           must_change_password?: boolean
           nom?: string | null
           nom_complet?: string | null
@@ -5567,6 +5569,7 @@ export type Database = {
           locked_at?: string | null
           locked_reason?: string | null
           matricule?: string | null
+          mfa_required?: boolean
           must_change_password?: boolean
           nom?: string | null
           nom_complet?: string | null
@@ -9965,6 +9968,8 @@ export type Database = {
         Args: { _dup_ids: string[]; _keep_id: string }
         Returns: Json
       }
+      mfa_exige: { Args: { _user_id: string }; Returns: boolean }
+      mfa_ok: { Args: never; Returns: boolean }
       modifier_approvisionnement: {
         Args: { _achat_id: string; _payload: Json }
         Returns: {
@@ -10053,6 +10058,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      mon_statut_mfa: { Args: never; Returns: Json }
       next_client_code: { Args: { _type: string }; Returns: string }
       norm_key: { Args: { _v: string }; Returns: string }
       norm_txt: { Args: { _v: string }; Returns: string }
