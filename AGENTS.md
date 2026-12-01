@@ -47,3 +47,5 @@
 - Reste à payer d'une facture = total − payé − retours validés rattachés, via `resteFacture` / `attachRetoursFactures` (`src/lib/facture-reste.ts`, vue `factures_retours_valides`). Why: même règle que `solde_client_calcule`, sans modifier les factures signées.
 
 - Overpayment refunds are separate `remboursements_clients` rows created only by `enregistrer_remboursement_client` (permission, shared financial lock, cap = `facture_trop_paye`, accounting entry 411/treasury); statements show them as debit lines via `computeSoldeClient`. Why: refunds never rewrite historical payments.
+
+- MFA is Supabase native TOTP (`src/lib/auth/mfa.ts`, page `/mfa`); `profiles.mfa_required` changes only through `mfa-admin.functions.ts` (service role, global scope), and migration 0139's restrictive policy `mfa_aal2_obligatoire` denies table access to sessions below aal2 when MFA is required. Why: the database, not the UI, enforces the second factor.

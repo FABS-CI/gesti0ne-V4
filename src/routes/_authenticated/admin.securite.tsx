@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { SecurityDashboard } from "@/components/security/SecurityDashboard";
+import { MfaAdminPanel } from "@/components/security/MfaAdminPanel";
 import { authRouteHead } from "@/lib/route-head";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 
@@ -21,6 +22,7 @@ function SecuritePage() {
         </p>
       </div>
       <SecurityDashboard />
+      <MfaAdminPanel />
     </div>
   );
 }
