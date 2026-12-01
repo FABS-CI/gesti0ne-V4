@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { avertissementPeriode } from "@/lib/paie/periode-avertissement";
+import { joursTravaillesAffiches } from "@/lib/paie/jours-travailles";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { listEmployes, type Employe } from "@/lib/rh-api";
 import { Badge } from "@/components/ui/badge";
 import type { CalculBulletin, LigneServeur } from "@/lib/paie/calcul-serveur";
-import { formatNumber } from "@/lib/format";
+import { formatDate, formatNumber } from "@/lib/format";
 import { RhPageHeader } from "@/components/rh/RhPageHeader";
 import { useSaveHotkey } from "@/hooks/use-save-hotkey";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -159,7 +160,7 @@ function NouveauBulletinPage() {
               </Select>
               {employe && (
                 <p className="text-xs text-muted-foreground">
-                  {employe.poste ?? "—"} · Catég. {employe.categorie ?? "—"} · CNPS {employe.numero_cnps ?? "—"} · embauché le {employe.date_embauche}
+                  {employe.poste ?? "—"} · Catég. {employe.categorie ?? "—"} · CNPS {employe.numero_cnps ?? "—"} · embauché le {formatDate(employe.date_embauche)}
                 </p>
               )}
             </div>
@@ -172,7 +173,7 @@ function NouveauBulletinPage() {
                 <Label className="text-xs">au</Label>
                 <Input type="date" value={dateFin} onChange={(e) => setDateFin(e.target.value)} />
               </div>
-              <NumField label="Jours travaillés" value={val("jours")} onChange={setO("jours_travailles")} source={src("jours_travailles")} />
+              <NumField label="Jours travaillés" value={joursTravaillesAffiches(ov, calc)} onChange={setO("jours_travailles")} source={src("jours_travailles")} />
               <NumField label="Parts" value={val("parts")} onChange={setO("parts")} step={0.5} source={src("parts")} />
               <NumField label="Salaire de base" value={val("salaire_base")} onChange={setO("salaire_base")} source={src("salaire_base")} />
               <NumField label="Sursalaire" value={val("sursalaire")} onChange={setO("sursalaire")} source={src("sursalaire")} />

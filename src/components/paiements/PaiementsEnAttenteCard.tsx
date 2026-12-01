@@ -106,7 +106,7 @@ export function PaiementsEnAttenteCard({
       <RejeterPaiementDialog
         open={!!toReject}
         onOpenChange={(v) => !v && setToReject(null)}
-        reference={toReject?.reference}
+        reference={formatDocumentReference(toReject?.reference)}
         pending={rejeter.isPending}
         onConfirm={(motif) => {
           if (!toReject) return;

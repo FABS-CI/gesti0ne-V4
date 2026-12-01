@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { formatDate, formatFCFA } from "@/lib/format";
 import type { Client, ClientRelations } from "@/lib/clients-api";
 
@@ -34,7 +35,7 @@ export function ClientSoldeDialog({ open, onOpenChange, client, rel }: Props) {
     .reduce((s, a) => s + Number(a.montant), 0);
   const restantDu = factures.reduce((s, f) => {
     if (f.statut === "annulee" || f.statut === "avoir") return s;
-    const solde = Number(f.montant_total) - Number(f.montant_paye);
+    const solde = resteFacture(f);
     return solde > 0 ? s + solde : s;
   }, 0);
 

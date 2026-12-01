@@ -1,3 +1,5 @@
+import { formatDocumentReference } from "@/lib/document-reference";
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
 import { PageHeader } from "@/components/common/PageHeader";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -170,7 +172,7 @@ function RetourDetailPage() {
     );
 
   const st = STATUT_RETOUR_LABEL[retour.statut];
-  const titre = retour.numero ?? retour.reference;
+  const titre = formatDocumentReference(retour.numero ?? retour.reference);
   const version = retour.version_no ?? 1;
 
   const canReceptionner =
@@ -366,7 +368,7 @@ function RetourDetailPage() {
                       {l.reference_produit || "—"}
                     </TableCell>
                     <TableCell className="font-medium break-words max-w-[250px] py-3">
-                      {l.designation}
+                      <ProduitLink produitId={l.produit_id} nom={l.designation} />
                     </TableCell>
                     <TableCell className="text-right font-semibold">{l.quantite_demandee ?? l.quantite}</TableCell>
                     <TableCell className="text-right">{documentQ.data?.lignes?.[i]?.qteCommandee ?? "—"}</TableCell>

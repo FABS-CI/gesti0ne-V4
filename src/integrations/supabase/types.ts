@@ -4852,6 +4852,36 @@ export type Database = {
         }
         Relationships: []
       }
+      paie_regimes_historique: {
+        Row: {
+          anciens: Json | null
+          id: string
+          modifie_le: string
+          modifie_par: string | null
+          modifie_par_nom: string | null
+          nouveaux: Json
+          regime_code: string
+        }
+        Insert: {
+          anciens?: Json | null
+          id?: string
+          modifie_le?: string
+          modifie_par?: string | null
+          modifie_par_nom?: string | null
+          nouveaux: Json
+          regime_code: string
+        }
+        Update: {
+          anciens?: Json | null
+          id?: string
+          modifie_le?: string
+          modifie_par?: string | null
+          modifie_par_nom?: string | null
+          nouveaux?: Json
+          regime_code?: string
+        }
+        Relationships: []
+      }
       paiement_annulations_audit: {
         Row: {
           annule_le: string
@@ -6462,6 +6492,66 @@ export type Database = {
           },
         ]
       }
+      remboursements_clients: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string | null
+          date_remboursement: string
+          exercice_id: string | null
+          facture_id: string
+          mode_paiement: string
+          montant: number
+          notes: string | null
+          reference: string
+          remboursement_id: string
+          statut: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          date_remboursement: string
+          exercice_id?: string | null
+          facture_id: string
+          mode_paiement: string
+          montant: number
+          notes?: string | null
+          reference: string
+          remboursement_id?: string
+          statut?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          date_remboursement?: string
+          exercice_id?: string | null
+          facture_id?: string
+          mode_paiement?: string
+          montant?: number
+          notes?: string | null
+          reference?: string
+          remboursement_id?: string
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "remboursements_clients_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["client_id"]
+          },
+          {
+            foreignKeyName: "remboursements_clients_facture_id_fkey"
+            columns: ["facture_id"]
+            isOneToOne: false
+            referencedRelation: "factures"
+            referencedColumns: ["facture_id"]
+          },
+        ]
+      }
       retour_lignes: {
         Row: {
           commentaire_reception: string | null
@@ -8065,6 +8155,13 @@ export type Database = {
         }
         Relationships: []
       }
+      factures_retours_valides: {
+        Row: {
+          facture_id: string | null
+          montant_retours: number | null
+        }
+        Relationships: []
+      }
       paie_parametres: {
         Row: {
           actif: boolean | null
@@ -8448,6 +8545,15 @@ export type Database = {
         Args: { p_date: string; p_regime: string }
         Returns: Json
       }
+      _paiement_dette_assert: { Args: { _id: string }; Returns: undefined }
+      _paiement_dette_etat: {
+        Args: { _client: string; _exclure?: string }
+        Returns: Json
+      }
+      _paiement_soumission_verifier: {
+        Args: { _payload: Json }
+        Returns: undefined
+      }
       _plan_compte_utilise: {
         Args: { _compte_id: string; _numero: string }
         Returns: boolean
@@ -8479,6 +8585,17 @@ export type Database = {
         Args: { _action: string; _details?: Json; _retour_id: string }
         Returns: undefined
       }
+      _retour_encours_actif: { Args: { _statut: string }; Returns: boolean }
+      _retour_encours_assert: { Args: { _id: string }; Returns: undefined }
+      _retour_encours_comptabilise: {
+        Args: { _statut: string }
+        Returns: boolean
+      }
+      _retour_encours_etat: {
+        Args: { _client: string; _exclure?: string }
+        Returns: Json
+      }
+      _retour_encours_montant: { Args: { _id: string }; Returns: number }
       _retour_recalc_totaux: {
         Args: { p_retour_id: string }
         Returns: undefined
@@ -8647,6 +8764,7 @@ export type Database = {
         Returns: undefined
       }
       assert_permission: { Args: { _perm: string }; Returns: undefined }
+      audit_action_label: { Args: { p_action: string }; Returns: string }
       audit_compta_factures_anomalies: {
         Args: never
         Returns: {
@@ -9447,6 +9565,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      enregistrer_remboursement_client: {
+        Args: {
+          _date: string
+          _facture_id: string
+          _mode: string
+          _montant: number
+          _notes?: string
+        }
+        Returns: string
+      }
       etats_financiers_completude: {
         Args: { p_debut: string; p_fin: string }
         Returns: Json
@@ -9541,12 +9669,14 @@ export type Database = {
         Args: { _facture_id: string; _sauf_allocation?: string }
         Returns: number
       }
+      facture_trop_paye: { Args: { _facture_id: string }; Returns: number }
       factures_impayees_client: {
         Args: { _client_id: string }
         Returns: {
           date_facture: string
           facture_id: string
           montant_paye: number
+          montant_retours: number
           montant_total: number
           reference: string
           solde: number
@@ -9967,10 +10097,15 @@ export type Database = {
         Returns: string
       }
       paie_periode_label: { Args: { _date: string }; Returns: string }
+      paie_regime_enregistrer: {
+        Args: { _code: string; _parametres: Json }
+        Returns: Json
+      }
       paie_valider_bulletin: {
         Args: { p_bulletin_id: string }
         Returns: undefined
       }
+      paiement_dette_disponible: { Args: { _client_id: string }; Returns: Json }
       payer_achat: { Args: { _achat_id: string }; Returns: undefined }
       preview_cloture_exercice: {
         Args: { _exercice_id: string }
@@ -10358,6 +10493,7 @@ export type Database = {
       restore_employe: { Args: { _employe_id: string }; Returns: undefined }
       retour_creer_demande: { Args: { _payload: Json }; Returns: string }
       retour_creer_et_valider: { Args: { _payload: Json }; Returns: string }
+      retour_encours_disponible: { Args: { _client_id: string }; Returns: Json }
       retour_forcer_cloture: {
         Args: { _motif: string; _retour_id: string }
         Returns: undefined

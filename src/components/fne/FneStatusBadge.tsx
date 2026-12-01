@@ -20,7 +20,7 @@ export function FneStatusBadge({ statut }: { statut: string }) {
       className="gap-1"
     >
       <Icon className="h-3 w-3" />
-      {STATUT_FNE_LABEL[s] ?? s}
+      {STATUT_FNE_LABEL[s] ?? "Statut inconnu"}
     </Badge>
   );
 }

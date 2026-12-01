@@ -1,3 +1,5 @@
+import { formatDocumentReference } from "@/lib/document-reference";
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { formatDate } from "@/lib/format";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -22,7 +24,8 @@ import {
   STATUT_INCIDENT_LABEL,
 } from "@/lib/incidents-api";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { StatusPill } from "@/components/common/StatusPill";
+import { toneForStatut } from "@/lib/statut-tone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -128,15 +131,14 @@ function IncidentDetailPage() {
           </Button>
           <AlertTriangle className="h-6 w-6 text-warning" />
           <div>
-            <h1 className="ds-page-title">Incident {incident.numero ?? incident.reference}</h1>
+            <p className="ds-overline">Logistique</p>
+            <h1 className="ds-page-title mt-1">Incident {formatDocumentReference(incident.numero ?? incident.reference)}</h1>
             <p className="text-sm text-muted-foreground">{typeLabel}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {st && (
-            <Badge style={{ backgroundColor: st.color }} className="text-white">
-              {st.label}
-            </Badge>
+            <StatusPill tone={toneForStatut(incident.statut)}>{st.label}</StatusPill>
           )}
           <Button
             variant="outline"
@@ -205,7 +207,7 @@ function IncidentDetailPage() {
           </div>
           <div className="text-right text-xs">
             <p>
-              <strong>N° :</strong> {incident.numero ?? incident.reference}
+              <strong>N° :</strong> {formatDocumentReference(incident.numero ?? incident.reference)}
             </p>
             <p>
               <strong>Date :</strong> {frDate(incident.date_incident)}
@@ -216,7 +218,7 @@ function IncidentDetailPage() {
         <div className="grid gap-4 sm:grid-cols-2 text-sm">
           <div>
             <p className="text-muted-foreground">Numéro</p>
-            <p className="font-mono font-semibold">{incident.numero ?? incident.reference}</p>
+            <p className="font-mono font-semibold">{formatDocumentReference(incident.numero ?? incident.reference)}</p>
           </div>
           <div>
             <p className="text-muted-foreground">Date</p>
@@ -268,7 +270,7 @@ function IncidentDetailPage() {
               <TableBody>
                 {lignes.map((l) => (
                   <TableRow key={l.ligne_id}>
-                    <TableCell className="font-medium">{l.designation}</TableCell>
+                    <TableCell className="font-medium"><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="font-mono text-xs">
                       {l.reference_produit ?? "—"}
                     </TableCell>

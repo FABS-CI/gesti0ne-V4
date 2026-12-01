@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { applyCorrections, type FNEInvoicePayload } from "./types";
 import { loadFNESettings, isProductionReady, type FNESettings } from "./settings";
+import { buildFneSubmitUpdate } from "./submit-rules";
 
 async function submitToDGI(fneId: string, settings: FNESettings) {
   if (isProductionReady(settings)) {
@@ -9,7 +10,7 @@ async function submitToDGI(fneId: string, settings: FNESettings) {
     return signInvoiceWithDGI({ data: { fne_id: fneId } });
   }
   await new Promise((r) => setTimeout(r, 350));
-  const fneRef = `DGI-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const fneRef = `TEST-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const token = crypto.randomUUID().replace(/-/g, "");
   return {
     ncc: settings.company_ncc || "SANDBOX",
@@ -17,7 +18,7 @@ async function submitToDGI(fneId: string, settings: FNESettings) {
     token,
     warning: false,
     balance_sticker: 500,
-    invoice: { id: fneRef, reference: fneRef, token, status: "certified" },
+    invoice: { id: fneRef, reference: fneRef, token, status: "sandbox" },
     source: "sandbox" as const,
   };
 }
@@ -83,24 +84,15 @@ export async function submitFNEInvoice(payload: FNEInvoicePayload) {
 
   try {
     const resp = await submitToDGI(fneId, settings);
-    const qr = await generateQR(resp.token).catch(() => null);
+    const update = buildFneSubmitUpdate(resp, settings);
+    const qr = update.statut === "accepted" ? await generateQR(resp.token).catch(() => null) : null;
     await supabase
       .from("fne_factures")
-      .update({
-        statut: "accepted",
-        code_dgi: resp.reference,
-        token: resp.token,
-        qr_code: qr,
-        verification_url: `${settings.dgi_api_url_test || "http://54.247.95.108/ws"}/verify/${resp.token}`,
-        response_payload: resp as never,
-        balance_sticker: resp.balance_sticker,
-        validated_at: new Date().toISOString(),
-        source: resp.source,
-      })
+      .update({ ...update, qr_code: qr })
       .eq("fne_id", fneId);
     await supabase.from("fne_logs").insert({
       fne_facture_id: fneId,
-      action: "fne_certification_success",
+      action: update.statut === "accepted" ? "fne_certification_success" : "fne_test_sandbox",
       statut: "succes",
       http_status: 200,
       attempt_number: 1,
@@ -110,8 +102,10 @@ export async function submitFNEInvoice(payload: FNEInvoicePayload) {
     });
     return {
       success: true,
+      statut: update.statut,
       fne_id: fneId,
-      code_dgi: resp.reference,
+      code_dgi: update.code_dgi,
+      test_reference: update.statut === "sandbox" ? resp.reference : null,
       token: resp.token,
       qr_code: qr,
     };
@@ -158,7 +152,7 @@ export async function submitFactureToFNE(facture: {
       },
     ],
   });
-  return { fne_id: res.fne_id, code_dgi: res.code_dgi };
+  return { fne_id: res.fne_id, code_dgi: res.code_dgi, statut: res.statut };
 }
 
 /**

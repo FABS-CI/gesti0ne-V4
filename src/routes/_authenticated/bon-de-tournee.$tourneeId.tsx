@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { formatDate, formatDateTime, formatFCFA, formatTime } from "@/lib/format";
 
@@ -403,9 +404,9 @@ function FeuilleTourneePage() {
 
   const handlePdf = () => {
     exportListePDF({
-      titre: `Bon de tournée ${t.reference}`,
+      titre: `Bon de tournée ${formatDocumentReference(t.reference)}`,
       filtres: [
-        `Date : ${t.date_tournee ?? "—"}`,
+        `Date : ${formatDate(t.date_tournee)}`,
         `Responsable : ${t.responsable_nom ?? "—"}`,
         `Chauffeur : ${t.chauffeur_nom ?? "—"}`,
         `Véhicule : ${vehiculeLabel}`,
@@ -482,7 +483,7 @@ function FeuilleTourneePage() {
           <div className="text-right">
             <h2 className="text-xl font-bold">Bon de tournée</h2>
             <p className="text-sm font-mono">{bonRef}</p>
-            <p className="text-xs">N° tournée : <b>{t.reference}</b></p>
+            <p className="text-xs">N° tournée : <b>{formatDocumentReference(t.reference)}</b></p>
             {t.date_tournee && <p className="text-xs">Date : {formatDate(t.date_tournee)}</p>}
             <div className="flex justify-end gap-2 mt-2 items-start">
               <div className="text-center">

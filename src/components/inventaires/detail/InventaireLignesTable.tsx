@@ -1,3 +1,4 @@
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -49,7 +50,7 @@ export function InventaireLignesTable({ ecartsLive, editable, obs, onCompte, onO
                 <TableCell className="font-mono text-xs select-all" title="Référence produit">
                   {ligne.reference_produit ?? "—"}
                 </TableCell>
-                <TableCell>{ligne.designation}</TableCell>
+                <TableCell><ProduitLink produitId={ligne.produit_id} nom={ligne.designation} /></TableCell>
                 <TableCell className="text-right font-medium">{ligne.stock_theorique}</TableCell>
                 <TableCell className="text-right">
                   {editable ? (

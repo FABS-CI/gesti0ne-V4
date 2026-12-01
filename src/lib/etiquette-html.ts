@@ -1,6 +1,7 @@
 import fabsLogoUrl from "@/assets/fabs-logo.png";
 import type { EtiquettePayload } from "@/components/colisage/EtiquetteCarton";
 import { QR_COLOR_OPTS } from "@/lib/pdf/qr-logic";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 /**
  * Génération autonome du HTML des étiquettes (indépendante du DOM).
@@ -143,14 +144,14 @@ export function labelHtml(e: EtiquettePayload, qr: string, logo: string, mode: L
     ${row2(cell("REPRÉSENTANT", dash(e.representant), s.contactSize, 800, "#000", true), cell("CONTACT", tel, s.contactSize, 800, "#000", false, true))}
 
     <div style="border:2.5px solid #000;background:#000;color:#fff;text-align:center;padding:${s.modePad} 2mm;font-size:${s.modeSize};font-weight:900;letter-spacing:0.04em;${WRAP}">
-      MODE DE LIVRAISON : ${esc(modeLabel)}
+      MODE : ${esc(modeLabel)}
     </div>
 
     <div style="display:flex;gap:${s.gap};align-items:center">
       <div style="flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid #000">
-        <div style="padding:1.5mm;border-right:1.5px solid #000">${cell("N° BL", dash(e.bl), s.refSize, 900, BLUE)}</div>
-        <div style="padding:1.5mm;border-right:1.5px solid #000">${cell("N° COMMANDE", dash(e.commande), s.refSize, 900)}</div>
-        <div style="padding:1.5mm">${cell("N° COLISAGE", dash(e.reference_colis), s.refSize, 900)}</div>
+        <div style="padding:1.5mm;border-right:1.5px solid #000">${cell("N° BL", dash(formatDocumentReference(e.bl)), s.refSize, 900, BLUE)}</div>
+        <div style="padding:1.5mm;border-right:1.5px solid #000">${cell("N° COMMANDE", dash(formatDocumentReference(e.commande)), s.refSize, 900)}</div>
+        <div style="padding:1.5mm">${cell("N° COLISAGE", dash(formatDocumentReference(e.reference_colis)), s.refSize, 900)}</div>
       </div>
       <div style="flex:0 0 auto;width:${s.qr};background:#fff">
         ${qr ? `<img src="${qr}" alt="QR" style="width:${s.qr};height:${s.qr};display:block" />` : `<div style="width:${s.qr};height:${s.qr};border:1px dashed #ccc;display:flex;align-items:center;justify-content:center;font-size:7pt;color:#999">QR CODE</div>`}

@@ -49,8 +49,14 @@ export function assertFneRowRefundable(row: FneRowForRefund | null): asserts row
   if (row.parent_fne_id || row.invoice_type === "refund") {
     throw new DgiSignRefused("introuvable", "Un avoir ne peut pas faire l'objet d'un autre avoir.");
   }
-  if (row.statut !== "accepted" || !row.code_dgi) {
+  if (row.statut !== "accepted" || row.source !== "dgi_api") {
+    throw new DgiSignRefused("introuvable", "Avoir impossible : la facture n'a pas été certifiée par la DGI");
+  }
+  if (!row.code_dgi) {
     throw new DgiSignRefused("introuvable", "Seule une facture certifiée peut faire l'objet d'un avoir.");
+  }
+  if (row.source !== "dgi_api") {
+    throw new DgiSignRefused("introuvable", "Avoir impossible : la facture n'a pas été certifiée par la DGI");
   }
 }
 

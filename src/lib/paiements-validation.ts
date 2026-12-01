@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { callRpc } from "@/lib/rpc";
 import type { Paiement } from "@/lib/paiements-api";
 import { friendlyError } from "@/lib/friendly-error";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 /**
  * Workflow de validation des paiements (Lot 2).
@@ -46,7 +47,7 @@ export function useValiderPaiement() {
       return data as Paiement;
     },
     onSuccess: (p) => {
-      toast.success(`Paiement ${p.reference} validé`);
+      toast.success(`Paiement ${formatDocumentReference(p.reference)} validé`);
       qc.invalidateQueries({ queryKey: ["paiements"] });
       qc.invalidateQueries({ queryKey: ["paiements-en-attente"] });
     },
@@ -65,7 +66,7 @@ export function useRejeterPaiement() {
       return data as Paiement;
     },
     onSuccess: (p) => {
-      toast.success(`Paiement ${p.reference} rejeté`);
+      toast.success(`Paiement ${formatDocumentReference(p.reference)} rejeté`);
       qc.invalidateQueries({ queryKey: ["paiements"] });
       qc.invalidateQueries({ queryKey: ["paiements-en-attente"] });
     },

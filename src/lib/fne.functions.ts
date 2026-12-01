@@ -400,7 +400,7 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
         responsePayload = body;
       } else {
         // Facture certifiée en bac à sable : avoir de test, signalé comme tel.
-        reference = `SANDBOX-AVR-${Date.now().toString(36).toUpperCase()}`;
+        reference = `TEST-AVR-${Date.now().toString(36).toUpperCase()}`;
         token = crypto.randomUUID().replace(/-/g, "");
         responsePayload = { source: "sandbox" };
       }
@@ -430,14 +430,14 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
         items: lines as never,
         montant: -montant,
         date_emission: now.slice(0, 10),
-        statut: "accepted",
-        code_dgi: reference,
+        statut: production ? "accepted" : "sandbox",
+        code_dgi: production ? reference : null,
         token,
-        qr_code: qr,
+        qr_code: production ? qr : null,
         response_payload: responsePayload as never,
         source: production ? "dgi_api" : "sandbox",
         submitted_at: now,
-        validated_at: now,
+        validated_at: production ? now : null,
         notes: `Avoir de la facture ${original.reference}`,
       })
       .select()

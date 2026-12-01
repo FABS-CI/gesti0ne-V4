@@ -1,4 +1,5 @@
 import { ClientLink } from "@/components/common/ClientLink";
+import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
 import { ProduitLink } from "@/components/common/ProduitLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { formatDocumentReference } from "@/lib/document-reference";
@@ -65,6 +66,7 @@ import { formatFCFA as fmt } from "@/lib/format";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { CertificationCard } from "@/components/certification/CertificationCard";
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
+import { RemboursementTropPayeCard } from "@/components/factures/RemboursementTropPayeCard";
 
 export const Route = createFileRoute("/_authenticated/factures/$factureId")({
   component: FactureDetailPage,
@@ -115,7 +117,11 @@ function FactureDetailPage() {
         date_facture: facture!.date_facture,
       }),
     onSuccess: (d) => {
-      toast.success(`Facture certifiée avec succès — code ${d.code_dgi}`);
+      if (d.statut === "accepted") {
+        toast.success(`Facture certifiée avec succès — code ${d.code_dgi}`);
+      } else {
+        toast.warning("Envoi de TEST effectué — facture NON certifiée (mode sandbox)");
+      }
       setConfirmOpen(false);
       invalidateFne(qc, factureId);
     },
@@ -146,6 +152,7 @@ function FactureDetailPage() {
         <PageHeader
           className="mb-0 border-0 pb-0"
           backTo="/factures"
+          overline="Ventes"
           title={`Facture ${formatDocumentReference(facture.reference)}`}
           description={facture.client_nom ?? "Client non renseigné"}
         />
@@ -161,7 +168,7 @@ function FactureDetailPage() {
               totalVente: Number(facture.montant_total),
               montantHT: Number(facture.montant_total),
               paye: Number(facture.montant_paye),
-              soldeDu: Math.max(0, Number(facture.montant_total) - Number(facture.montant_paye)),
+              soldeDu: resteFacture(facture),
               statut: statut ? { label: statut.label, color: statut.color } : null,
             };
             return (
@@ -196,7 +203,8 @@ function FactureDetailPage() {
           })()}
           {fne ? (
             <Badge variant="outline" className="gap-1">
-              <ShieldCheck className="h-3 w-3" /> FNE {fne.code_dgi}
+              <ShieldCheck className="h-3 w-3" />{" "}
+              {fne.statut === "accepted" ? `FNE ${fne.code_dgi ?? ""}` : "FNE test"}
             </Badge>
           ) : (
             <Button
@@ -330,6 +338,8 @@ function FactureDetailPage() {
           </p>
         </CardContent>
       </Card>
+
+      <RemboursementTropPayeCard factureId={factureId} />
       
       <Card>
         <CardHeader>

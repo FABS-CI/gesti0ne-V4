@@ -1,3 +1,4 @@
+import "@/lib/auth/remember-boot";
 import { createStart, createMiddleware } from "@tanstack/react-start";
 import { getRequestHeader, setResponseHeader } from "@tanstack/react-start/server";
 

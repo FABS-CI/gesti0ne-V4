@@ -54,7 +54,7 @@ export function ProduitsTable({
             <TableHead>Catégorie</TableHead>
             <TableHead>Niveau</TableHead>
             <TableHead>Matière</TableHead>
-            {canSeeSensitive && <TableHead className="text-right">Dernier Achat</TableHead>}
+            {canSeeSensitive && <TableHead className="text-right">Prix d'achat</TableHead>}
             {canSeeSensitive && <TableHead className="text-right">Prix vente</TableHead>}
             {canSeeSensitive && <TableHead className="text-right">Valeur vente</TableHead>}
             {canSeeSensitive && <TableHead className="text-right">Stock</TableHead>}
@@ -152,6 +152,11 @@ export function ProduitsTable({
                           <span className="text-xs text-muted-foreground">
                             {p.dernier_prix_achat.length} achat(s)
                           </span>
+                        </div>
+                      ) : Number(p.prix_achat) > 0 ? (
+                        <div className="flex flex-col items-end">
+                          <span className="font-medium">{formatFCFA(p.prix_achat)}</span>
+                          <span className="text-xs text-muted-foreground">prix catalogue</span>
                         </div>
                       ) : (
                         <span className="text-muted-foreground">—</span>

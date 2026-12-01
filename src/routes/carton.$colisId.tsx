@@ -1,4 +1,5 @@
 import { displayColisReference } from "@/lib/colis-reference";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -132,11 +133,15 @@ function CartonPublicPage() {
         {/* Références */}
         <Card>
           <Row label="Carton" value={`${data.numero_carton ?? "?"} / ${data.nb_cartons ?? "?"}`} accent />
-          <Row label="Bon de livraison" value={data.bl_reference} mono accent />
-          <Row label="Commande" value={data.commande_reference} mono />
+          <Row label="Bon de livraison" value={formatDocumentReference(data.bl_reference)} mono accent />
+          <Row label="Commande" value={formatDocumentReference(data.commande_reference)} mono />
           <Row
             label="Colisage"
-            value={displayColisReference(data.bl_reference, data.numero_carton, data.reference_colis) ?? null}
+            value={
+              formatDocumentReference(
+                displayColisReference(data.bl_reference, data.numero_carton, data.reference_colis),
+              ) || null
+            }
             mono
           />
         </Card>

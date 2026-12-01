@@ -12,7 +12,7 @@ type Props = {
 export function ReportCard({ def, loading, onExport }: Props) {
   return (
     <Card>
-      <CardHeader className="space-y-0 pb-2">
+      <CardHeader className="space-y-0">
         <CardTitle className="text-base">{def.label}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">

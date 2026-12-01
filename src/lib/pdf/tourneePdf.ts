@@ -17,7 +17,8 @@
  * caisse (les anciens appels dans l'UI ne cassent pas).
  */
 import { supabase } from "@/integrations/supabase/client";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 import {
   drawHeader,
   drawFooter,
@@ -233,7 +234,7 @@ export async function generateBonTourneePDF(tourneeId: string): Promise<Blob> {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text(`N° Bon de tournée : BT-${t.reference}`, marginX, y);
+  doc.text(`N° Bon de tournée : ${formatDocumentReference(t.reference)}`, marginX, y);
   y += 6;
 
   const isExpedition = (t.type_tournee ?? "").toLowerCase().includes("exped");
@@ -241,8 +242,8 @@ export async function generateBonTourneePDF(tourneeId: string): Promise<Blob> {
     doc,
     y,
     [
-      ["N° tournée", t.reference],
-      ["Date", t.date_tournee ?? "—"],
+      ["N° tournée", formatDocumentReference(t.reference)],
+      ["Date", formatDate(t.date_tournee)],
       ["Responsable logistique", t.responsable_nom ?? "—"],
       [isExpedition ? "Transporteur" : "Chauffeur", t.chauffeur_nom ?? "—"],
       ["Véhicule", vehicule],
@@ -302,7 +303,7 @@ export async function generateBonTourneePDF(tourneeId: string): Promise<Blob> {
         ? `Expédition${r.gare_nom ? ` — ${r.gare_nom}` : ""}${r.transporteur ? ` (${r.transporteur})` : ""}`
         : "Livraison directe";
     return [
-      r.commandes?.reference ?? "—",
+      formatDocumentReference(r.commandes?.reference) || "—",
       nom,
       colis?.destinataire ?? nom,
       infoCli?.adresse ?? "—",
@@ -310,7 +311,7 @@ export async function generateBonTourneePDF(tourneeId: string): Promise<Blob> {
       infoCli?.telephone ?? "—",
       typeLabel,
       String(cartons),
-      refs.join(", ") || "—",
+      refs.map(formatDocumentReference).join(", ") || "—",
       STATUT_LIV_LABEL[r.statut ?? ""] ?? r.statut ?? "—",
     ];
   });
@@ -343,7 +344,7 @@ export async function generateBonTourneePDF(tourneeId: string): Promise<Blob> {
 
     didDrawPage: () => {
       drawHeader(doc, titre, template);
-      drawFooter(doc, `Bon de tournée ${t.reference}`, template);
+      drawFooter(doc, `Bon de tournée ${formatDocumentReference(t.reference)}`, template);
     },
   });
 
@@ -455,15 +456,15 @@ export async function generateBonSortieCaissePDF(tourneeId: string): Promise<Blo
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text(`N° Bon de sortie de caisse : BSC-${t.reference}`, marginX, y);
+  doc.text(`N° Bon de sortie de caisse : ${formatDocumentReference(t.reference)}`, marginX, y);
   y += 6;
 
   y = drawInfoBlock(
     doc,
     y,
     [
-      ["Date", t.date_tournee ?? "—"],
-      ["N° tournée", t.reference],
+      ["Date", formatDate(t.date_tournee)],
+      ["N° tournée", formatDocumentReference(t.reference)],
       ["Responsable logistique", t.responsable_nom ?? "—"],
       ["Chauffeur / Transporteur", t.chauffeur_nom ?? "—"],
       ["Véhicule", vehicule],
@@ -506,7 +507,7 @@ export async function generateBonSortieCaissePDF(tourneeId: string): Promise<Blo
     bodyStyles: PDF_TABLE.bodyStyles,
     didDrawPage: () => {
       drawHeader(doc, titre, template);
-      drawFooter(doc, `Bon de sortie de caisse ${t.reference}`, template);
+      drawFooter(doc, `Bon de sortie de caisse ${formatDocumentReference(t.reference)}`, template);
     },
   });
 

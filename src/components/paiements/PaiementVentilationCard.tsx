@@ -1,3 +1,5 @@
+import { formatDocumentReference } from "@/lib/document-reference";
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -92,7 +94,7 @@ export function PaiementVentilationCard({ paiementId }: { paiementId: string }) 
             <div key={a.allocation_id} className="rounded-md border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono text-sm">{a.reference ?? a.facture_id}</span>
+                  <span className="font-mono text-sm">{a.reference ? formatDocumentReference(a.reference) : a.facture_id}</span>
                   <span className="ml-2 text-xs text-muted-foreground">
                     du {frDate(a.date_facture)} · total {formatFCFA(a.montant_facture)}
                   </span>
@@ -122,7 +124,7 @@ export function PaiementVentilationCard({ paiementId }: { paiementId: string }) 
                       className="flex flex-wrap items-center justify-between gap-2 border-t pt-1 text-sm"
                     >
                       <span className="truncate">
-                        {l.designation ?? l.reference_produit ?? "Produit"}
+                        <ProduitLink produitId={l.produit_id} nom={l.designation ?? l.reference_produit ?? "Produit"} />
                       </span>
                       <span className="flex items-center gap-2">
                         {l.methode === "manuelle" && (

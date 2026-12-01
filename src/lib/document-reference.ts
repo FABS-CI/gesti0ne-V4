@@ -1,7 +1,8 @@
 /**
- * Référence métier affichée des documents de vente : |TYPE|AA|NUMÉRO NET.
+ * Référence métier affichée de tous les documents de l'ERP : |TYPE|AA|NUMÉRO NET.
  * Affichage uniquement — la référence stockée (ex. FAC-2026-00051) reste la
- * valeur technique (QR, certification, liens, recherche).
+ * valeur technique (QR, certification, codes-barres, liens, fichiers, recherche).
+ * Les préfixes absents de TYPE_MAP sont affichés tels quels (BUL, INV, SPC…).
  */
 const TYPE_MAP: Record<string, string> = {
   FAC: "FC",
@@ -14,16 +15,36 @@ const TYPE_MAP: Record<string, string> = {
   BL: "BL",
   PAI: "PAI",
   REC: "REC",
+  PMT: "PAI",
 };
 
-const RE = /^([A-Z]+)-(\d{2}|\d{4})-0*(\d+)$/i;
+/** Bons de retour : RET-AAMMJJ-NNN → |RET|AA|N. */
+const RET_RE = /^RET-(\d{2})\d{4}-0*(\d+)$/i;
+
+/** Tournées : TRN-AAAAMMJJ-NNNN → |TRN|AA|NNNN. */
+const TRN_RE = /^TRN-\d{2}(\d{2})\d{4}-0*(\d+)$/i;
+
+/** Colisage : CL-AAAA-N-CXXX → |CL|AA|N-CXXX. */
+const COLIS_RE = /^CL-(\d{4})-0*(\d+)-(C\d+)$/i;
+
+/** Cartons de livraison : BL-AAAA-NNNNN-CXXX(-hash) → |BL|AA|N-CX. */
+const CARTON_BL_RE = /^BL-(\d{4})-0*(\d+)-(C\d+)(?:-[0-9a-f]+)?$/i;
+
+const RE = /^([A-Z]{2,5})-(\d{2}|\d{4})-0*(\d+)$/i;
 
 export function formatDocumentReference(ref: string | null | undefined): string {
   const raw = (ref ?? "").trim();
+  const r = RET_RE.exec(raw);
+  if (r) return `|RET|${r[1]}|${parseInt(r[2], 10)}`;
+  const t = TRN_RE.exec(raw);
+  if (t) return `|TRN|${t[1]}|${parseInt(t[2], 10)}`;
+  const c = COLIS_RE.exec(raw);
+  if (c) return `|CL|${c[1].slice(-2)}|${parseInt(c[2], 10)}-C${parseInt(c[3].slice(1), 10)}`;
+  const cb = CARTON_BL_RE.exec(raw);
+  if (cb) return `|BL|${cb[1].slice(-2)}|${parseInt(cb[2], 10)}-C${parseInt(cb[3].slice(1), 10)}`;
   const m = RE.exec(raw);
   if (!m) return raw;
-  const type = TYPE_MAP[m[1].toUpperCase()];
-  if (!type) return raw;
+  const type = TYPE_MAP[m[1].toUpperCase()] ?? m[1].toUpperCase();
   const yy = m[2].slice(-2);
   const num = String(parseInt(m[3], 10));
   return `|${type}|${yy}|${num}`;
@@ -45,7 +66,8 @@ export function toStoredReferencePattern(input: string): string | null {
   const m = /^\|?([A-Z]+)\|(\d{2})\|(\d+)$/i.exec(input.trim());
   if (!m) return null;
   const back: Record<string, string> = { FC: "FAC", PFMA: "PRO", BC: "CMD", BL: "BL", PAI: "PAI", REC: "REC" };
-  const t = back[m[1].toUpperCase()];
-  if (!t) return null;
+  const code = m[1].toUpperCase();
+  if (code === "RET" || code === "TRN") return null;
+  const t = back[code] ?? code;
   return `${t}-20${m[2]}-${m[3].padStart(5, "0")}`;
 }

@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ShieldCheck,
+  AlertTriangle,
+  AlertCircle,
   Download,
   RefreshCw,
   CheckCircle2,
@@ -31,19 +34,19 @@ export const Route = createFileRoute("/_authenticated/catalogue-integrite")({
 function StatCard({
   label,
   value,
-  tone,
+  color,
+  icon,
 }: {
   label: string;
   value: number;
-  tone?: string;
+  color: string;
+  icon: React.ReactNode;
 }) {
   return (
     <Card>
       <CardContent className="p-4">
-        <div>
-          <p className={`text-2xl font-semibold tabular-nums ${value > 0 && tone ? tone : ""}`}>
-            {value}
-          </p>
+        <div data-color={color} data-has-icon={icon ? "1" : "0"}>
+          <p className="text-2xl font-bold">{value}</p>
           <p className="text-sm text-muted-foreground">{label}</p>
         </div>
       </CardContent>
@@ -115,21 +118,26 @@ function IntegritePage() {
             <StatCard
               label="Articles analysés"
               value={data.total}
+              color="#3B82F6"
+              icon={<ShieldCheck className="h-5 w-5" />}
             />
             <StatCard
               label="Conformes"
               value={data.conformes}
-              tone="text-success"
+              color="#10B981"
+              icon={<CheckCircle2 className="h-5 w-5" />}
             />
             <StatCard
               label="ISBN à corriger"
               value={data.parChamp.isbn}
-              tone="text-destructive"
+              color="#EF4444"
+              icon={<AlertCircle className="h-5 w-5" />}
             />
             <StatCard
               label="Prix à corriger"
               value={data.parChamp.prix_achat + data.parChamp.prix_vente}
-              tone="text-warning"
+              color="#F97316"
+              icon={<AlertTriangle className="h-5 w-5" />}
             />
           </div>
 

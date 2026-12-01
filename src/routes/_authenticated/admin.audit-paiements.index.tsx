@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 
 import { listPaiementAnnulationsAudit } from "@/lib/paiements-api";
+import { ClientLink } from "@/components/common/ClientLink";
 import { formatDateTime, formatFCFA } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -108,7 +109,9 @@ function AuditPaiementsPage() {
                             {row.paiement_reference ?? `${row.paiement_id.slice(0, 8)}…`}
                           </span>
                           {row.client_nom && (
-                            <span className="block text-muted-foreground">{row.client_nom}</span>
+                            <span className="block text-muted-foreground">
+                              <ClientLink clientId={row.client_id} nom={row.client_nom} />
+                            </span>
                           )}
                         </TableCell>
                         <TableCell className="text-right font-medium">

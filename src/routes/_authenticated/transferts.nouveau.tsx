@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -67,7 +68,7 @@ function NouveauTransfertPage() {
           .map((l) => ({ produit_id: l.produit_id, quantite: l.quantite })),
       }),
     onSuccess: (t) => {
-      toast.success(`Transfert ${t.numero} créé`);
+      toast.success(`Transfert ${formatDocumentReference(t.numero)} créé`);
       navigate({ to: "/transferts/$transfertId", params: { transfertId: t.transfert_id } });
     },
     onError: (e: unknown) => toast.error(friendlyError(e, "Erreur")),

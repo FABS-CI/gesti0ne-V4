@@ -151,6 +151,8 @@ export function ProduitFormDialog({
             <Label>Prix d'achat</Label>
             <Input
               type="number"
+              min={0}
+              step="0.01"
               value={form.prix_achat ?? 0}
               onChange={(e) => setField("prix_achat", Number(e.target.value))}
             />

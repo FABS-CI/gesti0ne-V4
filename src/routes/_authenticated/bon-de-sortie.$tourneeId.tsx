@@ -1,4 +1,5 @@
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -213,8 +214,8 @@ function BonDeSortiePage() {
       <BonDocumentPage>
         <BonDocumentHeader
           title="Bon de sortie"
-          reference={t.reference}
-          date={t.date_tournee ?? ""}
+          reference={formatDocumentReference(t.reference)}
+          date={formatDate(t.date_tournee)}
         />
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-xs">

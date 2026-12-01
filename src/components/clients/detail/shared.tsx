@@ -51,18 +51,15 @@ export function Kpi({
   className?: string;
   onClick?: () => void;
 }) {
-  // `color` reste accepté pour ne pas casser les appels existants ; le filet
-  // de couleur décoratif a été retiré (refonte UI : identité unique).
   void color;
   return (
-    <Card
-      className={`transition-colors ${onClick ? "cursor-pointer hover:border-primary/40" : ""} ${className || ""}`}
-      onClick={onClick}
-    >
+    <Card className={className || ""} onClick={onClick}>
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-normal text-muted-foreground">{label}</CardTitle>
+        <CardTitle className="text-xs text-muted-foreground">
+          {label}
+        </CardTitle>
       </CardHeader>
-      <CardContent className={`text-xl font-semibold tabular-nums ${accent ?? ""}`}>
+      <CardContent className={`text-xl font-semibold tabular-nums tracking-tight ${accent ?? ""}`}>
         {value}
       </CardContent>
     </Card>

@@ -16,12 +16,16 @@ describe("formatDocumentReference", () => {
     ["BC-2026-00155", "|BC|26|155"],
     ["CMD-2026-00042", "|BC|26|42"],
     ["BL-2026-00040", "|BL|26|40"],
+    ["CL-2026-13-C001", "|CL|26|13-C1"],
+    ["BL-2026-00103-C001-665e4a", "|BL|26|103-C1"],
+    ["BL-2026-00103-C002", "|BL|26|103-C2"],
+    ["TRN-20261116-4810", "|TRN|26|4810"],
     ["PAI-2026-00031", "|PAI|26|31"],
+    ["PAI-2026-00135", "|PAI|26|135"],
     ["REC-2026-00015", "|REC|26|15"],
   ])("%s → %s", (a, b) => expect(f(a)).toBe(b));
   it("ne touche pas aux autres références", () => {
     expect(f("COL-00001")).toBe("COL-00001");
-    expect(f("RET-260917-001")).toBe("RET-260917-001");
     expect(f("FABS-CI95")).toBe("FABS-CI95");
     expect(f(null)).toBe("");
   });
@@ -40,5 +44,31 @@ describe("shortenReference (libellé du relevé)", () => {
     expect(s("RET-260917-001")).toBe("RET-260917-001");
     expect(s("FABS-CI95")).toBe("FABS-CI95");
     expect(s(null)).toBe("");
+  });
+});
+
+import { formatDocumentReference as fdr } from "./document-reference";
+it("bon de retour RET-261112-002 → |RET|26|2", () => { expect(fdr("RET-261112-002")).toBe("|RET|26|2"); });
+
+describe("format |TYPE|AA|N étendu à tous les documents", () => {
+  it.each([
+    ["APP-2026-00002", "|APP|26|2"],
+    ["BUL-2026-00027", "|BUL|26|27"],
+    ["INV-2026-00001", "|INV|26|1"],
+    ["SPC-2026-00003", "|SPC|26|3"],
+    ["INC-2026-00012", "|INC|26|12"],
+    ["AV-2026-00004", "|AV|26|4"],
+    ["TRN-20260719-2394", "|TRN|26|2394"],
+  ])("%s → %s", (a, b) => expect(f(a)).toBe(b));
+  it("codes clients et matricules inchangés", () => {
+    expect(f("CL-ABJ-12")).toBe("CL-ABJ-12");
+    expect(f("EP-01")).toBe("EP-01");
+  });
+  it("recherche inverse BUL", () => expect(back("|BUL|26|27")).toBe("BUL-2026-00027"));
+});
+
+describe("tournée séquentielle", () => {
+  it("TRN-2026-00005 → |TRN|26|5", () => {
+    expect(f("TRN-2026-00005")).toBe("|TRN|26|5");
   });
 });
