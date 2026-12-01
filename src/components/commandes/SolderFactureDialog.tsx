@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateInvoicePaymentStatus } from "@/lib/factures/payment-status";
-import { enregistrerPaiement } from "@/lib/paiements-api";
+import { enregistrerPaiement, getPaiementDette } from "@/lib/paiements-api";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { friendlyError } from "@/lib/friendly-error";
 import type { Commande } from "@/lib/commandes-api";
@@ -44,14 +44,17 @@ const MODES = [
 export async function loadFactureSolde(commandeId: string) {
   const { data: fac, error } = await supabase
     .from("factures")
-    .select("facture_id, reference")
+    .select("facture_id, reference, client_id")
     .eq("commande_id", commandeId)
     .maybeSingle();
   if (error) throw error;
   if (!fac) return null;
   const status = await calculateInvoicePaymentStatus(fac.facture_id, supabase);
   if (!status) return null;
-  return { factureId: fac.facture_id, reference: fac.reference as string, ...status };
+  // Dette réelle du client (trop-payé ou avoir déduits) : le règlement proposé ne la dépasse jamais.
+  const dette = fac.client_id ? await getPaiementDette(fac.client_id as string) : null;
+  const resteAPayer = dette ? Math.max(0, Math.min(status.resteAPayer, dette.disponible)) : status.resteAPayer;
+  return { factureId: fac.facture_id, reference: fac.reference as string, ...status, resteFacture: status.resteAPayer, resteAPayer };
 }
 
 export function SolderFactureDialog({

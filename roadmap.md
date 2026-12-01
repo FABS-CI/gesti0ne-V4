@@ -1,5 +1,64 @@
 # Audit ERP — module par module
 
+## Project monitoring — 16 novembre 2026
+- [x] Connexion : focus conservé pendant cinq frappes après une erreur, vérifié dans le navigateur et par test
+- [x] Sauvegardes : les deux tâches actives envoient le secret unique sur les bonnes adresses (migration 0133) ; aucune sauvegarde réelle déclenchée pendant le contrôle
+- [x] Rapports produits : ventilation automatique rétablie (migration 0131), 13 ventilations dérivées complétées, aucune manquante ni divergente
+- [x] Menu ordinateur : défilement vertical rétabli au survol et vérifié dans le navigateur
+- [x] Nouveau bulletin : 22 jours saisis restent prioritaires sur l'ancien calcul de 30 jours, trois tests réussis
+- [x] Employés : renumérotation EP-NN réparée (migration 0132), deux passages validés sur PGlite sans toucher aux matricules réels
+- [x] Filtre mensuel Paie : anomalie obsolète, les huit bulletins réels utilisent déjà les mois en français
+- [x] Vérifications : 774 tests réussis, 41 ignorés (base jetable externe non activée), 1 à faire ; compilation et aperçu sans erreur
+
+## Factures en retard — 13 novembre 2026
+- [x] Compteur du tableau de bord : reste = total − payé − retours validés (migration 0130) ; aucune donnée modifiée, 5 factures / 1 674 100 FCFA avant et après
+
+## Paiements plafonnés à la dette — 10 novembre 2026
+- [x] Examiner les contrôles réels : 115 paiements historiques intégralement affectés et dotés d'une clé ; aucun montant historique modifié
+- [x] Plafond canonique client/factures, réservations des paiements en attente, contrôles différés et clé vérifiée sous verrou commun ; ventilation produit non imposée, workflows conservés
+- [x] Alertes exactes et confirmation vérifiées avec le compte connecté (zéro, dépassement bloqué, 1 000 FCFA partiel), sans encaissement réel ; sept scénarios couverts dans PostgreSQL jetable
+- [x] Parcours complet sur copie intégrale jetable (12/11) : structure identique à la base réelle, toutes les lignes copiées ; paiement réel, double soumission, clé détournée, dépassement, annulation — 24/24 contrôles (`scripts/e2e-retours-paiements-copie.ts`). Ancien libellé : Parcours exhaustif comptabilité/RBAC avec copie intégrale de production — tests financiers et RPC exécutés avec les dépendances non financières simulées, pas une restauration complète
+
+## Retours plafonnés à l'encours — 10 novembre 2026
+- [x] Examiner les règles demandées, le calcul du solde et les points d'entrée des retours
+- [x] Migration 0122 appliquée : contrôle centralisé sur retours/lignes, réservations, verrou commun et suppression de l'écriture directe de solde dans la validation interne
+- [x] 30 tests réussis, dont 10 sur PostgreSQL jetable : plafonds, concurrence demandes/paiement, remises, refus/annulation, accès direct et validation sans double comptage ; formulaire AGBOVILLE connecté bloqué à 0 FCFA
+- [x] Retour réel FAC-2026-00082 sur copie intégrale : réservation, refus du dépassement, stock +1, solde −1 500 une seule fois, écriture équilibrée, concurrence refusée. Ancien libellé : Validation exhaustive du workflow stock/comptabilité sur une copie intégrale jetable — la base de test utilisée contient uniquement les tables financières minimales ; aucune validation de retour réel effectuée
+
+## Relevé PDF — retours conditionnels (10 novembre 2026)
+- [x] Masquer ensemble colonne et total des retours absents, rééquilibrer les largeurs sans changer les calculs
+- [x] 15 tests réussis ; quatre PDF de scénarios vérifiés et vrai relevé AGBOVILLE téléchargé avec le compte connecté, sans colonne ni total retours ; contrôle visuel avec/sans retours conforme
+
+## Style sobre premium — demande du 9 novembre 2026
+- [x] Réglages globaux : couleurs chaudes, bleu pétrole, Inter, arrondis, ombres légères, pastille de statut
+- [x] Menu : rubriques Pilotage / Activité / Gestion, module actif bleu pétrole plein
+- [x] Tableau de bord : en-tête, cartes de chiffres, graphique, « À traiter », dernières factures, meilleurs clients
+- [x] Liste des factures : résumé 4 cases, onglets, filtres, tableau, menu ⋯, pagination
+- [x] Style des tableaux appliqué à toutes les listes (en-tête, lignes, survol)
+- [x] Nouveau style (en-tête, carte unique, onglets) sur proformas, commandes, paiements, clients, produits, stock, fournisseurs, achats — 8 écrans ouverts connectés sans erreur
+- [x] Autres listes : colisage, employés, transferts, incidents, inventaires, retours (tournées et paie via le style partagé) — ouvertes connectées sans erreur
+- [x] Bons de livraison, suivi des livraisons, journal comptable, congés, dépôts — ouverts connectés sans erreur
+- [x] Alertes de stock (onglets par sévérité), grand livre, exercices — ouverts connectés sans erreur
+- [x] Balance, rapport d'exercice, comparatif, journal de clôture — ouverts connectés sans erreur
+- [x] Spécimens, employés en congé, notifications, états de compte clients — ouverts connectés sans erreur
+- [x] Plan comptable, journal d'audit, centre de documents — ouverts connectés sans erreur
+- [x] Coûts logistiques, rapports logistique, rapports de paie, export & sauvegarde — ouverts connectés sans erreur
+- [x] Journal d'audit : compteur corrigé — en-tête, carte « Événements sur la période » et pagination Chronologie affichent le même nombre (734, puis 38 avec filtre action, puis 20 avec recherche « création ») ; plus de « 0 / » pendant le chargement, plus de crash à la recherche, 11 tests et 740 tests du projet réussis
+- [x] Écart achats comparatif / rapport d'exercice : le comparatif ignorait les achats « Reçu » — corrigé (migration 0120), 13 770 000 FCFA des deux côtés
+
+## Glassy Sidebar V7 — demande du 9 novembre 2026
+- [x] Affichage V7 signalé invisible à 09:46 : contrôle connecté conforme en clair, sombre, rail et tiroir mobile, sans erreur ; capture remise et rechargement conseillé, aucune régression de code reproduite
+- [x] Intégrer le panneau vitré développé en permanence sur ordinateur, avec icônes et noms de modules
+- [x] Conserver les sous-menus, le filtrage des permissions, le profil, la déconnexion et le tiroir mobile
+- [x] Contrôler compilation, navigation et parcours connectés desktop/mobile : 69 liens, rail, bulles, clavier, recherche, compte, profil et déconnexion ; aucune erreur console/réseau, 694 tests réussis
+- [x] Analyser la vidéo de référence envoyée à 09:09 : panneau flottant arrondi et icônes de chaque lien intégrés
+- [x] Appliquer le prompt de 09:18 : verre clair/sombre, rail avec bulles de sous-pages, recherche, exercice et carte utilisateur ; routes et RBAC conservés
+
+## Titres PDF uniques — demande du 6 novembre 2026
+- [x] Auditer les générateurs partagés et spécifiques de tous les modules
+- [x] Supprimer uniquement les titres principaux dupliqués ; conserver identité, sous-titres, tableaux, filtres et montants
+- [x] 8 PDF d'exemple contrôlés (1 titre chacun) + 3 tests d'en-tête ; rapports internes non générés un par un
+
 ## Bon de retour — demande du 5 novembre 2026
 - [x] Vérifier RET-261104-001 et ses données d’origine en lecture seule : 500 facturés, 100 retournés, remise globale 25 %, montant enregistré 225 000
 - [x] Corriger références affichées, représentant et remises sans modifier l’historique ; origine reprise lors de la sélection de facture
@@ -14,17 +73,18 @@
 - [x] Lot 1 : contrôle de statut dans les fonctions serveur, suspension Auth par identifiant avec erreurs contrôlées ; compilation validée
 - [ ] Lot 1 : droits SQL, rôles actifs et champs de profil — bloque sur simulation de restauration authentifiée : session expirée, renouvellement personnel indisponible ; aucune migration appliquée
 - [x] Lot 1 : validation connectée du contrôle de statut (compte actif : tableau de bord, clients, paie, comptabilité OK)
-- [ ] Lot 1 : session perdue au rechargement quand « Se souvenir de moi » est décoché — à analyser
+- [x] Lot 1 : « Se souvenir de moi » décoché — session gardée au rechargement, effacée à la fermeture du navigateur (3 tests + contrôle connecté)
 
 ## Paramètres Paie CI — demande du 22 octobre 2026
-- [ ] Source unique régime, paramètres éditables et audit, suppression du chemin legacy
-- [ ] Calcul serveur et aperçu : CMU 500 chacun, ITS 2024 nul, ancienneté, transport et arrondi supérieur à 5
-- [ ] Simulation, tests unitaires/SQL par régime et PDF du cas de référence, contrôle visuel
+- [x] Source unique régime, paramètres éditables et audit, suppression du chemin legacy
+- [x] Calcul serveur et aperçu : CMU 500 chacun, ITS 2024 nul, ancienneté, transport et arrondi supérieur à 5 — 5 cas réels contrôlés sur le serveur (162 435, 158 100, 179 585, prorata 20 jours, gros salaire ITS 0), identiques aux tests ; aperçu connecté conforme (net 766 905, arrondi +2), rien enregistré
+- [x] PDF du cas de référence (162 435 FCFA) contrôlé visuellement : bande NET À PAYER rétablie (centrée, sans filet orange ni « Payé par… ») sur PDF et écran, CNPS/RCCM séparés ; 137 tests paie/PDF réussis
+- [x] Arbitrage I.G.R régime 2022 : formule 2024 retenue (0 FCFA correct) — décision du 12 novembre
 
 ## Liens clients et produits (file-80)
-- [ ] Enrichir les lectures avec les identifiants réels, par lots de 200
-- [ ] Liens sur les écrans internes demandés, sans modifier PDF/public/sélecteurs
-- [ ] Tests du repli sans identifiant et clic sans propagation, navigation réelle
+- [x] Enrichir les lectures avec les identifiants réels, par lots de 200
+- [x] Liens sur les écrans internes : clients partout ; produits sur fiches facture, commande, proforma, retour, achat, spécimen, incident, inventaire, ventilation paiement (formulaires de saisie exclus)
+- [x] Navigation réelle connectée : commande → fiche produit OK ; repli texte sans identifiant
 
 Livrable par module : rapport (gravité) + correction des problèmes critiques.
 
@@ -103,14 +163,16 @@ Rapport cumulatif : AUDIT-RAPPORT.md
 - [ ] Lots 3 à 6
 
 ## PDF Rapport produits
-- [ ] Refonte portrait et export complet, sans changer les autres documents
-- [ ] Tests purs et contrôles visuels avant/après (1, 25, 120 produits)
-- [ ] Rapport de livraison et propositions de corrections non exécutées
+- [x] Refonte portrait et export complet, sans changer les autres documents
+- [x] Tests purs et contrôles visuels avant/après (1, 25, 120 produits)
+- [x] Rapport de livraison et propositions de corrections non exécutées
 
 ## Liens clients et produits (file-80)
 - [x] Liens clients : paiements, DGI, livraisons, rapport transport, fiche facture
 - [x] Liens produits : lignes de la fiche facture
 - [x] Tests attachClientIds (lots de 200, client introuvable)
+- [x] Liens clients ajoutés : journal et fiche des annulations de paiement, remise de livraison — compilation OK, non vérifié à l'écran connecté (aucun compte de test disponible)
+- [x] Liens produits sur les écrans restants
 
 ## Refonte paie (régime ITS 2024)
 - [x] Moteur de calcul régimes 2024/2022 + tests de référence
@@ -124,15 +186,25 @@ Rapport cumulatif : AUDIT-RAPPORT.md
 - [x] Centre d'approbations retiré, 2 retours en attente approuvés
 ## Matricule employés EP-01
 - [x] Base : génération EP-01…, 7 employés renumérotés, contraintes
-- [ ] Formulaire employé (champ en lecture seule), page Employés, texte de confirmation
-- [ ] Tests du nouveau format
+- [x] Formulaire employé (champ en lecture seule, jamais envoyé), page Employés, confirmation « Employé créé — matricule EP-NN »
+- [x] Tests du nouveau format (4 tests)
 
-- [ ] Sécurité : ajouter un contrôle de droit aux 12 fonctions signalées par le test RLS n°11 (dont paie_enregistrer_bulletin)
-- [ ] Sécurité : tables hors migrations (backup_cron_config, signature_keys…) — attend validation après lecture des politiques
+- [x] Sécurité : ajouter un contrôle de droit aux 12 fonctions signalées par le test RLS n°11 (dont paie_enregistrer_bulletin)
+- [x] Sécurité : tables hors migrations (backup_cron_config, signature_keys…) — attend validation après lecture des politiques
 - [ ] Test retours-integration : « permission denied for has_permission_v2 »
 
 ## Refonte visuelle Admin Dashboard V2 (5 nov.)
 - [x] Lot 1 : palette bleu nuit / pétrole / bleu clair, cartes ombrées, mode sombre
-- [ ] Lot 2 : barre latérale et barre du haut
-- [ ] Lot 3 : tableau de bord
-- [ ] Lot 4 : vérification module par module (connexion de l'aperçu nécessaire)
+- [x] Lot 2 : barre latérale et barre du haut
+- [x] Lot 3 : tableau de bord
+- [x] Lot 4 : vérification module par module (connexion de l'aperçu nécessaire)
+
+- [x] Menu : ancien menu sombre rétabli à la demande
+- [x] Rapport d'exercice : achats comptés seulement si reçus ou payés (même règle que le Comparatif)
+- [x] Nouveau style : Rôles et droits, Santé du système, Qualité des données
+- [x] Santé du système : « Prochaine » sauvegarde lue sur la vraie tâche planifiée (toutes les 3 h)
+- [x] Nouveau style : statuts en pastilles sur la liste des Retours
+- [x] Nouveau style : Tournées + 8 écrans au même gabarit (surtitres, pastilles de statut)
+- [x] Nouveau style : Contrats, Évaluations, Absences (surtitre RH, pastilles)
+- [x] Nouveau style : fiches client, employé, commande (pastilles, boutons sobres)
+- [x] Menu latéral : citation « Les livres sont des fenêtres... » supprimée du pied de menu

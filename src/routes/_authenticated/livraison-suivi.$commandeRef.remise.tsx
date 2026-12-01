@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { formatDate } from "@/lib/format";
 import { COMMANDE_REF_SEARCH_DEFAULTS } from "@/lib/route-schemas";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/livraison-suivi-api";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { friendlyError } from "@/lib/friendly-error";
+import { ClientLink } from "@/components/common/ClientLink";
 
 export type ValidateButtonState = {
   isPending: boolean;
@@ -173,7 +175,11 @@ function RemisePage() {
 
       <Section title="Informations de la commande">
         <InfoRow label="N° Commande" value={cmd?.reference} />
-        <InfoRow label="Client" value={cmd?.client_nom} />
+        <InfoRow
+          label="Client"
+          value={cmd?.client_nom}
+          render={<ClientLink clientId={cmd?.client_id} nom={cmd?.client_nom} />}
+        />
         <InfoRow label="Destinataire" value={colis?.destinataire ?? cmd?.client_nom} />
         <InfoRow label="Adresse de livraison" value={formatAdresseLivraison(cmd)} />
         <InfoRow label="Téléphone" value={cmd?.telephone} />
@@ -303,11 +309,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
+function InfoRow({
+  label,
+  value,
+  render,
+}: {
+  label: string;
+  value: string | null | undefined;
+  render?: React.ReactNode;
+}) {
   return (
     <div className="flex justify-between gap-2 border-b border-dashed border-border/40 py-1.5 last:border-0">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium text-right">{value || "—"}</span>
+      <span className="text-sm font-medium text-right">{value && render ? render : value || "—"}</span>
     </div>
   );
 }

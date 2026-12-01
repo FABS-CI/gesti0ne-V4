@@ -1,3 +1,4 @@
+import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { askConfirm } from "@/components/common/GlobalConfirm";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -158,6 +159,20 @@ function EmployesPage() {
       ]),
       {
         pageTitle: "LISTE DU PERSONNEL",
+        // Largeurs fixes (277 mm utiles en paysage) : chaque en-tête et
+        // chaque valeur restent dans leur colonne, avec retour à la ligne.
+        columnStyles: {
+          0: { cellWidth: 22, overflow: "linebreak" },
+          1: { cellWidth: 34, overflow: "linebreak" },
+          2: { cellWidth: 30, overflow: "linebreak" },
+          3: { cellWidth: 30, overflow: "linebreak" },
+          4: { cellWidth: 30, overflow: "linebreak" },
+          5: { cellWidth: 45, overflow: "linebreak" },
+          6: { cellWidth: 26, overflow: "linebreak" },
+          7: { cellWidth: 22, overflow: "linebreak" },
+          8: { cellWidth: 22, overflow: "linebreak", halign: "right" },
+          9: { cellWidth: 16, overflow: "linebreak" },
+        },
         summary: [
           { label: "Effectif total", value: String(employes.length) },
           { label: "Employés actifs", value: String(employes.filter((e) => e.actif).length) },
@@ -179,21 +194,19 @@ function EmployesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="ds-page-title">
-            Employés
-          </h1>
-          <p className="text-sm text-muted-foreground">Gestion du personnel</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <ListPageHeader
+        overline="Ressources humaines"
+        title="Employés"
+        description="Gestion du personnel"
+        actions={
+        <>
           <Button variant="outline" onClick={handleExport} disabled={!employes.length}>
             <Download className="mr-2 h-4 w-4" /> Exporter
           </Button>
           <Button
             variant="outline"
             onClick={async () => {
-              if (await askConfirm("Renuméroter tous les matricules (EMP-00001…) ?"))
+              if (await askConfirm("Renuméroter tous les matricules (EP-01, EP-02…) par ancienneté ?"))
                 renumberMutation.mutate();
             }}
             disabled={renumberMutation.isPending || !employes.length}
@@ -203,9 +216,12 @@ function EmployesPage() {
           <Button onClick={() => navigate({ to: "/employes/nouveau" })}>
             <Plus className="mr-2 h-4 w-4" /> Nouvel employé
           </Button>
-        </div>
-      </div>
+        </>
+        }
+      />
 
+      <ListCard>
+      <div className="border-b p-4">
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -215,8 +231,9 @@ function EmployesPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+      </div>
 
-      <div className="rounded-lg border">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -332,6 +349,7 @@ function EmployesPage() {
           </TableBody>
         </Table>
       </div>
+      </ListCard>
 
       <ConfirmDeleteDialog
         open={!!toDelete}

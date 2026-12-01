@@ -51,6 +51,7 @@ export type FNEStats = {
   submitted: number;
   rejected: number;
   error: number;
+  sandbox: number;
   success_rate: number;
   avg_processing_seconds: number;
 };
@@ -64,6 +65,7 @@ export async function getFNEStats(): Promise<FNEStats> {
     submitted: 0,
     rejected: 0,
     error: 0,
+    sandbox: 0,
   };
   let totalDuration = 0,
     durationN = 0;
@@ -89,6 +91,7 @@ export async function getFNEStats(): Promise<FNEStats> {
     submitted: counts.submitted,
     rejected: counts.rejected,
     error: counts.error,
+    sandbox: counts.sandbox,
     success_rate: successRate,
     avg_processing_seconds: avgProcessingSeconds,
   };

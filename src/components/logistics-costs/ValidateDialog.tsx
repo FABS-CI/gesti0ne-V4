@@ -19,6 +19,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { fmtFCFA, type TourneeCout } from "./types";
 import { friendlyError } from "@/lib/friendly-error";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 export function ValidateDialog({
   row,
@@ -59,7 +60,7 @@ export function ValidateDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Valider le décaissement — {row.reference}</DialogTitle>
+          <DialogTitle>Valider le décaissement — {formatDocumentReference(row.reference)}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="rounded bg-muted/40 p-3 text-sm">

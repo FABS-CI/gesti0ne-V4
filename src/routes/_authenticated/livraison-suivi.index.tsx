@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Truck } from "lucide-react";
+import { Package, Search, Truck } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
+import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import {
   Select,
   SelectContent,
@@ -102,24 +103,20 @@ function LivraisonSuiviIndex() {
 
   return (
     <div className="space-y-6 p-6">
-      <div className="flex items-center gap-3">
-        <Truck className="h-7 w-7 text-primary" />
-        <div>
-          <h1 className="ds-page-title">Suivi des livraisons</h1>
-          <p className="text-sm text-muted-foreground">
-            Pilotage temps réel des livraisons — responsable logistique
-          </p>
-        </div>
-        <div className="ml-auto" />
-      </div>
+      <ListPageHeader
+        overline="Logistique"
+        title="Suivi des livraisons"
+        description="Pilotage temps réel des livraisons — responsable logistique"
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total commandes" value={stats.total} />
-        <StatCard label="En cours" value={stats.enCours} />
-        <StatCard label="Terminées" value={stats.livrees} />
+        <StatCard label="Total commandes" value={stats.total} icon={<Package />} />
+        <StatCard label="En cours" value={stats.enCours} icon={<Truck />} />
+        <StatCard label="Terminées" value={stats.livrees} icon={<Truck />} />
       </div>
 
-      <div className="rounded-md border bg-card p-4 space-y-4">
+      <ListCard>
+        <div className="space-y-3 border-b px-4 py-3">
         <div className="grid gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -165,9 +162,10 @@ function LivraisonSuiviIndex() {
             className="font-mono"
           />
         </div>
+        </div>
 
         <LivraisonsTable rows={paginated} isLoading={isLoading} onAdvance={setTarget} />
-        <div className="flex items-center justify-end gap-2 pt-2 text-xs text-muted-foreground">
+        <div className="flex items-center justify-end gap-2 border-t px-4 py-3 text-xs text-muted-foreground">
           <span>Lignes par page</span>
           <Select
             value={String(pageSize)}
@@ -190,7 +188,7 @@ function LivraisonSuiviIndex() {
             {paginated.length} / {filtered.length}
           </span>
         </div>
-      </div>
+      </ListCard>
 
       <AvancerEtapeDialog
         target={target}
@@ -201,9 +199,9 @@ function LivraisonSuiviIndex() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: number }) {
+function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
   return (
-    <div className="rounded-md border bg-card p-4">
+    <div className="rounded-md border bg-card p-4" data-has-icon={icon ? "1" : "0"}>
       <div>
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className="text-2xl font-bold">{value}</div>

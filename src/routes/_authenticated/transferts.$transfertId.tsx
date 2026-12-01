@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -165,7 +166,7 @@ function TransfertDetailPage() {
             </Link>
           </Button>
           <h1 className="ds-page-title flex items-center gap-2">
-            <span className="font-mono">{transfert.numero}</span>
+            <span className="font-mono">{formatDocumentReference(transfert.numero)}</span>
             <Badge variant={colors[transfert.statut]}>{labels[transfert.statut]}</Badge>
           </h1>
         </div>

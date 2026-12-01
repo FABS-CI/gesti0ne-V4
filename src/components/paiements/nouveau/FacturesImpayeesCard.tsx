@@ -20,6 +20,7 @@ export type FactureImpayeeRow = {
   montant_paye: number | string;
   solde: number | string;
   statut: string;
+  montant_retours?: number | string | null;
 };
 
 type Props = {
@@ -30,6 +31,8 @@ type Props = {
   selected: Record<string, number>;
   onToggle: (f: FactureImpayeeRow, checked: boolean) => void;
   onMontantChange: (factureId: string, montant: number) => void;
+  /** Dette réelle du client (solde canonique), si connue. */
+  detteReelle?: number | null;
 };
 
 function frDate(d: string | null | undefined) {
@@ -43,8 +46,12 @@ export function FacturesImpayeesCard({
   selected,
   onToggle,
   onMontantChange,
+  detteReelle,
 }: Props) {
-  const soldeTotal = factures.reduce((s, f) => s + Number(f.solde), 0);
+  const soldeFactures = factures.reduce((s, f) => s + Number(f.solde), 0);
+  const soldeTotal =
+    detteReelle != null && Number.isFinite(detteReelle) ? Math.min(soldeFactures, detteReelle) : soldeFactures;
+  const ecart = soldeFactures - soldeTotal;
   const totalAffecte = Object.values(selected).reduce((s, m) => s + (Number(m) || 0), 0);
   const nbSelected = Object.keys(selected).length;
   return (
@@ -66,6 +73,11 @@ export function FacturesImpayeesCard({
       </CardHeader>
       <CardContent>
         <p className="mb-2 text-xs text-muted-foreground">
+          {ecart > 0 && (
+            <span className="mb-1 block text-destructive">
+              Le client a un excédent de {formatFCFA(ecart)} (trop-payé ou avoir) : le total encaissable est limité à {formatFCFA(soldeTotal)}.
+            </span>
+          )}
           Cochez une ou plusieurs factures, puis ajustez si besoin le montant affecté à chacune.
         </p>
         <Table>
@@ -114,6 +126,11 @@ export function FacturesImpayeesCard({
                     </TableCell>
                     <TableCell className="text-right text-success">
                       {formatFCFA(Number(f.montant_paye))}
+                      {Number(f.montant_retours) > 0 && (
+                        <div className="text-xs font-normal text-muted-foreground">
+                          Retours : {formatFCFA(Number(f.montant_retours))}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-semibold text-destructive">
                       {formatFCFA(Number(f.solde))}

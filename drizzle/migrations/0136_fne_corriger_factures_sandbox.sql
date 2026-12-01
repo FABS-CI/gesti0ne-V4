@@ -1,0 +1,1 @@
+UPDATE public.fne_factures SET statut = 'sandbox', notes = concat_ws(' | ', notes, 'Ancien code test : ' || code_dgi), code_dgi = NULL, qr_code = NULL, verification_url = NULL, validated_at = NULL WHERE source = 'sandbox' AND statut = 'accepted';

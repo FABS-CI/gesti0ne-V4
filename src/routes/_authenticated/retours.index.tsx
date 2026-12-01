@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ClientLink } from "@/components/common/ClientLink";
@@ -39,6 +40,22 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EmptyState } from "@/components/common/EmptyState";
+import { StatusPill } from "@/components/common/StatusPill";
+import { toneForStatut } from "@/lib/statut-tone";
+import { ListSkeletonRows } from "@/components/common/list/ListParts";
+import type { StatusTone } from "@/components/common/StatusPill";
+
+const RETOUR_TONE: Record<string, StatusTone> = {
+  demande_creee: "warning",
+  attente_reception: "warning",
+  receptionne: "info",
+  attente_validation_compta: "warning",
+  valide_compta: "success",
+  cloture: "success",
+  refus_magasin: "danger",
+  refus_compta: "danger",
+  annule: "neutral",
+};
 
 import {
   listRetours,
@@ -177,6 +194,7 @@ function RetoursListPage() {
     <div className="space-y-6 p-6">
       <PageHeader
         className="mb-0"
+        overline="Logistique"
         title="Retours"
         description="Gestion des retours produits"
         actions={
@@ -195,7 +213,7 @@ function RetoursListPage() {
         }
       />
 
-      <div className="rounded-md border bg-card p-4 space-y-4">
+      <div className="space-y-4 rounded-[14px] border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[260px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -255,7 +273,7 @@ function RetoursListPage() {
         )}
 
         {isLoading ? (
-          <Skeleton className="h-64 w-full" />
+          <ListSkeletonRows rows={8} />
         ) : retours.length === 0 ? (
           <EmptyState
             variant={hasActiveFilters ? "compact" : "rich"}
@@ -287,15 +305,15 @@ function RetoursListPage() {
               <ResponsiveTable stickyFirstCol>
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/50">
-                      <TableHead className="w-[8%] font-bold">N°</TableHead>
-                      <TableHead className="w-[10%] font-bold">Date</TableHead>
-                      <TableHead className="w-[25%] font-bold">Client (Établissement)</TableHead>
-                      <TableHead className="w-[15%] font-bold">Représentant</TableHead>
-                      <TableHead className="w-[10%] font-bold">Ville</TableHead>
-                      <TableHead className="w-[7%] text-right font-bold">Qté</TableHead>
-                      <TableHead className="w-[15%] font-bold text-center">Statut</TableHead>
-                      <TableHead className="w-[10%] text-right font-bold">Actions</TableHead>
+                    <TableRow>
+                      <TableHead className="w-[8%] font-medium">N°</TableHead>
+                      <TableHead className="w-[10%] font-medium">Date</TableHead>
+                      <TableHead className="w-[25%] font-medium">Client (Établissement)</TableHead>
+                      <TableHead className="w-[15%] font-medium">Représentant</TableHead>
+                      <TableHead className="w-[10%] font-medium">Ville</TableHead>
+                      <TableHead className="w-[7%] text-right font-medium">Qté</TableHead>
+                      <TableHead className="w-[15%] font-medium text-center">Statut</TableHead>
+                      <TableHead className="w-[10%] text-right font-medium">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -304,7 +322,7 @@ function RetoursListPage() {
                       return (
                     <TableRow key={r.retour_id} className="hover:bg-muted/30 transition-colors">
                       <TableCell className="font-mono font-medium text-xs md:text-xs whitespace-nowrap">
-                        {r.numero || r.reference}
+                        {formatDocumentReference(r.numero || r.reference)}
                       </TableCell>
                       <TableCell className="text-xs whitespace-nowrap">
                         {formatDate(r.date_retour)}
@@ -321,13 +339,7 @@ function RetoursListPage() {
                       <TableCell className="text-right font-semibold text-sm">{r.total_quantite || 0}</TableCell>
                       <TableCell className="text-center">
                         {st && (
-                          <Badge
-                            variant="outline"
-                            className="text-xs px-2 py-0 h-5 whitespace-nowrap inline-flex text-white border-none"
-                            style={{ backgroundColor: st.color }}
-                          >
-                            {st.label}
-                          </Badge>
+                          <StatusPill tone={RETOUR_TONE[r.statut] ?? toneForStatut(r.statut)}>{st.label}</StatusPill>
                         )}
                       </TableCell>
                           <TableCell className="text-right">

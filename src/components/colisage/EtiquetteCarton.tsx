@@ -1,6 +1,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useMemo } from "react";
 import { QR_COLOR_DARK } from "@/lib/pdf/qr-logic";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 export interface EtiquettePayload {
   colis_id?: string;
@@ -94,13 +95,13 @@ export function EtiquetteCarton({ data }: { data: EtiquettePayload }) {
         </div>
       </div>
       <div className="bg-black text-white text-center py-2 px-2 text-[22pt] font-black uppercase break-words">
-        Mode de livraison : {modeLabel}
+        Mode : {modeLabel}
       </div>
       <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0 grid grid-cols-3 border-2 border-black">
-          <div className="p-1.5 border-r-2 border-black"><Field label="N° BL" value={dash(data.bl)} className="text-[16pt] font-black text-[#1B2A57]" /></div>
-          <div className="p-1.5 border-r-2 border-black"><Field label="N° Commande" value={dash(data.commande)} className="text-[16pt] font-black" /></div>
-          <div className="p-1.5"><Field label="N° Colisage" value={dash(data.reference_colis)} className="text-[16pt] font-black" /></div>
+          <div className="p-1.5 border-r-2 border-black"><Field label="N° BL" value={dash(formatDocumentReference(data.bl))} className="text-[16pt] font-black text-[#1B2A57]" /></div>
+          <div className="p-1.5 border-r-2 border-black"><Field label="N° Commande" value={dash(formatDocumentReference(data.commande))} className="text-[16pt] font-black" /></div>
+          <div className="p-1.5"><Field label="N° Colisage" value={dash(formatDocumentReference(data.reference_colis))} className="text-[16pt] font-black" /></div>
         </div>
         <div className="shrink-0 bg-white">
           {qrUrl ? (

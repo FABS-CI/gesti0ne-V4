@@ -1,3 +1,4 @@
+import { attachRetoursFactures } from "@/lib/facture-reste";
 import { pgSafe } from "@/lib/postgrest-filter";
 import { supabase } from "@/integrations/supabase/client";
 import { typeClientVariants } from "@/lib/company";
@@ -170,6 +171,7 @@ export type ClientRelations = {
     date_facture: string;
     montant_total: number;
     montant_paye: number;
+    montant_retours?: number;
   }>;
   paiements: Array<{
     paiement_id: string;
@@ -287,7 +289,7 @@ export async function getClientRelations(
 
   return {
     commandes: (cmd.data ?? []) as ClientRelations["commandes"],
-    factures: (fac.data ?? []) as ClientRelations["factures"],
+    factures: (await attachRetoursFactures(fac.data ?? [])) as ClientRelations["factures"],
     paiements,
     livraisons,
     proformas: (pro.data ?? []) as ClientRelations["proformas"],

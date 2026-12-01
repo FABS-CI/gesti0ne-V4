@@ -1,12 +1,14 @@
 import { formatDateTime } from "@/lib/format";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { History, ShieldAlert, Download, Circle } from "lucide-react";
+import { ShieldAlert, Download, Circle } from "lucide-react";
+import { ListPageHeader } from "@/components/common/list/ListParts";
+import { StatusPill } from "@/components/common/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { exportCsv } from "@/lib/export-csv";
 import { exportListePDF } from "@/lib/pdf/exportListe";
-import { ACTION_LABEL, type AuditRow } from "@/lib/audit-helpers";
+import { ACTION_LABEL, matchesAuditFilters, type AuditRow } from "@/lib/audit-helpers";
 import {
   useAuditEvents,
   useAuditEventsStats,
@@ -27,7 +29,6 @@ import { OnlineUserDialog } from "@/components/audit/OnlineUserDialog";
 import { EventDetailDialog } from "@/components/audit/EventDetailDialog";
 import { AuditCharts } from "@/components/audit/AuditCharts";
 import { AuditLiveBar, type PresetKey } from "@/components/audit/AuditLiveBar";
-import { Badge } from "@/components/ui/badge";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 
 export const Route = createFileRoute("/_authenticated/audit")({
@@ -35,6 +36,12 @@ export const Route = createFileRoute("/_authenticated/audit")({
   errorComponent: RouteError,
   notFoundComponent: RouteNotFound,
 });
+
+const CRITICITE_LABEL: Record<string, string> = {
+  critical: "Critique",
+  warning: "Avertissement",
+  info: "Information",
+};
 
 function AuditPage() {
   const [search, setSearch] = useState("");
@@ -63,7 +70,7 @@ function AuditPage() {
   const { data, isLoading, error } = useAuditEvents(moduleFilter, periodFilter);
   const { data: loginMap } = useLoginHistoryLast();
   const presences = useOnlinePresence();
-  const { data: stats } = useAuditEventsStats({
+  const { data: stats, isLoading: statsLoading } = useAuditEventsStats({
     moduleFilter,
     periodFilter,
     userFilter,
@@ -87,7 +94,9 @@ function AuditPage() {
 
   const actions = useMemo(() => {
     const set = new Set<string>();
-    (data ?? []).forEach((r) => set.add(r.action));
+    (data ?? []).forEach((r) => {
+      if (r.action) set.add(r.action);
+    });
     return Array.from(set).sort();
   }, [data]);
 
@@ -97,18 +106,9 @@ function AuditPage() {
     return Array.from(set).sort();
   }, [data]);
 
-  const rows = (data ?? []).filter((r) => {
-    if (actionFilter && r.action !== actionFilter) return false;
-    if (userFilter && r.user_email !== userFilter) return false;
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      (r.user_email ?? "").toLowerCase().includes(q) ||
-      r.table_name.toLowerCase().includes(q) ||
-      (r.record_id ?? "").toLowerCase().includes(q) ||
-      (ACTION_LABEL[r.action] ?? r.action).toLowerCase().includes(q)
-    );
-  });
+  const rows = (data ?? []).filter((r) =>
+    matchesAuditFilters(r, { userFilter, actionFilter, search }),
+  );
 
   const perUser = useMemo(() => {
     const map = new Map<
@@ -120,7 +120,7 @@ function AuditPage() {
       const cur = map.get(key) ?? { email: key, total: 0, last: r.occurred_at, actions: {} };
       cur.total += 1;
       if (r.occurred_at > cur.last) cur.last = r.occurred_at;
-      const label = ACTION_LABEL[r.action] ?? r.action;
+      const label = ACTION_LABEL[r.action ?? ""] ?? r.action ?? "—";
       cur.actions[label] = (cur.actions[label] ?? 0) + 1;
       map.set(key, cur);
     });
@@ -138,7 +138,7 @@ function AuditPage() {
         email: r.user_email ?? "—",
         user_id: r.user_id,
         last: r.occurred_at,
-        last_action: r.action,
+        last_action: r.action ?? "",
         ip: r.ip_address,
         count: 0,
         device: r.device ?? null,
@@ -151,7 +151,7 @@ function AuditPage() {
       cur.count += 1;
       if (r.occurred_at > cur.last) {
         cur.last = r.occurred_at;
-        cur.last_action = r.action;
+        cur.last_action = r.action ?? "";
         cur.ip = r.ip_address ?? cur.ip;
         cur.device = r.device ?? cur.device;
         cur.browser = r.browser ?? cur.browser;
@@ -306,12 +306,27 @@ function AuditPage() {
     });
   }
 
-  const totalEvents = stats?.totalEvents ?? data?.length ?? 0;
+  const totalEvents = stats?.totalEvents ?? 0;
   const uniqueUsers = stats?.uniqueUsers ?? users.length;
   const todayCount =
     stats?.todayEvents ??
     (data ?? []).filter((r) => new Date(r.occurred_at).toDateString() === new Date().toDateString())
       .length;
+
+  const PERIOD_LABEL: Record<string, string> = {
+    "1": "aujourd'hui",
+    "7": "7 derniers jours",
+    "30": "30 derniers jours",
+    "90": "90 derniers jours",
+    all: "tout l'historique",
+  };
+  const periodLabel = PERIOD_LABEL[periodFilter] ?? "tout l'historique";
+  const hasActiveFilters = !!(userFilter || actionFilter || moduleFilter || search.trim());
+  const headerDescription = statsLoading
+    ? "Traçabilité complète — chargement…"
+    : hasActiveFilters
+      ? `Traçabilité complète — ${totalEvents} événement(s) correspondant aux filtres · ${periodLabel}`
+      : `Traçabilité complète — ${totalEvents} événement(s) · ${periodLabel}`;
 
   if (error) {
     return (
@@ -354,20 +369,21 @@ function AuditPage() {
       rows.map((r) => [
         formatDateTime(r.occurred_at),
         r.user_email ?? "",
-        ACTION_LABEL[r.action] ?? r.action,
-        r.table_name,
+        ACTION_LABEL[r.action ?? ""] ?? r.action ?? "",
+        r.table_name ?? "",
         r.record_ref ?? r.record_id ?? "",
       ]),
       {
         pageTitle: "JOURNAL D'AUDIT",
         summary: [
           { label: "Événements exportés", value: String(rows.length) },
-          { label: "Événements totaux", value: String(totalEvents) },
+          { label: "Événements correspondants", value: String(totalEvents) },
+          { label: "Période", value: periodLabel },
           { label: "Événements du jour", value: String(todayCount) },
           { label: "Utilisateurs distincts", value: String(uniqueUsers) },
           {
             label: "Modules concernés",
-            value: String(new Set(rows.map((r) => r.table_name)).size),
+            value: String(new Set(rows.map((r) => r.table_name ?? "")).size),
           },
         ],
       },
@@ -376,41 +392,39 @@ function AuditPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <History className="h-6 w-6 text-warning" />
-          <div>
-            <h1 className="ds-page-title">Journal d'audit</h1>
-            <p className="text-sm text-muted-foreground">
-              Traçabilité complète — {rows.length} / {totalEvents} événement(s)
-            </p>
-          </div>
-        </div>
-        <Button variant="outline" size="sm" onClick={onExport}>
-          <Download className="mr-2 h-4 w-4" /> Exporter
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            const blob = new Blob([JSON.stringify(rows, null, 2)], {
-              type: "application/json",
-            });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `journal-audit-${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-          }}
-        >
-          <Download className="mr-2 h-4 w-4" /> JSON
-        </Button>
-      </div>
+      <ListPageHeader
+        overline="Administration"
+        title="Journal d'audit"
+        description={headerDescription}
+        actions={
+          <>
+            <Button variant="outline" size="sm" onClick={onExport}>
+              <Download className="mr-2 h-4 w-4" /> Exporter
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(rows, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `journal-audit-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              <Download className="mr-2 h-4 w-4" /> JSON
+            </Button>
+          </>
+        }
+      />
 
       <AuditLiveBar onApplyPreset={applyPreset} />
 
-      <AuditStats kpi={kpi} totalEvents={totalEvents} />
+      <AuditStats kpi={kpi} totalEvents={totalEvents} isLoading={statsLoading} />
 
       <AuditCharts days={Number(periodFilter) || 30} />
 
@@ -503,7 +517,7 @@ function AuditPage() {
         </TabsContent>
 
         <TabsContent value="alerts" className="mt-4">
-          <div className="rounded-lg border">
+          <div className="overflow-hidden rounded-[14px] border bg-card shadow-[var(--shadow-card)]">
             {(alerts ?? []).length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">
                 Aucune alerte de sécurité.
@@ -512,12 +526,12 @@ function AuditPage() {
               <ul className="divide-y">
                 {(alerts ?? []).map((a) => (
                   <li key={a.id} className="flex items-start gap-3 p-3">
-                    <Badge
-                      variant={a.criticite === "critical" ? "destructive" : "secondary"}
+                    <StatusPill
+                      tone={a.criticite === "critical" ? "danger" : a.criticite === "warning" ? "warning" : "info"}
                       className="mt-0.5"
                     >
-                      {a.criticite}
-                    </Badge>
+                      {CRITICITE_LABEL[a.criticite] ?? a.criticite}
+                    </StatusPill>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium">{a.message}</div>
                       <div className="text-xs text-muted-foreground">

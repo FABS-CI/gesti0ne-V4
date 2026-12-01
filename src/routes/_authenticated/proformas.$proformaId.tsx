@@ -1,3 +1,4 @@
+import { ProduitLink } from "@/components/common/ProduitLink";
 import { DocumentTimeline } from "@/components/factures/DocumentTimeline";
 import { formatPercent } from "@/lib/format";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -141,6 +142,7 @@ function ProformaDetailPage() {
         <PageHeader
           className="mb-0 border-0 pb-0"
           backTo="/proformas"
+          overline="Ventes"
           title={`Proforma ${formatDocumentReference(proforma.reference)}`}
           description={proforma.client_nom ?? "Client non renseigné"}
         />
@@ -338,7 +340,7 @@ function ProformaDetailPage() {
               ) : (
                 lignes.map((l) => (
                   <TableRow key={l.ligne_id}>
-                    <TableCell>{l.designation}</TableCell>
+                    <TableCell><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="text-right text-destructive">
                       {Number(l.quantite ?? 0) * Number(l.prix_unitaire ?? 0) > 0 && l.total_ligne != null
                         ? formatPercent(Math.max(0, (1 - Number(l.total_ligne) / (Number(l.quantite) * Number(l.prix_unitaire))) * 100), 2)

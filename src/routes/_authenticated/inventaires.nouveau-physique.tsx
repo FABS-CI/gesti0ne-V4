@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -70,7 +71,7 @@ function NouveauPhysiquePage() {
         observations: observations || null,
       }),
     onSuccess: (inv) => {
-      toast.success(`Inventaire ${inv.numero} créé. Saisissez les quantités comptées.`);
+      toast.success(`Inventaire ${formatDocumentReference(inv.numero)} créé. Saisissez les quantités comptées.`);
       navigate({
         to: "/inventaires/$inventaireId",
         params: { inventaireId: inv.inventaire_id },
