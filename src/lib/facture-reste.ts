@@ -1,10 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
+import { resteFacture, statutFactureAffiche } from "@/lib/facture-statut";
 
-/** Reste à payer d'une facture : total − payé − retours validés rattachés (comme le solde client). */
-export function resteFacture(f: { montant_total?: unknown; montant_paye?: unknown; montant_retours?: unknown }): number {
-  const r = Number(f.montant_total ?? 0) - Number(f.montant_paye ?? 0) - Number(f.montant_retours ?? 0);
-  return Number.isFinite(r) ? Math.max(0, r) : 0;
-}
+export { resteFacture, statutFactureAffiche };
 
 /** Ajoute `montant_retours` aux factures (lots de 200), sans modifier les données. */
 export async function attachRetoursFactures<T extends { facture_id: string }>(factures: T[]): Promise<(T & { montant_retours: number })[]> {
@@ -16,16 +13,6 @@ export async function attachRetoursFactures<T extends { facture_id: string }>(fa
     for (const r of data ?? []) if (r.facture_id) map.set(r.facture_id, Number(r.montant_retours ?? 0));
   }
   return factures.map((f) => ({ ...f, montant_retours: map.get(f.facture_id) ?? 0 }));
-}
-
-/**
- * Statut affiché d'une facture : « payée » quand paiements + retours validés couvrent
- * tout le montant, même si le statut enregistré (calculé sur les seuls paiements) est
- * « partielle » ou « impayée ». Affichage seulement : la donnée n'est pas modifiée.
- */
-export function statutFactureAffiche(f: { statut: string; montant_total?: unknown; montant_paye?: unknown; montant_retours?: unknown }): string {
-  if ((f.statut === "partielle" || f.statut === "impayee") && Number(f.montant_retours ?? 0) > 0 && resteFacture(f) === 0) return "payee";
-  return f.statut;
 }
 
 /**

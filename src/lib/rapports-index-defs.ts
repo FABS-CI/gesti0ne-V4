@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatFCFA } from "@/lib/format";
+import { attachRetoursFactures, resteFacture, statutFactureAffiche } from "@/lib/facture-reste";
 import type { ReportDef, SummaryRow } from "./rapports-index-helpers";
 
 // ------- Helpers de résolution FK -------
@@ -262,16 +263,19 @@ export const REPORTS: ReportDef[] = [
       let q = supabase
         .from("factures")
         .select(
-          "reference, date_facture, date_echeance, client_nom, statut, montant_total, montant_paye",
+          "facture_id, reference, date_facture, date_echeance, client_nom, statut, montant_total, montant_paye",
         )
         .order("date_facture", { ascending: false });
       if (exerciceId) q = q.eq("exercice_id", exerciceId);
       const { data, error } = await q;
       if (error) throw error;
-      return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+      // Reste et statut nets des retours validés, comme la liste des factures.
+      const rows = await attachRetoursFactures(data ?? []);
+      return rows.map((r) => ({
         ...r,
-        reste: Number(r.montant_total ?? 0) - Number(r.montant_paye ?? 0),
-      }));
+        statut: statutFactureAffiche(r),
+        reste: resteFacture(r),
+      })) as Record<string, unknown>[];
     },
     summary: (rows) => {
       const tot = sum(rows, "montant_total");
@@ -279,7 +283,7 @@ export const REPORTS: ReportDef[] = [
       return [
         { label: "Total facturé", value: formatFCFA(tot) },
         { label: "Total encaissé", value: formatFCFA(paye) },
-        { label: "Reste à recouvrer", value: formatFCFA(tot - paye) },
+        { label: "Reste à recouvrer", value: formatFCFA(sum(rows, "reste")) },
       ];
     },
   },
