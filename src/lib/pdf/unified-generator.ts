@@ -28,6 +28,7 @@ async function resolveInvoicePayment(
     return computeInvoicePaymentStatus(
       fourni.totalAPayer ?? totalAPayer,
       fourni.montantPaye,
+      fourni.montantRetours ?? 0,
     );
   }
   if (!UUID_RE.test(id)) return null;
@@ -115,12 +116,15 @@ export async function generateUnifiedCommercialPDF(
   // dessinés dès la création de la première page.
   if (type === "Facture") {
     docBase.paiement = await resolveInvoicePayment(docBase.id, data, totals.totalAPayer);
-    // Contrôle de cohérence : RESTE = TOTAL − PAYÉ, toujours.
+    // Contrôle de cohérence : RESTE = TOTAL − PAYÉ − RETOURS VALIDÉS, toujours.
     if (docBase.paiement) {
       const paye = Math.max(0, Number(docBase.paiement.montantPaye) || 0);
+      const retours = Math.max(0, Number(docBase.paiement.montantRetours) || 0);
+      const recalcule = computeInvoicePaymentStatus(totals.totalAPayer, paye, retours);
       docBase.paiement.montantPaye = paye;
-      docBase.paiement.resteAPayer = Math.max(0, totals.totalAPayer - paye);
-      docBase.paiement.statut = computeInvoicePaymentStatus(totals.totalAPayer, paye).statut;
+      docBase.paiement.montantRetours = retours;
+      docBase.paiement.resteAPayer = recalcule.resteAPayer;
+      docBase.paiement.statut = recalcule.statut;
     }
   }
 

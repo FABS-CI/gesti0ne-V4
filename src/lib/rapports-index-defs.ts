@@ -610,21 +610,28 @@ export const REPORTS: ReportDef[] = [
       { key: "solde", label: "Solde dû", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase.from("factures").select("client_nom, montant_total, montant_paye");
+      let q = supabase.from("factures").select("facture_id, client_nom, statut, montant_total, montant_paye");
       if (exerciceId) q = q.eq("exercice_id", exerciceId);
       const { data, error } = await q;
       if (error) throw error;
-      const map = new Map<string, { nb: number; tot: number; paye: number }>();
-      for (const f of (data ?? []) as Array<{
-        client_nom: string | null;
-        montant_total: number | null;
-        montant_paye: number | null;
-      }>) {
+      // Solde dû = somme des restes nets des retours validés, facture par facture.
+      const factures = await attachRetoursFactures(
+        (data ?? []) as Array<{
+          facture_id: string;
+          client_nom: string | null;
+          statut: string | null;
+          montant_total: number | null;
+          montant_paye: number | null;
+        }>,
+      );
+      const map = new Map<string, { nb: number; tot: number; paye: number; reste: number }>();
+      for (const f of factures) {
         const k = f.client_nom ?? "—";
-        const cur = map.get(k) ?? { nb: 0, tot: 0, paye: 0 };
+        const cur = map.get(k) ?? { nb: 0, tot: 0, paye: 0, reste: 0 };
         cur.nb += 1;
         cur.tot += Number(f.montant_total ?? 0);
         cur.paye += Number(f.montant_paye ?? 0);
+        if (f.statut !== "annulee" && f.statut !== "avoir") cur.reste += resteFacture(f);
         map.set(k, cur);
       }
       return Array.from(map.entries())
@@ -633,7 +640,7 @@ export const REPORTS: ReportDef[] = [
           nb_factures: v.nb,
           total_facture: v.tot,
           total_paye: v.paye,
-          solde: v.tot - v.paye,
+          solde: v.reste,
         }))
         .sort((a, b) => b.solde - a.solde);
     },

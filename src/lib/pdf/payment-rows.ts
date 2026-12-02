@@ -4,14 +4,17 @@
  */
 export function buildPaymentRows(
   docType: string,
-  paiement: { montantPaye?: number } | null | undefined,
+  paiement: { montantPaye?: number; montantRetours?: number } | null | undefined,
   totalAPayer: number,
 ): Array<{ label: string; value: number }> {
   if (docType !== "Facture" || !paiement) return [];
   const paye = Math.max(0, Number(paiement.montantPaye) || 0);
-  if (paye <= 0.005) return [];
-  return [
-    { label: "MONTANT PAYÉ", value: paye },
-    { label: "RESTE À PAYER", value: Math.max(0, totalAPayer - paye) },
-  ];
+  const retours = Math.max(0, Number(paiement.montantRetours) || 0);
+  if (paye <= 0.005 && retours <= 0.005) return [];
+  const rows: Array<{ label: string; value: number }> = [];
+  if (paye > 0.005) rows.push({ label: "MONTANT PAYÉ", value: paye });
+  // Retours validés déduits du reste, affichés à part : jamais comptés comme un paiement.
+  if (retours > 0.005) rows.push({ label: "RETOURS VALIDÉS", value: retours });
+  rows.push({ label: "RESTE À PAYER", value: Math.max(0, totalAPayer - paye - retours) });
+  return rows;
 }

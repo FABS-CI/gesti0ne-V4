@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateInvoicePaymentStatus } from "@/lib/factures/payment-status";
-import { montantReglableFacture, resteFacture as resteFactureNette } from "@/lib/facture-statut";
+import { montantReglableFacture } from "@/lib/facture-statut";
 import { enregistrerPaiement, getPaiementDette } from "@/lib/paiements-api";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { friendlyError } from "@/lib/friendly-error";
@@ -52,15 +52,8 @@ export async function loadFactureSolde(commandeId: string) {
   if (!fac) return null;
   const status = await calculateInvoicePaymentStatus(fac.facture_id, supabase);
   if (!status) return null;
-  // Retours validés rattachés à la facture : déduits du reste, jamais comptés comme payés.
-  const { data: ret, error: retError } = await supabase
-    .from("factures_retours_valides")
-    .select("montant_retours")
-    .eq("facture_id", fac.facture_id)
-    .maybeSingle();
-  if (retError) throw retError;
-  const montantRetours = Number(ret?.montant_retours ?? 0);
-  const nette = { montant_total: status.totalAPayer, montant_paye: status.montantPaye, montant_retours: montantRetours };
+  // Le statut central déduit déjà les retours validés de la facture (jamais comptés comme payés).
+  const nette = { montant_total: status.totalAPayer, montant_paye: status.montantPaye, montant_retours: status.montantRetours };
   // Dette réelle du client (trop-payé ou avoir déduits) : le règlement proposé ne la dépasse jamais.
   const dette = fac.client_id ? await getPaiementDette(fac.client_id as string) : null;
   const resteAPayer = montantReglableFacture(nette, dette ? dette.disponible : null);
@@ -68,8 +61,7 @@ export async function loadFactureSolde(commandeId: string) {
     factureId: fac.facture_id,
     reference: fac.reference as string,
     ...status,
-    montantRetours,
-    resteFacture: resteFactureNette(nette),
+    resteFacture: status.resteAPayer,
     resteAPayer,
   };
 }

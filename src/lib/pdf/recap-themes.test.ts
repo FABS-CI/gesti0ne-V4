@@ -47,3 +47,12 @@ describe("getRecapTheme", () => {
     expect(recapDocTypeFromLabel("Commande")).toBe("bon_commande");
   });
 });
+describe("lignes de paiement du récap avec retours validés", () => {
+  it("déduit le retour du reste sans le compter comme payé (|FC|26|106)", () => {
+    expect(buildPaymentRows("Facture", { montantPaye: 2_470_000, montantRetours: 39_000 }, 2_509_000)).toEqual([
+      { label: "MONTANT PAYÉ", value: 2_470_000 },
+      { label: "RETOURS VALIDÉS", value: 39_000 },
+      { label: "RESTE À PAYER", value: 0 },
+    ]);
+  });
+});
