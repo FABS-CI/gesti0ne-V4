@@ -1,5 +1,5 @@
 import { pgSafe } from "@/lib/postgrest-filter";
-import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
+import { resteFacture, attachRetoursFactures, facturesCouvertesParRetours } from "@/lib/facture-reste";
 import { supabase } from "@/integrations/supabase/client";
 
 export const STATUTS_FACTURE = [
@@ -140,11 +140,25 @@ export async function listFacturesPaginated(params: {
       return { items: [], totalCount: 0, sumMontantTotal: 0, sumMontantPaye: 0 };
   }
 
+  // Onglets de statut = statut affiché : une facture couverte par paiements + retours
+  // validés passe de « Partielle »/« Impayée » à « Payée » (statut enregistré inchangé).
+  const couvertes =
+    statut === "payee" || statut === "partielle" || statut === "impayee"
+      ? await facturesCouvertesParRetours()
+      : [];
+  const listeCouvertes = `(${couvertes.join(",")})`;
+
   const applyFilters = (qb: any): any => {
     let query: any = qb;
     if (exerciceId) query = query.eq("exercice_id", exerciceId);
     if (q) query = query.or(`reference.ilike.%${pgSafe(q)}%,client_nom.ilike.%${pgSafe(q)}%`);
-    if (statut) query = query.eq("statut", statut);
+    if (statut === "payee" && couvertes.length) {
+      query = query.or(`statut.eq.payee,facture_id.in.${listeCouvertes}`);
+    } else if (statut) {
+      query = query.eq("statut", statut);
+      if ((statut === "partielle" || statut === "impayee") && couvertes.length)
+        query = query.not("facture_id", "in", listeCouvertes);
+    }
     if (adv.reference) query = query.ilike("reference", `%${adv.reference}%`);
     if (adv.client) query = query.ilike("client_nom", `%${adv.client}%`);
     if (clientIds) query = query.in("client_id", clientIds);
