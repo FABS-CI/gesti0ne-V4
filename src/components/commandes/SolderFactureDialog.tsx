@@ -126,8 +126,8 @@ export function SolderFactureDialog({
           <p className="text-sm text-destructive">{friendlyError(error, "Impossible de charger la facture")}</p>
         ) : !data ? (
           <p className="text-sm text-muted-foreground">Aucune facture n'est encore liée à cette commande.</p>
-        ) : data.statut === "PAYÉE" ? (
-          <p className="text-sm text-muted-foreground">Cette facture est déjà entièrement payée.</p>
+        ) : data.statut === "PAYÉE" || data.resteAPayer <= 0 ? (
+          <p className="text-sm text-muted-foreground">Cette facture est déjà réglée : il ne reste rien à payer.</p>
         ) : (
           <div className="space-y-3">
             <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -187,7 +187,7 @@ export function SolderFactureDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
             Fermer
           </Button>
-          {data && data.statut !== "PAYÉE" && (
+          {data && data.statut !== "PAYÉE" && data.resteAPayer > 0 && (
             <Button onClick={submit} disabled={invalid || saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Enregistrer le règlement
             </Button>
