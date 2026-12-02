@@ -45,6 +45,8 @@ export type Commande = {
   adresse: string | null;
   observations: string | null;
   statut: string;
+  /** Dépôt de sortie (stock sorti à la validation). */
+  depot_id?: string | null;
   date_commande: string;
   remise: number;
   nb_produits: number;

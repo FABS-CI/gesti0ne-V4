@@ -12,6 +12,7 @@ import { FloatingCalculator } from "@/components/commandes/FloatingCalculator";
 import { CommandeForm, type CommandeFormValues } from "@/components/commandes/CommandeForm";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getCommande, getCommandeLignes, peutModifierCommande } from "@/lib/commandes-api";
+import { quantitesDejaSorties } from "@/lib/commande-stock-disponible";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 
 export const Route = createFileRoute("/_authenticated/commandes/$commandeId/modifier")({
@@ -78,6 +79,8 @@ function CommandeModifierPage() {
     ville: commande.ville ?? "",
     adresse: commande.adresse ?? "",
     
+    // Dépôt de la commande : le stock est contrôlé (et déjà sorti) sur ce dépôt-là.
+    depot_id: commande.depot_id ?? "",
     remise_globale_pct: Number(commande.remise_globale_pct ?? 0),
     taux_tva: Number(commande.taux_tva ?? 0),
     // Anciennes commandes sans frais : NULL → « Aucun frais »
@@ -145,7 +148,12 @@ function CommandeModifierPage() {
         title={`Modifier la commande ${formatDocumentReference(commande.reference)}`}
         description="Toutes les modifications recalculent automatiquement les totaux et les documents liés."
       />
-      <CommandeForm mode="edit" commandeId={commandeId} initialValues={initialValues} />
+      <CommandeForm
+        mode="edit"
+        commandeId={commandeId}
+        initialValues={initialValues}
+        quantitesDejaSorties={quantitesDejaSorties(commande.statut, lignes ?? [])}
+      />
       <FloatingCalculator />
     </div>
   );

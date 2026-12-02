@@ -1,7 +1,6 @@
 import { AlertTriangle, Package, Plus, Trash2 } from "lucide-react";
 import { ProductCoverThumb } from "@/components/produits/ProductCoverThumb";
 import type { UseFormReturn, FieldArrayWithId } from "react-hook-form";
-import type { UseQueryResult } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,6 +16,7 @@ import {
 import { ProductSearchSelect } from "@/components/search/ProductSearchSelect";
 import { formatFCFA } from "@/lib/format";
 import type { Produit } from "@/lib/produits-api";
+import type { DepassementStock } from "@/lib/commande-stock-disponible";
 import type { CommandeFormValues } from "../CommandeForm";
 import { NumberField } from "./NumberField";
 
@@ -31,8 +31,10 @@ type Props = {
   form: UseFormReturn<CommandeFormValues>;
   fields: FieldArrayWithId<CommandeFormValues, "lignes", "id">[];
   lignesWatch: CommandeFormValues["lignes"];
-  stockQueries: UseQueryResult<number | null | undefined>[];
+  /** Stock disponible pour CETTE commande, par ligne (ses quantités déjà sorties incluses). */
+  disponibleParLigne: (number | null)[];
   overshootIndexes: number[];
+  depassements: DepassementStock[];
   totalArticles: number;
   totalQuantite: number;
   addLigne: () => void;
@@ -45,8 +47,9 @@ export function LignesSection({
   form,
   fields,
   lignesWatch,
-  stockQueries,
+  disponibleParLigne,
   overshootIndexes,
+  depassements,
   totalArticles,
   totalQuantite,
   addLigne,
@@ -107,12 +110,12 @@ export function LignesSection({
                     l?.prix_unitaire || 0,
                     l?.remise_pct || 0,
                   );
-                  const stockLive = stockQueries[i]?.data;
+                  const stockLive = disponibleParLigne[i];
                   const stock =
                     typeof stockLive === "number"
                       ? stockLive
                       : (l as { stock_produit?: number | null })?.stock_produit ?? null;
-                  const over = typeof stock === "number" && (l?.quantite || 0) > stock;
+                  const over = overshootIndexes.includes(i);
                   return (
                     <TableRow
                       key={f.id}
@@ -219,12 +222,12 @@ export function LignesSection({
                 l?.prix_unitaire || 0,
                 l?.remise_pct || 0,
               );
-              const stockLive = stockQueries[i]?.data;
+              const stockLive = disponibleParLigne[i];
               const stock =
                 typeof stockLive === "number"
                   ? stockLive
                   : (l as { stock_produit?: number | null })?.stock_produit ?? null;
-              const over = typeof stock === "number" && (l?.quantite || 0) > stock;
+              const over = overshootIndexes.includes(i);
               return (
                 <div
                   key={f.id}
@@ -336,10 +339,18 @@ export function LignesSection({
       {hasOvershoot && (
         <div className="rounded-md border border-destructive/40 bg-destructive/10 text-destructive text-xs p-3 flex gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            Certaines quantités dépassent le stock disponible (lignes&nbsp;:{" "}
-            {overshootIndexes.map((i) => i + 1).join(", ")}). Corrigez avant d'enregistrer.
-          </span>
+          <div className="space-y-1">
+            <p>Stock insuffisant. Corrigez avant d'enregistrer :</p>
+            <ul className="list-disc pl-4">
+              {depassements.map((d) => (
+                <li key={d.produitId}>
+                  {d.designation || "Produit"} (ligne{d.lignes.length > 1 ? "s" : ""}&nbsp;
+                  {d.lignes.map((i) => i + 1).join(", ")}) : demandé {d.demande}, disponible{" "}
+                  {d.disponible}, manque {d.manque}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       )}
 

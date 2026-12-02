@@ -31,6 +31,7 @@ import {
 import { getClient, type Client } from "@/lib/clients-api";
 import { getProduit, type Produit } from "@/lib/produits-api";
 import { getStockProduitDepot } from "@/lib/depots-api";
+import { calculerStockCommande } from "@/lib/commande-stock-disponible";
 import { creerCommande, modifierCommande } from "@/lib/commandes-api";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { formatFCFA, formatDate } from "@/lib/format";
@@ -98,9 +99,17 @@ type Props = {
   commandeId?: string;
   initialValues?: Partial<CommandeFormValues>;
   presetClientId?: string;
+  /** Modification d'une commande validée : quantités déjà sorties du stock, par produit. */
+  quantitesDejaSorties?: Record<string, number>;
 };
 
-export function CommandeForm({ mode, commandeId, initialValues, presetClientId }: Props) {
+export function CommandeForm({
+  mode,
+  commandeId,
+  initialValues,
+  presetClientId,
+  quantitesDejaSorties,
+}: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { has } = usePermissions();
@@ -438,32 +447,35 @@ export function CommandeForm({ mode, commandeId, initialValues, presetClientId }
     })),
   });
 
-  const overshootIndexes = useMemo(() => {
-    const out: number[] = [];
-    lignesWatch.forEach((l, i) => {
-      const s = stockQueries[i]?.data;
-      if (typeof s === "number" && (l.quantite || 0) > s) out.push(i);
-    });
-    return out;
-  }, [lignesWatch, stockQueries]);
+  // Contrôle par produit, comme le serveur ; en modification d'une commande validée,
+  // ses propres quantités (déjà sorties du stock) redeviennent disponibles pour elle.
+  const { overshootIndexes, disponibleParLigne, depassements } = useMemo(
+    () =>
+      calculerStockCommande(
+        lignesWatch,
+        stockQueries.map((q) => q.data),
+        mode === "edit" ? quantitesDejaSorties : undefined,
+      ),
+    [lignesWatch, stockQueries, mode, quantitesDejaSorties],
+  );
 
   // Sync du stock affiché sur chaque ligne dès qu'un dépôt (ou le produit)
   // change : on écrit la valeur retournée par la requête temps réel dans
   // le champ `stock_produit`, ce qui met à jour tableaux/cartes et le
   // dépassement même quand la requête est en cache.
   useEffect(() => {
-    stockQueries.forEach((q, i) => {
-      if (typeof q.data !== "number") return;
+    disponibleParLigne.forEach((dispo, i) => {
+      if (typeof dispo !== "number") return;
       const current = form.getValues(`lignes.${i}.stock_produit`);
-      if (current !== q.data) {
-        form.setValue(`lignes.${i}.stock_produit`, q.data, {
+      if (current !== dispo) {
+        form.setValue(`lignes.${i}.stock_produit`, dispo, {
           shouldDirty: false,
           shouldTouch: false,
           shouldValidate: false,
         });
       }
     });
-  }, [depotId, stockQueries, form]);
+  }, [depotId, disponibleParLigne, form]);
 
   const hasOvershoot = overshootIndexes.length > 0;
   const totalArticles = fields.length;
@@ -586,8 +598,9 @@ export function CommandeForm({ mode, commandeId, initialValues, presetClientId }
             form={form}
             fields={fields}
             lignesWatch={lignesWatch}
-            stockQueries={stockQueries}
+            disponibleParLigne={disponibleParLigne}
             overshootIndexes={overshootIndexes}
+            depassements={depassements}
             totalArticles={totalArticles}
             totalQuantite={totalQuantite}
             addLigne={addLigne}
