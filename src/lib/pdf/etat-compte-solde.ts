@@ -98,6 +98,13 @@ export const retourFinancierValide = (statut?: string | null) =>
   !!statut && ["valide", "accepte", "valide_compta", "cloture"].includes(statut.toLowerCase());
 const avoirEstValide = retourFinancierValide;
 
+/**
+ * Une facture compte dans le solde client sauf si elle est annulée ou est un avoir.
+ * Même règle que `solde_client_calcule` en base et que le relevé de compte.
+ */
+export const factureCompteDansSolde = (statut?: string | null) =>
+  !["annule", "annulee", "avoir"].includes((statut ?? "").toLowerCase());
+
 const inRange = (iso: string, debut?: string | null, fin?: string | null) => {
   if (!iso) return false;
   const t = new Date(iso).getTime();

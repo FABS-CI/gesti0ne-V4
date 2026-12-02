@@ -7,6 +7,7 @@ import { formatDate, formatFCFA } from "@/lib/format";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { MODES_PAIEMENT, MODE_PAIEMENT_LABEL } from "@/lib/finances-api";
 import { friendlyError } from "@/lib/friendly-error";
+import { invalidateFacture } from "@/lib/cache-invalidation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -65,10 +66,9 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
     onSuccess: () => {
       toast.success("Remboursement enregistré");
       setOpen(false);
-      qc.invalidateQueries({ queryKey: ["facture-trop-paye", factureId] });
-      qc.invalidateQueries({ queryKey: ["facture-remboursements", factureId] });
-      qc.invalidateQueries({ queryKey: ["clients"] });
-      qc.invalidateQueries({ queryKey: ["etat-compte-clients"] });
+      // Rafraîchissement commun : fiche facture, remboursements, fiche client,
+      // état de compte, clients débiteurs (Nouveau paiement), relevé et tableaux de bord.
+      invalidateFacture(qc, { factureId });
     },
     onError: (e: Error) => toast.error("Remboursement refusé", { description: friendlyError(e) }),
   });
@@ -83,10 +83,9 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
     onSuccess: () => {
       toast.success("Remboursement annulé");
       setAAnnuler(null);
-      qc.invalidateQueries({ queryKey: ["facture-trop-paye", factureId] });
-      qc.invalidateQueries({ queryKey: ["facture-remboursements", factureId] });
-      qc.invalidateQueries({ queryKey: ["clients"] });
-      qc.invalidateQueries({ queryKey: ["etat-compte-clients"] });
+      // Rafraîchissement commun : fiche facture, remboursements, fiche client,
+      // état de compte, clients débiteurs (Nouveau paiement), relevé et tableaux de bord.
+      invalidateFacture(qc, { factureId });
     },
     onError: (e: Error) => toast.error("Annulation refusée", { description: friendlyError(e) }),
   });

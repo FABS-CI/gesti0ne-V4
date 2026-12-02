@@ -38,7 +38,11 @@ export function invalidateClient(qc: QueryClient, clientId?: string): void {
   qc.invalidateQueries({ queryKey: ["clients"] });
   qc.invalidateQueries({ queryKey: ["clients-mini"] });
   qc.invalidateQueries({ queryKey: ["crm-facets"] });
+  // Soldes calculés pour tous les clients (sélecteur « Nouveau paiement ») :
+  // toujours rafraîchis après une opération financière.
+  qc.invalidateQueries({ queryKey: ["clients-debiteurs"] });
   const scoped = [
+    "releve-client",
     "client",
     "client-info",
     "client-historique",
@@ -104,6 +108,15 @@ export function invalidateFacture(
     qc.invalidateQueries({ queryKey: ["fne-facture", opts.factureId] });
     qc.invalidateQueries({ queryKey: ["fne-invoice", opts.factureId] });
     qc.invalidateQueries({ queryKey: ["document-timeline", "facture", opts.factureId] });
+    qc.invalidateQueries({ queryKey: ["facture-retours", opts.factureId] });
+    qc.invalidateQueries({ queryKey: ["facture-trop-paye", opts.factureId] });
+    qc.invalidateQueries({ queryKey: ["facture-remboursements", opts.factureId] });
+  } else {
+    // Facture non précisée (ex. retour validé) : les fiches facture ouvertes
+    // recalculent leur reste à payer.
+    qc.invalidateQueries({ queryKey: ["facture"] });
+    qc.invalidateQueries({ queryKey: ["facture-retours"] });
+    qc.invalidateQueries({ queryKey: ["facture-trop-paye"] });
   }
   invalidateClient(qc, opts.clientId);
   invalidateDashboards(qc);

@@ -49,3 +49,5 @@
 - Overpayment refunds are separate `remboursements_clients` rows created only by `enregistrer_remboursement_client` (permission, shared financial lock, cap = `facture_trop_paye`, accounting entry 411/treasury); statements show them as debit lines via `computeSoldeClient`. Why: refunds never rewrite historical payments.
 
 - MFA = Supabase TOTP (`src/lib/auth/mfa.ts`, `/mfa`); `mfa_required` changes only via `mfa-admin.functions.ts`; migration 0139 policy `mfa_aal2_obligatoire` blocks tables below aal2. Why: the database enforces the second factor.
+
+- Client-balance loaders (Relevé, État de compte, Nouveau paiement) filter invoices with `factureCompteDansSolde`; receipt "Solde avant" comes only from `loadSoldeAvantRecu` (`src/lib/paiements/recu-solde.ts`, prior validated allocations to the invoice) for both downloaded and QR receipts; refund card refreshes via `invalidateFacture`. Why: same rule as `solde_client_calcule`, one receipt calculation, no stale balances.

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { computeSoldeClient } from "@/lib/pdf/etat-compte-solde";
+import { computeSoldeClient, factureCompteDansSolde } from "@/lib/pdf/etat-compte-solde";
 import { resteFacture } from "@/lib/facture-statut";
 
 export type ClientDebiteur = {
@@ -53,6 +53,7 @@ export function useClientsDebiteurs() {
         client_id: string | null;
         montant_total: number | null;
         date_facture: string;
+        statut: string | null;
       };
       type One<T> = T | T[] | null;
       type AllocRow = {
@@ -72,7 +73,7 @@ export function useClientsDebiteurs() {
       const [facturesRes, allocsRes, avoirsRes, ouverturesRes, retoursFacRes] = await Promise.all([
         supabase
           .from("factures")
-          .select("facture_id, client_id, montant_total, date_facture")
+          .select("facture_id, client_id, montant_total, date_facture, statut")
           .not("client_id", "is", null),
         supabase
           .from("payment_allocations")
@@ -96,7 +97,10 @@ export function useClientsDebiteurs() {
       if (avoirsRes.error) throw avoirsRes.error;
       if (ouverturesRes.error) throw ouverturesRes.error;
 
-      const facturesData = (facturesRes.data ?? []) as FactureRow[];
+      // Factures annulées et avoirs exclus : même règle que solde_client_calcule et le relevé.
+      const facturesData = ((facturesRes.data ?? []) as FactureRow[]).filter((f) =>
+        factureCompteDansSolde(f.statut),
+      );
       const allocsData = (allocsRes.data ?? []) as AllocRow[];
       const avoirsData = (avoirsRes.data ?? []) as AvoirRow[];
       const ouverturesData = (ouverturesRes.data ?? []) as OuvertureRow[];
