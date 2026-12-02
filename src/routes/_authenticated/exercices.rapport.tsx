@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatFCFA, formatDate } from "@/lib/format";
 import { useExercice } from "@/contexts/ExerciceContext";
 import { getDashboardCompta } from "@/lib/compta-api";
+import { attachRetoursFactures, totalResteAEncaisser } from "@/lib/facture-reste";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,9 @@ function RapportExercicePage() {
       );
       const totalFactures = (fac.data ?? []).reduce((s, r) => s + Number(r.montant_total ?? 0), 0);
       const totalPaye = (fac.data ?? []).reduce((s, r) => s + Number(r.montant_paye ?? 0), 0);
+      // Reste net des retours validés, facture par facture (un trop-payé ne réduit pas les créances).
+      const facturesNettes = await attachRetoursFactures(fac.data ?? []);
+      const totalRetours = facturesNettes.reduce((s, r) => s + r.montant_retours, 0);
       const totalPaiements = (pai.data ?? [])
         .filter((r) => r.statut !== "annule")
         .reduce((s, r) => s + Number(r.montant ?? 0), 0);
@@ -100,7 +104,8 @@ function RapportExercicePage() {
         nbFactures: fac.data?.length ?? 0,
         totalFactures,
         totalPaye,
-        resteAPayer: totalFactures - totalPaye,
+        totalRetours,
+        resteAPayer: totalResteAEncaisser(facturesNettes),
         nbPaiements: pai.data?.length ?? 0,
         totalPaiements,
         nbAchats: achats.nb,
@@ -206,7 +211,7 @@ function RapportExercicePage() {
             <Kpi
               label="Reste à encaisser"
               value={formatFCFA(ventes.resteAPayer)}
-              hint="Factures - déjà payé"
+              hint="Factures − payé − retours validés"
               tone={ventes.resteAPayer > 0 ? "danger" : undefined}
             />
             <Kpi

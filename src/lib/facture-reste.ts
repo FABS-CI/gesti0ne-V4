@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
-import { resteFacture, statutFactureAffiche } from "@/lib/facture-statut";
+import { montantReglableFacture, resteFacture, statutFactureAffiche, totalResteAEncaisser } from "@/lib/facture-statut";
 
-export { resteFacture, statutFactureAffiche };
+export { montantReglableFacture, resteFacture, statutFactureAffiche, totalResteAEncaisser };
 
 /** Ajoute `montant_retours` aux factures (lots de 200), sans modifier les données. */
 export async function attachRetoursFactures<T extends { facture_id: string }>(factures: T[]): Promise<(T & { montant_retours: number })[]> {

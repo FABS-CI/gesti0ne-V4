@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { computeSoldeClient } from "@/lib/pdf/etat-compte-solde";
+import { resteFacture } from "@/lib/facture-statut";
 
 export type ClientDebiteur = {
   client_id: string;
@@ -68,7 +69,7 @@ export function useClientsDebiteurs() {
       };
       type OuvertureRow = { client_id: string; montant: number };
 
-      const [facturesRes, allocsRes, avoirsRes, ouverturesRes] = await Promise.all([
+      const [facturesRes, allocsRes, avoirsRes, ouverturesRes, retoursFacRes] = await Promise.all([
         supabase
           .from("factures")
           .select("facture_id, client_id, montant_total, date_facture")
@@ -83,7 +84,13 @@ export function useClientsDebiteurs() {
           .not("client_id", "is", null)
           .neq("statut", "annule"),
         supabase.from("soldes_ouverture_clients").select("client_id, montant"),
+        supabase.from("factures_retours_valides").select("facture_id, montant_retours"),
       ]);
+      if (retoursFacRes.error) throw retoursFacRes.error;
+      const retoursParFacture = new Map<string, number>();
+      for (const r of retoursFacRes.data ?? []) {
+        if (r.facture_id) retoursParFacture.set(r.facture_id, Number(r.montant_retours ?? 0));
+      }
       if (facturesRes.error) throw facturesRes.error;
       if (allocsRes.error) throw allocsRes.error;
       if (avoirsRes.error) throw avoirsRes.error;
@@ -94,7 +101,7 @@ export function useClientsDebiteurs() {
       const avoirsData = (avoirsRes.data ?? []) as AvoirRow[];
       const ouverturesData = (ouverturesRes.data ?? []) as OuvertureRow[];
 
-      // Solde restant par facture (pour compter les factures impayées)
+      // Reste par facture, net des retours validés (pour compter les factures impayées)
       const payeParFacture = new Map<string, number>();
       for (const a of allocsData) {
         payeParFacture.set(a.facture_id, (payeParFacture.get(a.facture_id) ?? 0) + Number(a.montant ?? 0));
@@ -102,7 +109,11 @@ export function useClientsDebiteurs() {
       const impayeesParClient = new Map<string, number>();
       for (const f of facturesData) {
         if (!f.client_id) continue;
-        const reste = Number(f.montant_total ?? 0) - (payeParFacture.get(f.facture_id) ?? 0);
+        const reste = resteFacture({
+          montant_total: f.montant_total,
+          montant_paye: payeParFacture.get(f.facture_id) ?? 0,
+          montant_retours: retoursParFacture.get(f.facture_id) ?? 0,
+        });
         if (reste > 0.01) {
           impayeesParClient.set(f.client_id, (impayeesParClient.get(f.client_id) ?? 0) + 1);
         }

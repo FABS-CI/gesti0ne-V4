@@ -15,3 +15,21 @@ export function statutFactureAffiche(f: { statut: string; montant_total?: unknow
   if ((f.statut === "partielle" || f.statut === "impayee") && Number(f.montant_retours ?? 0) > 0 && resteFacture(f) === 0) return "payee";
   return f.statut;
 }
+
+/**
+ * Montant proposé au règlement d'une facture : son reste net des retours validés,
+ * plafonné par la dette disponible du client (avoir ou trop-payé déduits) quand elle est connue.
+ * Un retour n'est jamais compté comme un encaissement.
+ */
+export function montantReglableFacture(
+  f: { montant_total?: unknown; montant_paye?: unknown; montant_retours?: unknown },
+  detteDisponible: number | null,
+): number {
+  const reste = resteFacture(f);
+  return detteDisponible === null ? reste : Math.max(0, Math.min(reste, detteDisponible));
+}
+
+/** Reste à encaisser d'un ensemble de factures : somme des restes nets, facture par facture. */
+export function totalResteAEncaisser(factures: Array<{ montant_total?: unknown; montant_paye?: unknown; montant_retours?: unknown }>): number {
+  return factures.reduce((s, f) => s + resteFacture(f), 0);
+}

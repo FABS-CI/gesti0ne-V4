@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateInvoicePaymentStatus } from "@/lib/factures/payment-status";
+import { montantReglableFacture, resteFacture as resteFactureNette } from "@/lib/facture-statut";
 import { enregistrerPaiement, getPaiementDette } from "@/lib/paiements-api";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { friendlyError } from "@/lib/friendly-error";
@@ -51,10 +52,26 @@ export async function loadFactureSolde(commandeId: string) {
   if (!fac) return null;
   const status = await calculateInvoicePaymentStatus(fac.facture_id, supabase);
   if (!status) return null;
+  // Retours validés rattachés à la facture : déduits du reste, jamais comptés comme payés.
+  const { data: ret, error: retError } = await supabase
+    .from("factures_retours_valides")
+    .select("montant_retours")
+    .eq("facture_id", fac.facture_id)
+    .maybeSingle();
+  if (retError) throw retError;
+  const montantRetours = Number(ret?.montant_retours ?? 0);
+  const nette = { montant_total: status.totalAPayer, montant_paye: status.montantPaye, montant_retours: montantRetours };
   // Dette réelle du client (trop-payé ou avoir déduits) : le règlement proposé ne la dépasse jamais.
   const dette = fac.client_id ? await getPaiementDette(fac.client_id as string) : null;
-  const resteAPayer = dette ? Math.max(0, Math.min(status.resteAPayer, dette.disponible)) : status.resteAPayer;
-  return { factureId: fac.facture_id, reference: fac.reference as string, ...status, resteFacture: status.resteAPayer, resteAPayer };
+  const resteAPayer = montantReglableFacture(nette, dette ? dette.disponible : null);
+  return {
+    factureId: fac.facture_id,
+    reference: fac.reference as string,
+    ...status,
+    montantRetours,
+    resteFacture: resteFactureNette(nette),
+    resteAPayer,
+  };
 }
 
 export function SolderFactureDialog({
@@ -139,6 +156,12 @@ export function SolderFactureDialog({
               <dd className="text-right">{fmt(data.totalAPayer)}</dd>
               <dt className="text-muted-foreground">Déjà payé</dt>
               <dd className="text-right">{fmt(data.montantPaye)}</dd>
+              {data.montantRetours > 0 && (
+                <>
+                  <dt className="text-muted-foreground">Retours validés</dt>
+                  <dd className="text-right">{fmt(data.montantRetours)}</dd>
+                </>
+              )}
               <dt className="font-semibold">Reste à payer</dt>
               <dd className="text-right font-semibold">{fmt(data.resteAPayer)}</dd>
             </dl>
