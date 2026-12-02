@@ -1,7 +1,7 @@
 import { pgSafe } from "@/lib/postgrest-filter";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { computeSoldeClient, type SoldeDebug } from "@/lib/pdf/etat-compte-solde";
+import { computeSoldeClient, type SoldeDebug, factureCompteDansSolde } from "@/lib/pdf/etat-compte-solde";
 
 export type EtatCompteClient = {
   client_id: string;
@@ -73,7 +73,7 @@ export function useEtatCompteClients(q: string, exerciceId: string | null | unde
       const [facturesRes, paiementsRes, avoirsRes, ouverturesRes] = await Promise.all([
         supabase
           .from("factures")
-          .select("facture_id, client_id, montant_total, date_facture")
+          .select("facture_id, client_id, montant_total, date_facture, statut")
           .not("client_id", "is", null),
         supabase
           .from("payment_allocations")
@@ -96,7 +96,10 @@ export function useEtatCompteClients(q: string, exerciceId: string | null | unde
       if (avoirsRes.error) throw avoirsRes.error;
       if ("error" in ouverturesRes && ouverturesRes.error) throw ouverturesRes.error;
 
-      const facturesData = (facturesRes.data ?? []) as FactureRow[];
+      // Factures annulées et avoirs exclus : même règle que solde_client_calcule et le relevé.
+      const facturesData = ((facturesRes.data ?? []) as (FactureRow & { statut?: string | null })[]).filter((f) =>
+        factureCompteDansSolde(f.statut),
+      );
       const paiementsData = (paiementsRes.data ?? []) as PaiementRow[];
       const avoirsData = (avoirsRes.data ?? []) as AvoirRow[];
       const ouverturesData = (ouverturesRes.data ?? []) as OuvertureRow[];

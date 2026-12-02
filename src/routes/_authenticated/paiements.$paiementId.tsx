@@ -157,7 +157,7 @@ function PaiementDetailPage() {
                 const montant = Number(ctx.paiement.montant);
                 const totalFacture = ctx.facture?.montant_total ?? null;
                 
-                const balanceBefore = ctx.balanceBefore ?? (ctx.facture != null ? Number(ctx.facture.montant_total) - (Number(ctx.facture.montant_paye) - montant) : null);
+                const balanceBefore = ctx.balanceBefore ?? null; // calcul unique : loadRecuSoldes (même chiffre que la page QR)
                 const dejaPayeAvant = totalFacture !== null && balanceBefore !== null ? totalFacture - balanceBefore : null;
 
                 const blob = await generateRecuPaiementPDF({

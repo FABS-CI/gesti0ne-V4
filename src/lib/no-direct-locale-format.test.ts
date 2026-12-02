@@ -10,7 +10,8 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, out);
-    else if (p.endsWith(".tsx") && !SKIP.test(p)) out.push(p);
+    // Chemins Windows (\) ramenés à / pour que SKIP (« components/ui/ ») s'applique aussi sous Windows.
+    else if (p.endsWith(".tsx") && !SKIP.test(p.split("\\").join("/"))) out.push(p);
   }
   return out;
 }

@@ -3,8 +3,14 @@
  *
  * Le statut n'est JAMAIS saisi ni stocké : il est recalculé à partir des
  * paiements réellement affectés à la facture (table `payment_allocations`,
- * paiements de statut `valide` uniquement). Tous les affichages (écran, liste,
- * PDF, aperçu, impression, page publique de scan QR) doivent passer par ici.
+ * paiements de statut `valide` uniquement) et des retours validés rattachés
+ * à la facture (vue `factures_retours_valides`, même règle que le solde client
+ * en base `solde_client_calcule`).
+ *
+ * RESTE À PAYER = TOTAL − PAYÉ (affecté validé) − RETOURS VALIDÉS, jamais négatif.
+ *
+ * Tous les affichages (écran, liste, PDF, aperçu, impression, page publique de
+ * scan QR, « Solder la facture ») doivent passer par ici.
  */
 
 export type InvoicePaymentStatut = "NON PAYÉE" | "PARTIELLEMENT PAYÉE" | "PAYÉE";
@@ -12,6 +18,8 @@ export type InvoicePaymentStatut = "NON PAYÉE" | "PARTIELLEMENT PAYÉE" | "PAY�
 export type InvoicePaymentStatus = {
   totalAPayer: number;
   montantPaye: number;
+  /** Retours validés rattachés à la facture (déduits du reste). */
+  montantRetours: number;
   resteAPayer: number;
   statut: InvoicePaymentStatut;
 };
@@ -24,17 +32,27 @@ const EPS = 0.005;
 
 const round2 = (n: unknown) => Math.round((Number(n) || 0) * 100) / 100;
 
-/** Calcul pur : total + montant réellement affecté → statut, reste jamais négatif. */
+/**
+ * Calcul pur : total, montant réellement affecté et retours validés → statut.
+ * Le reste n'est jamais négatif. Une facture dont le reste est nul est PAYÉE
+ * (soldée), y compris quand c'est un retour qui la solde.
+ */
 export function computeInvoicePaymentStatus(
   totalAPayer: unknown,
   montantPaye: unknown,
+  montantRetours: unknown = 0,
 ): InvoicePaymentStatus {
   const total = Math.max(0, round2(totalAPayer));
   const paye = Math.max(0, round2(montantPaye));
-  const reste = Math.max(0, round2(total - paye));
+  const retours = Math.max(0, round2(montantRetours));
+  const reste = Math.max(0, round2(total - paye - retours));
   const statut: InvoicePaymentStatut =
-    paye <= EPS ? "NON PAYÉE" : reste <= EPS ? "PAYÉE" : "PARTIELLEMENT PAYÉE";
-  return { totalAPayer: total, montantPaye: paye, resteAPayer: reste, statut };
+    reste <= EPS && (paye > EPS || retours > EPS)
+      ? "PAYÉE"
+      : paye <= EPS
+        ? "NON PAYÉE"
+        : "PARTIELLEMENT PAYÉE";
+  return { totalAPayer: total, montantPaye: paye, montantRetours: retours, resteAPayer: reste, statut };
 }
 
 /** Client Supabase minimal (navigateur authentifié ou client serveur privilégié). */
@@ -70,5 +88,16 @@ export async function calculateInvoicePaymentStatus(
     .filter((r) => (r?.paiements?.statut ?? "") === "valide")
     .reduce((sum, r) => sum + (Number(r?.montant) || 0), 0);
 
-  return computeInvoicePaymentStatus((facture as any).montant_total, montantPaye);
+  const { data: ret, error: retError } = await client
+    .from("factures_retours_valides")
+    .select("montant_retours")
+    .eq("facture_id", invoiceId)
+    .maybeSingle();
+  if (retError) throw retError;
+
+  return computeInvoicePaymentStatus(
+    (facture as any).montant_total,
+    montantPaye,
+    (ret as any)?.montant_retours ?? 0,
+  );
 }

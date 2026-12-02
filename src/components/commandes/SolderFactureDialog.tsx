@@ -46,6 +46,11 @@ export async function loadFactureSolde(commandeId: string) {
     .from("factures")
     .select("facture_id, reference, client_id")
     .eq("commande_id", commandeId)
+    // Une commande peut avoir une facture annulée puis une nouvelle facture :
+    // seule la facture active (non annulée, la plus récente) est à solder.
+    .not("statut", "in", "(annule,annulee,avoir)")
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (error) throw error;
   if (!fac) return null;
@@ -139,6 +144,12 @@ export function SolderFactureDialog({
               <dd className="text-right">{fmt(data.totalAPayer)}</dd>
               <dt className="text-muted-foreground">Déjà payé</dt>
               <dd className="text-right">{fmt(data.montantPaye)}</dd>
+              {data.montantRetours > 0.005 && (
+                <>
+                  <dt className="text-muted-foreground">Retours validés</dt>
+                  <dd className="text-right">{fmt(data.montantRetours)}</dd>
+                </>
+              )}
               <dt className="font-semibold">Reste à payer</dt>
               <dd className="text-right font-semibold">{fmt(data.resteAPayer)}</dd>
             </dl>

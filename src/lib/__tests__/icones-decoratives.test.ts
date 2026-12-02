@@ -98,10 +98,13 @@ describe("menu latéral : une icône par module, aucune par page", () => {
   it("aucune icône lucide décorative importée", () => {
     expect(iconesImportees(src).filter((n) => !ICONES_FONCTIONNELLES.has(n))).toEqual([]);
   });
-  it("les icônes de module sont monochromes, 16 px, trait 1,75", () => {
-    for (const m of src.matchAll(/<Icon\b[^>]*>/g)) {
-      expect(m[0]).toMatch(/h-4 w-4/);
-      expect(m[0]).toMatch(/strokeWidth=\{1\.75\}/);
-    }
+  // Tailles validées le 02/12/2026 : 26 px dans le rail replié (16 → 20 px le 06/11 → 26 px),
+  // 16 px dans la liste dépliée, à côté du libellé.
+  it("les icônes de module sont monochromes, trait 1,75 : 26 px en rail, 16 px dans la liste", () => {
+    const icones = [...src.matchAll(/<Icon\b[^>]*>/g)].map((m) => m[0]);
+    expect(icones).toHaveLength(2);
+    for (const i of icones) expect(i).toMatch(/strokeWidth=\{1\.75\}/);
+    expect(icones[0]).toMatch(/h-\[26px\] w-\[26px\]/);
+    expect(icones[1]).toMatch(/h-4 w-4/);
   });
 });

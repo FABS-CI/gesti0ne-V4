@@ -2,6 +2,7 @@ import { attachClientIds } from "@/lib/facture-client-ids";
 import { pgSafe } from "@/lib/postgrest-filter";
 import { supabase } from "@/integrations/supabase/client";
 import { callRpc } from "@/lib/rpc";
+import { loadRecuSoldes } from "@/lib/paiements/recu-solde";
 import type { PaiementDette } from "@/lib/paiement-dette";
 
 export const MODES_PAIEMENT = [
@@ -428,17 +429,19 @@ export async function getRecuContext(paiementId: string): Promise<RecuContext & 
         montant_paye: Number(f.montant_paye ?? 0),
       };
 
-      // Calcul historique du solde pour les anciens reçus
-      // Solde avant = Total Facture - Somme des paiements VALIDÉS strictement antérieurs à celui-ci
-      const { data: previousPayments } = await supabase
-        .from("paiements")
-        .select("montant")
-        .eq("facture_id", paiement.facture_id)
-        .eq("statut", "valide")
-        .or(`date_paiement.lt.${paiement.date_paiement},and(date_paiement.eq.${paiement.date_paiement},created_at.lt.${paiement.created_at})`);
-      
-      const sumPrevious = (previousPayments ?? []).reduce((acc, curr) => acc + Number(curr.montant), 0);
-      balanceBefore = Number(f.montant_total) - sumPrevious;
+      // Solde avant paiement : fonction unique partagée avec la page QR
+      // (parts affectées des paiements validés antérieurs + retours validés).
+      const soldes = await loadRecuSoldes(
+        supabase,
+        {
+          paiement_id: paiement.paiement_id,
+          date_paiement: paiement.date_paiement,
+          created_at: (paiement as any).created_at ?? null,
+          montant: Number(paiement.montant) || 0,
+        },
+        { facture_id: paiement.facture_id, montant_total: Number(f.montant_total ?? 0), client_id: f.client_id },
+      );
+      balanceBefore = soldes.balanceBefore;
 
       if (f.client_id) {
         const { data: c } = await supabase

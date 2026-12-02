@@ -38,6 +38,7 @@ export type PublicDocument = {
   paiement?: {
     totalAPayer: number;
     montantPaye: number;
+    montantRetours?: number;
     resteAPayer: number;
     statut: string;
   } | null;

@@ -1,9 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
+import { computeInvoicePaymentStatus } from "@/lib/factures/payment-status";
 
-/** Reste à payer d'une facture : total − payé − retours validés rattachés (comme le solde client). */
+/**
+ * Reste à payer d'une facture : total − payé − retours validés rattachés.
+ * Même calcul que le PDF, la page QR et « Solder la facture » (computeInvoicePaymentStatus).
+ */
 export function resteFacture(f: { montant_total?: unknown; montant_paye?: unknown; montant_retours?: unknown }): number {
-  const r = Number(f.montant_total ?? 0) - Number(f.montant_paye ?? 0) - Number(f.montant_retours ?? 0);
-  return Number.isFinite(r) ? Math.max(0, r) : 0;
+  return computeInvoicePaymentStatus(f.montant_total, f.montant_paye, f.montant_retours).resteAPayer;
 }
 
 /** Ajoute `montant_retours` aux factures (lots de 200), sans modifier les données. */
