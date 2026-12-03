@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { MobileBottomNav } from "./MobileBottomNav";
+import { FloatingCalculator } from "@/components/commandes/FloatingCalculator";
 import { Topbar } from "./Topbar";
 import { useIdleTimeout } from "@/hooks/useIdleTimeout";
 import { IdleWarningModal } from "@/components/IdleWarningModal";
@@ -122,6 +123,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
               )}
             </main>
+            {!blocked && !/^\/commandes\/(nouvelle|[^/]+\/modifier)$/.test(pathname) && (
+              <FloatingCalculator global />
+            )}
             <MobileBottomNav />
           </div>
         </div>

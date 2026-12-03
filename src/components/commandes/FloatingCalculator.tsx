@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * Calculatrice flottante auxiliaire — interface uniquement.
  * Aucune lecture/écriture de données, aucun impact sur le formulaire de commande.
- * À monter uniquement dans les écrans de saisie de commande.
+ * Montée globalement dans AppShell (`global`) ; les écrans de commande gardent leur propre instance, placée au-dessus de la barre d'actions.
  */
 type Op = "+" | "-" | "*" | "/" | null;
 const OP_LABEL: Record<string, string> = { "+": "+", "-": "−", "*": "×", "/": "÷" };
@@ -36,7 +36,11 @@ function fmt(n: number): string {
 const ABOVE_ACTION_BAR =
   "bottom-[calc(56px+108px+env(safe-area-inset-bottom))] md:bottom-[108px] 2xl:bottom-4";
 
-export function FloatingCalculator() {
+/** Hors écrans de commande : pas de barre d'actions, juste au-dessus du menu mobile. */
+const GLOBAL_POSITION = "bottom-[calc(88px+env(safe-area-inset-bottom))] md:bottom-4";
+
+export function FloatingCalculator({ global = false }: { global?: boolean } = {}) {
+  const position = global ? GLOBAL_POSITION : ABOVE_ACTION_BAR;
   const [open, setOpen] = useState(false);
   const [display, setDisplay] = useState("0");
   const [acc, setAcc] = useState<number | null>(null);
@@ -157,7 +161,7 @@ export function FloatingCalculator() {
         type="button"
         size="sm"
         onClick={() => setOpen(true)}
-        className={cn("fixed right-4 z-40 shadow-sm", ABOVE_ACTION_BAR)}
+        className={cn("fixed right-4 z-40 shadow-sm", position)}
         aria-label="Ouvrir la calculatrice"
       >
         <Calculator className="h-4 w-4 mr-2" />
@@ -181,7 +185,7 @@ export function FloatingCalculator() {
       aria-label="Calculatrice"
       className={cn(
         "fixed z-40 w-[min(240px,calc(100vw-16px))] rounded-lg border bg-card text-card-foreground shadow-md select-none",
-        !pos && cn("right-4", ABOVE_ACTION_BAR),
+        !pos && cn("right-4", position),
       )}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
     >
