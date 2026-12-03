@@ -184,26 +184,26 @@ export function FloatingCalculator() {
       role="dialog"
       aria-label="Calculatrice"
       className={cn(
-        "fixed z-40 w-[min(240px,calc(100vw-16px))] rounded-lg border bg-card text-card-foreground shadow-md select-none",
+        "fixed z-40 w-[min(240px,calc(100vw-16px))] rounded-lg border border-fabsci-logo-blue/25 bg-card text-card-foreground shadow-md select-none",
         !pos && cn("right-4", ABOVE_ACTION_BAR),
       )}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
     >
       <div
-        className="flex items-center justify-between gap-2 border-b px-2 py-1.5 cursor-move touch-none"
+        className="flex items-center justify-between gap-2 rounded-t-lg border-b border-fabsci-logo-blue bg-fabsci-logo-blue px-2 py-1.5 text-fabsci-white cursor-move touch-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
       >
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-xs font-semibold">
           <GripHorizontal className="h-3.5 w-3.5" />
           Calculatrice
         </div>
         <div className="flex items-center" onPointerDown={(e) => e.stopPropagation()}>
-          <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label="Réduire" onClick={() => setOpen(false)}>
+          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-fabsci-white hover:bg-fabsci-white/15 hover:text-fabsci-white" aria-label="Réduire" onClick={() => setOpen(false)}>
             <Minus className="h-3.5 w-3.5" />
           </Button>
-          <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label="Fermer" onClick={() => { clear(); setOpen(false); }}>
+          <Button type="button" variant="ghost" size="icon" className="h-6 w-6 text-fabsci-white hover:bg-fabsci-white/15 hover:text-fabsci-white" aria-label="Fermer" onClick={() => { clear(); setOpen(false); }}>
             <X className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -222,13 +222,18 @@ export function FloatingCalculator() {
             key={k.l}
             type="button"
             variant={k.v === "op" ? "secondary" : k.v === "fn" ? "outline" : "ghost"}
-            className={cn("h-9 text-base", !k.v && "bg-muted/50", k.v === "fn" && "text-destructive")}
+            className={cn(
+              "h-9 text-base",
+              !k.v && "bg-muted/50",
+              k.v === "op" && "border-fabsci-logo-blue bg-fabsci-logo-blue text-fabsci-white hover:bg-fabsci-logo-blue/90 hover:text-fabsci-white",
+              k.v === "fn" && "text-fabsci-orange hover:text-fabsci-orange",
+            )}
             onClick={k.a}
           >
             {k.l}
           </Button>
         ))}
-        <Button type="button" className="col-span-2 h-9 text-base" onClick={equals}>=</Button>
+        <Button type="button" className="col-span-2 h-9 bg-fabsci-orange text-base text-fabsci-white hover:bg-fabsci-orange/90 active:bg-fabsci-orange/85" onClick={equals}>=</Button>
       </div>
     </div>
   );
