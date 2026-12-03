@@ -7,6 +7,7 @@ import { formatDate, formatFCFA } from "@/lib/format";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { MODES_PAIEMENT, MODE_PAIEMENT_LABEL } from "@/lib/finances-api";
 import { friendlyError } from "@/lib/friendly-error";
+import { invalidateFacture } from "@/lib/cache-invalidation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,8 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
   const [date, setDate] = useState("");
   const [mode, setMode] = useState("");
   const [notes, setNotes] = useState("");
+  const [aAnnuler, setAAnnuler] = useState<Remboursement | null>(null);
+  const [motif, setMotif] = useState("");
 
   const dispoQ = useQuery({
     queryKey: ["facture-trop-paye", factureId],
@@ -63,12 +66,28 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
     onSuccess: () => {
       toast.success("Remboursement enregistré");
       setOpen(false);
-      qc.invalidateQueries({ queryKey: ["facture-trop-paye", factureId] });
-      qc.invalidateQueries({ queryKey: ["facture-remboursements", factureId] });
-      qc.invalidateQueries({ queryKey: ["clients"] });
-      qc.invalidateQueries({ queryKey: ["etat-compte-clients"] });
+      // Rafraîchissement commun : fiche facture, remboursements, fiche client,
+      // état de compte, clients débiteurs (Nouveau paiement), relevé et tableaux de bord.
+      invalidateFacture(qc, { factureId });
     },
     onError: (e: Error) => toast.error("Remboursement refusé", { description: friendlyError(e) }),
+  });
+
+  const cancel = useMutation({
+    mutationFn: async (r: Remboursement) => {
+      const { error } = await supabase.rpc("annuler_remboursement_client", {
+        _remboursement_id: r.remboursement_id, _motif: motif.trim(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Remboursement annulé");
+      setAAnnuler(null);
+      // Rafraîchissement commun : fiche facture, remboursements, fiche client,
+      // état de compte, clients débiteurs (Nouveau paiement), relevé et tableaux de bord.
+      invalidateFacture(qc, { factureId });
+    },
+    onError: (e: Error) => toast.error("Annulation refusée", { description: friendlyError(e) }),
   });
 
   const dispo = dispoQ.data ?? 0;
@@ -93,9 +112,16 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
           <p>Le client a payé <span className="font-semibold">{formatFCFA(dispo)}</span> de plus que cette facture.</p>
         )}
         {list.map((r) => (
-          <p key={r.remboursement_id} className="text-muted-foreground">
-            Remboursé {formatFCFA(r.montant)} le {formatDate(r.date_remboursement)} ({MODE_PAIEMENT_LABEL[r.mode_paiement] ?? r.mode_paiement}) — {formatDocumentReference(r.reference)}
-          </p>
+          <div key={r.remboursement_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <p className="min-w-0 text-muted-foreground">
+              Remboursé {formatFCFA(r.montant)} le {formatDate(r.date_remboursement)} ({MODE_PAIEMENT_LABEL[r.mode_paiement] ?? r.mode_paiement}) — {formatDocumentReference(r.reference)}
+            </p>
+            {has("paiements.annuler") && (
+              <Button size="sm" variant="outline" className="shrink-0" onClick={() => { setMotif(""); setAAnnuler(r); }}>
+                Annuler
+              </Button>
+            )}
+          </div>
         ))}
       </CardContent>
 
@@ -131,6 +157,33 @@ export function RemboursementTropPayeCard({ factureId }: { factureId: string }) 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Annuler</Button>
             <Button disabled={!valide || save.isPending} onClick={() => save.mutate()}>Enregistrer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!aAnnuler} onOpenChange={(o) => { if (!o) setAAnnuler(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Annuler le remboursement</DialogTitle>
+            <DialogDescription>
+              {aAnnuler && <>Remboursement de {formatFCFA(aAnnuler.montant)} du {formatDate(aAnnuler.date_remboursement)}. </>}
+              L'écriture comptable est contre-passée et le trop-payé redevient disponible.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1">
+            <Label htmlFor="rmb-motif">Motif de l'annulation</Label>
+            <Textarea id="rmb-motif" value={motif} onChange={(e) => setMotif(e.target.value)} />
+            <p className="text-xs text-muted-foreground">Au moins 3 caractères.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAAnnuler(null)}>Retour</Button>
+            <Button
+              variant="destructive"
+              disabled={motif.trim().length < 3 || cancel.isPending}
+              onClick={() => aAnnuler && cancel.mutate(aAnnuler)}
+            >
+              Confirmer l'annulation
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

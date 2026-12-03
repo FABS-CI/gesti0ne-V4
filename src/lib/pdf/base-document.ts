@@ -804,7 +804,7 @@ export class BaseDocument {
     let curY = y - 10;
 
     const paiement = (this.data as any).paiement as
-      | { montantPaye: number; resteAPayer: number }
+      | { montantPaye: number; montantRetours?: number; resteAPayer: number }
       | undefined;
 
     const rows: Array<{ label: string; value: number; color?: typeof COLORS.noir }> = [

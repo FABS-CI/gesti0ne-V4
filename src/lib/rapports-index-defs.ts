@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatFCFA } from "@/lib/format";
+import { attachRetoursFactures, resteFacture, statutFactureAffiche } from "@/lib/facture-reste";
 import type { ReportDef, SummaryRow } from "./rapports-index-helpers";
 
 // ------- Helpers de résolution FK -------
@@ -262,16 +263,19 @@ export const REPORTS: ReportDef[] = [
       let q = supabase
         .from("factures")
         .select(
-          "reference, date_facture, date_echeance, client_nom, statut, montant_total, montant_paye",
+          "facture_id, reference, date_facture, date_echeance, client_nom, statut, montant_total, montant_paye",
         )
         .order("date_facture", { ascending: false });
       if (exerciceId) q = q.eq("exercice_id", exerciceId);
       const { data, error } = await q;
       if (error) throw error;
-      return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+      // Reste et statut nets des retours validés, comme la liste des factures.
+      const rows = await attachRetoursFactures(data ?? []);
+      return rows.map((r) => ({
         ...r,
-        reste: Number(r.montant_total ?? 0) - Number(r.montant_paye ?? 0),
-      }));
+        statut: statutFactureAffiche(r),
+        reste: resteFacture(r),
+      })) as Record<string, unknown>[];
     },
     summary: (rows) => {
       const tot = sum(rows, "montant_total");
@@ -279,7 +283,7 @@ export const REPORTS: ReportDef[] = [
       return [
         { label: "Total facturé", value: formatFCFA(tot) },
         { label: "Total encaissé", value: formatFCFA(paye) },
-        { label: "Reste à recouvrer", value: formatFCFA(tot - paye) },
+        { label: "Reste à recouvrer", value: formatFCFA(sum(rows, "reste")) },
       ];
     },
   },
@@ -606,21 +610,28 @@ export const REPORTS: ReportDef[] = [
       { key: "solde", label: "Solde dû", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase.from("factures").select("client_nom, montant_total, montant_paye");
+      let q = supabase.from("factures").select("facture_id, client_nom, statut, montant_total, montant_paye");
       if (exerciceId) q = q.eq("exercice_id", exerciceId);
       const { data, error } = await q;
       if (error) throw error;
-      const map = new Map<string, { nb: number; tot: number; paye: number }>();
-      for (const f of (data ?? []) as Array<{
-        client_nom: string | null;
-        montant_total: number | null;
-        montant_paye: number | null;
-      }>) {
+      // Solde dû = somme des restes nets des retours validés, facture par facture.
+      const factures = await attachRetoursFactures(
+        (data ?? []) as Array<{
+          facture_id: string;
+          client_nom: string | null;
+          statut: string | null;
+          montant_total: number | null;
+          montant_paye: number | null;
+        }>,
+      );
+      const map = new Map<string, { nb: number; tot: number; paye: number; reste: number }>();
+      for (const f of factures) {
         const k = f.client_nom ?? "—";
-        const cur = map.get(k) ?? { nb: 0, tot: 0, paye: 0 };
+        const cur = map.get(k) ?? { nb: 0, tot: 0, paye: 0, reste: 0 };
         cur.nb += 1;
         cur.tot += Number(f.montant_total ?? 0);
         cur.paye += Number(f.montant_paye ?? 0);
+        if (f.statut !== "annulee" && f.statut !== "avoir") cur.reste += resteFacture(f);
         map.set(k, cur);
       }
       return Array.from(map.entries())
@@ -629,7 +640,7 @@ export const REPORTS: ReportDef[] = [
           nb_factures: v.nb,
           total_facture: v.tot,
           total_paye: v.paye,
-          solde: v.tot - v.paye,
+          solde: v.reste,
         }))
         .sort((a, b) => b.solde - a.solde);
     },

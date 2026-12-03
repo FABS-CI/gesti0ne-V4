@@ -72,6 +72,7 @@ type VerifyResponse = {
   paiement?: {
     totalAPayer: number;
     montantPaye: number;
+    montantRetours?: number;
     resteAPayer: number;
     statut: string;
   } | null;
@@ -445,6 +446,14 @@ function VerificationPage() {
                           {formatFCFA(data.paiement.montantPaye)}
                         </p>
                       </div>
+                      {(data.paiement.montantRetours ?? 0) > 0 && (
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-xs font-medium text-muted-foreground">Retours validés</p>
+                          <p className="text-sm font-bold" style={{ color: PAYMENT_STATUS_COLOR }}>
+                            {formatFCFA(data.paiement.montantRetours ?? 0)}
+                          </p>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-xs font-medium text-muted-foreground">Reste à payer</p>
                         <p className="text-sm font-bold" style={{ color: PAYMENT_STATUS_COLOR }}>

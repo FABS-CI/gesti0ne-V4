@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase as browserSupabase } from "@/integrations/supabase/client";
 import type { EtatCompteLigne } from "@/lib/pdf/fabsTemplates";
 import type { Database } from "@/integrations/supabase/types";
-import { retourFinancierValide, computeSoldeClient } from "@/lib/pdf/etat-compte-solde";
+import { retourFinancierValide, computeSoldeClient, factureCompteDansSolde } from "@/lib/pdf/etat-compte-solde";
 import { statementLineLabel } from "@/lib/pdf/statement-labels";
 
 export type EtatCompteClientArgs = {
@@ -151,8 +151,8 @@ export async function loadReleveClient(
     facture_id: a.facture_id,
   }));
 
-  const facturesCompte = ((factures ?? []) as FactureCompteRow[]).filter(
-    (f) => !["annule", "annulee", "avoir"].includes((f.statut ?? "").toLowerCase()),
+  const facturesCompte = ((factures ?? []) as FactureCompteRow[]).filter((f) =>
+    factureCompteDansSolde(f.statut),
   );
   const retoursCompte = ((avoirs ?? []) as RetourCompteRow[]).filter((r) =>
     retourFinancierValide(r.statut),

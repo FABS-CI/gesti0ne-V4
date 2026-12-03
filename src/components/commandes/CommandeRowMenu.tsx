@@ -86,7 +86,8 @@ export function CommandeRowMenu({
     enabled: hasFactureBL && canPayer,
     staleTime: 60_000,
   });
-  const showSolder = hasFactureBL && canPayer && !!solde && solde.statut !== "PAYÉE";
+  // Masqué quand rien ne reste à payer (facture couverte par paiements, retours ou avoir).
+  const showSolder = hasFactureBL && canPayer && !!solde && solde.statut !== "PAYÉE" && solde.resteAPayer > 0;
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-1">

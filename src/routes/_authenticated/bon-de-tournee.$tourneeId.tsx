@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileDown, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { attachRetoursFactures, resteFacture, statutFactureAffiche } from "@/lib/facture-reste";
 import { exportListePDF } from "@/lib/pdf/exportListe";
 import { useIsEmbed } from "@/hooks/use-is-embed";
 import { useAuth } from "@/hooks/use-auth";
@@ -201,7 +202,7 @@ async function fetchFeuille(tourneeId: string): Promise<FeuilleData> {
     commandeIds.length
       ? supabase
           .from("factures")
-          .select("commande_id, reference, montant_total, montant_paye, statut")
+          .select("facture_id, commande_id, reference, montant_total, montant_paye, statut")
           .in("commande_id", commandeIds)
       : Promise.resolve({ data: [] as unknown[] }),
     supabase
@@ -237,10 +238,15 @@ async function fetchFeuille(tourneeId: string): Promise<FeuilleData> {
 
   const factureMap = new Map<
     string,
-    { reference: string | null; montant: number; paye: number; statut: string | null }
+    { reference: string | null; montant: number; paye: number; reste: number; statut: string | null }
   >();
+  // Reste net des retours validés, comme la liste des factures et le solde client.
   (
-    (facturesRes.data ?? []) as Array<{
+    (await attachRetoursFactures(
+      (facturesRes.data ?? []) as Array<{ facture_id: string; commande_id: string | null }>,
+    )) as unknown as Array<{
+      facture_id: string;
+      montant_retours: number;
       commande_id: string | null;
       reference: string | null;
       montant_total: number | null;
@@ -254,7 +260,8 @@ async function fetchFeuille(tourneeId: string): Promise<FeuilleData> {
       reference: f.reference,
       montant: Number(f.montant_total ?? 0),
       paye: Number(f.montant_paye ?? 0),
-      statut: f.statut,
+      reste: resteFacture(f),
+      statut: f.statut ? statutFactureAffiche({ ...f, statut: f.statut }) : f.statut,
     });
   });
 
@@ -300,7 +307,7 @@ async function fetchFeuille(tourneeId: string): Promise<FeuilleData> {
     const agg = r.commande_id ? cmdColisAgg.get(r.commande_id) : null;
     const netAPayer = Number(cmd?.net_a_payer ?? cmd?.montant_ttc ?? cmd?.montant_total ?? 0);
     const factureMontant = fac ? fac.montant : netAPayer;
-    const factureReste = fac ? Math.max(0, fac.montant - fac.paye) : netAPayer;
+    const factureReste = fac ? fac.reste : netAPayer;
     return {
       livraison_id: r.livraison_id,
       commande_id: r.commande_id,

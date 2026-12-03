@@ -48,7 +48,10 @@ export function ClientStatsTab({
 }: ClientStatsTabProps) {
   const caFacture = factures.reduce((s, f) => s + Number(f.montant_total), 0);
   const totalPaye = factures.reduce((s, f) => s + Number(f.montant_paye), 0);
-  const soldeRestant = Math.max(0, caFacture - totalPaye);
+  // Reste net des retours validés, facture par facture (comme la liste Factures).
+  const soldeRestant = factures
+    .filter((f) => f.statut !== "annulee" && f.statut !== "avoir")
+    .reduce((s, f) => s + resteFacture(f), 0);
   const facturesEnRetard = factures.filter((f) => {
     if (f.statut === "annulee" || f.statut === "avoir") return false;
     const solde = resteFacture(f);

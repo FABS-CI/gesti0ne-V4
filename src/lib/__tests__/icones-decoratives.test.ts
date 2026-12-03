@@ -99,9 +99,12 @@ describe("menu latéral : une icône par module, aucune par page", () => {
   it("aucune icône lucide décorative importée", () => {
     expect(iconesImportees(src).filter((n) => !ICONES_FONCTIONNELLES.has(n))).toEqual([]);
   });
-  it("les icônes de module sont monochromes, 16 px, trait 1,75", () => {
-    for (const m of src.matchAll(/<Icon\b[^>]*>/g)) {
-      expect(m[0]).toMatch(/h-4 w-4/);
+  it("les icônes de module sont monochromes, 26 px en rail, 16 px dépliées, trait 1,75", () => {
+    const icones = [...src.matchAll(/<Icon\b[^>]*>/g)];
+    expect(icones).toHaveLength(2);
+    for (const [index, m] of icones.entries()) {
+      // La branche compact (rail) précède le menu déplié.
+      expect(m[0]).toMatch(index === 0 ? /h-\[26px\] w-\[26px\]/ : /h-4 w-4/);
       expect(m[0]).toMatch(/strokeWidth=\{1\.75\}/);
     }
   });

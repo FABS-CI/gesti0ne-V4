@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/common/PageHeader";
-import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
+import { resteFacture, attachRetoursFactures, statutFactureAffiche } from "@/lib/facture-reste";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { ClientLink } from "@/components/common/ClientLink";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -251,7 +251,7 @@ function FacturesPage() {
         String(f.montant_total),
         String(f.montant_paye),
         String(resteFacture(f)),
-        STATUT_FACTURE_LABEL[f.statut]?.label ?? f.statut,
+        STATUT_FACTURE_LABEL[statutFactureAffiche(f)]?.label ?? f.statut,
       ]),
       {
         pageTitle: "LISTE DES FACTURES",
@@ -293,7 +293,7 @@ function FacturesPage() {
         formatFCFA(Number(f.montant_total), false),
         formatFCFA(Number(f.montant_paye), false),
         formatFCFA((resteFacture(f)), false),
-        STATUT_FACTURE_LABEL[f.statut]?.label ?? f.statut,
+        STATUT_FACTURE_LABEL[statutFactureAffiche(f)]?.label ?? f.statut,
       ]),
       filtres,
       filename: "factures",
@@ -453,7 +453,8 @@ function FacturesPage() {
 
               ) : (
                 factures.map((f) => {
-                  const statutMeta = STATUT_FACTURE_LABEL[f.statut];
+                  const statutAffiche = statutFactureAffiche(f);
+                  const statutMeta = STATUT_FACTURE_LABEL[statutAffiche];
                   const reste = resteFacture(f);
                   const fneInfo = fneMap[f.facture_id];
                   const enRetard =
@@ -508,7 +509,7 @@ function FacturesPage() {
                         {formatFCFA(reste)}
                       </TableCell>
                       <TableCell>
-                        <StatusPill tone={FACTURE_STATUT_TONE[f.statut] ?? "neutral"}>
+                        <StatusPill tone={FACTURE_STATUT_TONE[statutAffiche] ?? "neutral"}>
                           {statutMeta?.label ?? f.statut}
                         </StatusPill>
                       </TableCell>

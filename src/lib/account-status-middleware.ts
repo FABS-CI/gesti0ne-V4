@@ -1,6 +1,6 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import { assertActiveAccount } from "./account-status";
+import { assertActiveAccount, assertMfaSatisfaite } from "./account-status";
 
 /** Public calls without bearer remain public; every supplied bearer is validated. */
 export const enforceActiveAccount = createMiddleware({ type: "function" }).server(async ({ next }) => {
@@ -21,6 +21,12 @@ export const enforceActiveAccount = createMiddleware({ type: "function" }).serve
   const { data, error } = await client.from("profiles").select("statut,actif")
     .eq("id", identity.user.id).maybeSingle();
   if (error) throw new Error("Service d’accès indisponible");
+  if (!data) {
+    // Profil invisible : soit absent, soit masqué par la policy MFA (migration 0139)
+    // parce que la session n'a pas encore saisi son code à 6 chiffres.
+    const { data: mfaOk, error: mfaError } = await client.rpc("mfa_ok");
+    assertMfaSatisfaite(mfaError ? null : mfaOk);
+  }
   assertActiveAccount(data);
   return next();
 });

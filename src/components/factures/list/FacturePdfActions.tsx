@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { resteFacture, attachRetoursFactures } from "@/lib/facture-reste";
+import { resteFacture, attachRetoursFactures, statutFactureAffiche } from "@/lib/facture-reste";
 import { toast } from "sonner";
 import { Receipt, Truck, CircleDollarSign, Loader2 } from "lucide-react";
 import { friendlyError } from "@/lib/friendly-error";
@@ -67,10 +67,10 @@ export function FacturePdfActions({ facture: f, pdfState: st }: Props) {
       paye: Number(f.montant_paye),
       soldeDu: reste,
       lignes,
-      statut: STATUT_FACTURE_LABEL[f.statut]
+      statut: STATUT_FACTURE_LABEL[statutFactureAffiche(f)]
         ? {
-            label: STATUT_FACTURE_LABEL[f.statut].label,
-            color: STATUT_FACTURE_LABEL[f.statut].color,
+            label: STATUT_FACTURE_LABEL[statutFactureAffiche(f)]!.label,
+            color: STATUT_FACTURE_LABEL[statutFactureAffiche(f)]!.color,
           }
         : null,
     });

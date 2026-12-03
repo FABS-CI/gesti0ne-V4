@@ -282,14 +282,14 @@ async function buildReceiptPayload(
       .maybeSingle();
     facture = f;
     if (f) {
-      const { data: prev } = await db
-        .from("paiements")
-        .select("montant")
-        .eq("facture_id", p.facture_id)
-        .eq("statut", "valide")
-        .or(`date_paiement.lt.${p.date_paiement},and(date_paiement.eq.${p.date_paiement},created_at.lt.${p.created_at})`);
-      const sum = ((prev as any[]) ?? []).reduce((a, c) => a + Number(c.montant), 0);
-      balanceBefore = Number(f.montant_total) - sum;
+      // Même fonction que le reçu téléchargé depuis l'application.
+      const { loadSoldeAvantRecu } = await import("@/lib/paiements/recu-solde");
+      const soldes = await loadSoldeAvantRecu(
+        db,
+        { paiement_id: p.paiement_id, date_paiement: p.date_paiement, created_at: p.created_at ?? null },
+        { facture_id: p.facture_id, montant_total: Number(f.montant_total ?? 0) },
+      );
+      balanceBefore = soldes.balanceBefore;
       if (f.client_id) {
         const { data: c } = await db
           .from("clients")

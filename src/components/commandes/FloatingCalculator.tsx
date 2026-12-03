@@ -33,7 +33,6 @@ function fmt(n: number): string {
  * Au-dessus de la barre « Enregistrer / Annuler » de la commande (fixée en bas
  * sous 2xl, et au-dessus du menu du bas sur téléphone) pour ne jamais la masquer.
  */
-const POS_KEY = "fabs.calculatrice.pos";
 const ABOVE_ACTION_BAR =
   "bottom-[calc(56px+108px+env(safe-area-inset-bottom))] md:bottom-[108px] 2xl:bottom-4";
 
@@ -45,22 +44,7 @@ export function FloatingCalculator() {
   const [fresh, setFresh] = useState(true);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ dx: number; dy: number; sx: number; sy: number } | null>(null);
-  const fabRef = useRef<HTMLButtonElement>(null);
-  const moved = useRef(false);
-
-  // Retrouve la dernière position choisie (bouton et fenêtre partagent la même).
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(POS_KEY);
-      if (!raw) return;
-      const p = JSON.parse(raw) as { x?: unknown; y?: unknown };
-      if (typeof p.x === "number" && typeof p.y === "number") setPos(clampPos(p.x, p.y));
-    } catch {
-      /* position par défaut */
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
 
   const cur = () => (display === "Erreur" ? 0 : parseFloat(display));
 
@@ -145,7 +129,7 @@ export function FloatingCalculator() {
   }, []);
 
   const clampPos = (x: number, y: number) => {
-    const el = panelRef.current ?? fabRef.current;
+    const el = panelRef.current;
     const w = el?.offsetWidth ?? 240;
     const h = el?.offsetHeight ?? 320;
     return {
@@ -155,52 +139,34 @@ export function FloatingCalculator() {
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    const el = panelRef.current ?? fabRef.current;
+    const el = panelRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    moved.current = false;
-    drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY };
+    drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
     if (!drag.current) return;
-    if (Math.abs(e.clientX - drag.current.sx) + Math.abs(e.clientY - drag.current.sy) > 4) moved.current = true;
-    if (!moved.current) return;
     setPos(clampPos(e.clientX - drag.current.dx, e.clientY - drag.current.dy));
   };
-  const onPointerUp = () => {
-    drag.current = null;
-    if (!moved.current) return;
-    try {
-      if (pos) window.localStorage.setItem(POS_KEY, JSON.stringify(pos));
-    } catch {
-      /* ignoré */
-    }
-  };
+  const onPointerUp = () => { drag.current = null; };
 
   if (!open) {
     return (
-      <button
-        ref={fabRef}
+      <Button
         type="button"
-        onClick={() => {
-          if (!moved.current) setOpen(true);
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        title="Calculatrice (glisser pour déplacer)"
+        size="lg"
+        onClick={() => setOpen(true)}
         className={cn(
-          "fixed z-40 flex h-12 w-12 touch-none cursor-grab items-center justify-center rounded-full",
-          "bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 active:cursor-grabbing",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          !pos && cn("right-4", ABOVE_ACTION_BAR),
+          "fixed right-4 z-40 h-14 gap-3 rounded-lg border border-primary-foreground/20 px-5 text-base font-semibold shadow-lg shadow-primary/25 ring-2 ring-background [&_svg]:size-6 motion-safe:transition-transform motion-safe:hover:-translate-y-1",
+          ABOVE_ACTION_BAR,
         )}
-        style={pos ? { left: pos.x, top: pos.y } : undefined}
         aria-label="Ouvrir la calculatrice"
+        aria-haspopup="dialog"
       >
-        <Calculator aria-hidden className="h-5 w-5" />
-      </button>
+        <Calculator aria-hidden strokeWidth={1.75} />
+        Calculatrice
+      </Button>
     );
   }
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/layout/AppShell";
 import { RouteGuard } from "@/components/rbac/RouteGuard";
+import { etapeMfaRequise } from "@/lib/auth/mfa";
 
 import { ActifGate } from "@/components/rbac/ActifGate";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
@@ -36,6 +37,8 @@ export const Route = createFileRoute("/_authenticated")({
     try {
       const { data, error } = await supabase.auth.getSession();
       if (error || !data.session?.user) throw redirect({ to: "/auth" });
+      // Double authentification : code à 6 chiffres (ou activation) avant l'application.
+      if (await etapeMfaRequise(data.session.user.id)) throw redirect({ to: "/mfa" });
       return { user: data.session.user };
     } catch (error) {
       if (isRedirect(error)) throw error;
