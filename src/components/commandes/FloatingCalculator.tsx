@@ -158,7 +158,7 @@ export function FloatingCalculator() {
         size="lg"
         onClick={() => setOpen(true)}
         className={cn(
-          "fixed right-4 z-40 h-14 gap-3 rounded-lg border border-primary-foreground/20 px-5 text-base font-semibold shadow-lg shadow-primary/25 ring-2 ring-background [&_svg]:size-6 motion-safe:transition-transform motion-safe:hover:-translate-y-1",
+          "fixed right-4 z-40 h-14 gap-3 rounded-lg border border-fabsci-white/20 bg-fabsci-orange px-5 text-base font-semibold text-fabsci-white shadow-lg shadow-fabsci-orange/25 ring-2 ring-background hover:bg-fabsci-orange/90 active:bg-fabsci-orange/85 [&_svg]:size-6 motion-safe:transition-transform motion-safe:hover:-translate-y-1",
           ABOVE_ACTION_BAR,
         )}
         aria-label="Ouvrir la calculatrice"
