@@ -155,12 +155,16 @@ export function FloatingCalculator() {
     return (
       <Button
         type="button"
-        size="sm"
+        size="lg"
         onClick={() => setOpen(true)}
-        className={cn("fixed right-4 z-40 shadow-sm", ABOVE_ACTION_BAR)}
+        className={cn(
+          "fixed right-4 z-40 h-14 gap-3 rounded-lg border border-primary-foreground/20 px-5 text-base font-semibold shadow-lg shadow-primary/25 ring-2 ring-background [&_svg]:size-6 motion-safe:transition-transform motion-safe:hover:-translate-y-1",
+          ABOVE_ACTION_BAR,
+        )}
         aria-label="Ouvrir la calculatrice"
+        aria-haspopup="dialog"
       >
-        <Calculator className="h-4 w-4 mr-2" />
+        <Calculator aria-hidden strokeWidth={1.75} />
         Calculatrice
       </Button>
     );
