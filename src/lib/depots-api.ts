@@ -195,14 +195,22 @@ export async function getStocksParDepot(produit_id: string) {
   return (data ?? []) as StockDepot[];
 }
 
-export async function getStockProduitDepot(produit_id: string, depot_id: string): Promise<number> {
-  const { data } = await supabase
+export async function getStockProduitDepot(
+  produit_id: string,
+  depot_id: string,
+  options: { strictDepot?: boolean } = {},
+): Promise<number> {
+  const { data, error } = await supabase
     .from("stocks_depots")
     .select("quantite")
     .eq("produit_id", produit_id)
     .eq("depot_id", depot_id)
     .maybeSingle();
   const depotQte = data && typeof data.quantite === "number" ? data.quantite : null;
+  if (options.strictDepot) {
+    if (error) throw error;
+    return depotQte ?? 0;
+  }
   if (depotQte !== null && depotQte > 0) return depotQte;
   // Soit aucun enregistrement dans stocks_depots pour ce couple, soit dépôt
   // à 0 alors que le produit est en stock ailleurs : retomber sur le stock

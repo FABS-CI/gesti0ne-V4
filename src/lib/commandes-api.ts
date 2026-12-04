@@ -34,6 +34,7 @@ export type CommandeLigne = {
 
 export type Commande = {
   commande_id: string;
+  depot_id: string | null;
   reference: string;
   numero: string | null;
   client_id: string | null;

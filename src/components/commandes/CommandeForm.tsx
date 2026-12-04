@@ -32,6 +32,7 @@ import { getClient, type Client } from "@/lib/clients-api";
 import { getProduit, type Produit } from "@/lib/produits-api";
 import { getStockProduitDepot } from "@/lib/depots-api";
 import { creerCommande, modifierCommande } from "@/lib/commandes-api";
+import { commandeStockDisponible } from "@/lib/commande-stock-disponible";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { formatFCFA, formatDate } from "@/lib/format";
 import { ClientSearchSelect } from "@/components/search/ClientSearchSelect";
@@ -96,11 +97,12 @@ type ValidatedCommandeFormValues = z.output<typeof formSchema>;
 type Props = {
   mode: "create" | "edit";
   commandeId?: string;
+  commandeStatut?: string;
   initialValues?: Partial<CommandeFormValues>;
   presetClientId?: string;
 };
 
-export function CommandeForm({ mode, commandeId, initialValues, presetClientId }: Props) {
+export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, presetClientId }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { has } = usePermissions();
@@ -424,17 +426,25 @@ export function CommandeForm({ mode, commandeId, initialValues, presetClientId }
 
   // Stock en temps réel par ligne (dépôt courant ou stock global du produit)
   const depotId = form.watch("depot_id") || "";
+  const stockDejaSorti = mode === "edit" && !!commandeStatut &&
+    !["brouillon", "soumise", "en_attente", "en_attente_validation", "confirmee", "annulee"].includes(commandeStatut);
   const stockQueries = useQueries({
     queries: lignesWatch.map((l) => ({
-      queryKey: ["ligne-stock", l.produit_id, depotId],
+      queryKey: ["ligne-stock", l.produit_id, depotId, "depot-strict"],
       queryFn: async () => {
         if (!l.produit_id) return null;
-        if (depotId) return getStockProduitDepot(l.produit_id, depotId);
+        if (depotId) return getStockProduitDepot(l.produit_id, depotId, { strictDepot: true });
         const p = await getProduit(l.produit_id);
         return p?.stock ?? 0;
       },
       enabled: !!l.produit_id,
       staleTime: 15_000,
+      select: (stock: number | null | undefined) => commandeStockDisponible(
+        stock,
+        l.produit_id,
+        mode === "edit" ? commandeStatut : undefined,
+        initialValues?.lignes ?? [],
+      ),
     })),
   });
 
@@ -576,6 +586,7 @@ export function CommandeForm({ mode, commandeId, initialValues, presetClientId }
                     form.setValue("depot_override_motif", motif ?? null);
                   }}
                   label="Dépôt de sortie *"
+                  disabled={stockDejaSorti}
                 />
               </div>
             </div>

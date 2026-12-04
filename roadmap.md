@@ -1,5 +1,10 @@
 # Audit ERP — module par module
 
+## Modification commande — 4 décembre 2026
+- [x] Corriger le contrôle écran : stock du dépôt + quantités initiales après validation, sans modifier le stock enregistré
+- [x] Vérifier les chemins création/modification, affichages ordinateur/mobile, API et règles SQL par lecture ; tests ciblés
+- [ ] Vérification dans la commande réelle : connexion de l’utilisateur requise dans l’aperçu, session personnelle indisponible
+
 ## Project monitoring — 16 novembre 2026
 - [x] Connexion : focus conservé pendant cinq frappes après une erreur, vérifié dans le navigateur et par test
 - [x] Sauvegardes : les deux tâches actives envoient le secret unique sur les bonnes adresses (migration 0133) ; aucune sauvegarde réelle déclenchée pendant le contrôle
