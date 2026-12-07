@@ -200,6 +200,87 @@ describe("N3 — réception d'un retour plafonnée", () => {
     expect(await stock()).toBe(15);
   });
 
+  const LR2 = "00000000-0000-0000-0000-00000000e102";
+  const deuxLignes = () =>
+    db.exec(`
+      INSERT INTO public.retour_lignes(ligne_id, retour_id, produit_id, quantite, quantite_demandee)
+        VALUES ('${LR2}', '${RET}', '${PA}', 3, 3);
+    `);
+  const recevoirLignes = (lignes: object[]) =>
+    db.query(`SELECT public._retour_receptionner_core($1::uuid, $2::jsonb)`, [
+      RET,
+      JSON.stringify(lignes),
+    ]);
+  const mouvements = async () =>
+    (
+      await db.query<{ type: string; quantite: string; motif: string }>(
+        `SELECT type, quantite, motif FROM public.stock_mouvements WHERE origine='retour' ORDER BY type`,
+      )
+    ).rows.map((r) => ({ type: r.type, quantite: Number(r.quantite), motif: r.motif }));
+
+  it("après 0140 : deux lignes du même produit en bon état → +8, un seul mouvement", async () => {
+    await preparer();
+    await deuxLignes();
+    await recevoirLignes([
+      { ligne_id: LR, quantite_recue: 5, etat_reception: "conforme" },
+      { ligne_id: LR2, quantite_recue: 3, etat_reception: "conforme" },
+    ]);
+    expect(await stock()).toBe(18);
+    expect(await mouvements()).toEqual([
+      { type: "entree", quantite: 8, motif: "Retour client (revendable)" },
+    ]);
+  });
+
+  it("après 0140 : même produit, une ligne conforme et deux non réintégrées → entrée + une perte", async () => {
+    await preparer();
+    await deuxLignes();
+    const LR3 = "00000000-0000-0000-0000-00000000e103";
+    await db.exec(`INSERT INTO public.retour_lignes(ligne_id, retour_id, produit_id, quantite, quantite_demandee)
+                   VALUES ('${LR3}', '${RET}', '${PA}', 2, 2)`);
+    await recevoirLignes([
+      { ligne_id: LR, quantite_recue: 4, etat_reception: "conforme" },
+      { ligne_id: LR2, quantite_recue: 3, etat_reception: "endommage" },
+      { ligne_id: LR3, quantite_recue: 2, etat_reception: "manquant" },
+    ]);
+    expect(await stock()).toBe(14);
+    expect(await mouvements()).toEqual([
+      { type: "entree", quantite: 4, motif: "Retour client (revendable)" },
+      { type: "perte", quantite: 5, motif: "Retour client (endommage, perdu) — non réintégré" },
+    ]);
+  });
+
+  it("après 0140 : une même ligne envoyée deux fois → refus, rien n'a bougé", async () => {
+    await preparer();
+    expect(
+      await erreur(
+        recevoirLignes([
+          { ligne_id: LR, quantite_recue: 5, etat_reception: "conforme" },
+          { ligne_id: LR, quantite_recue: 5, etat_reception: "endommage" },
+        ]),
+      ),
+    ).toMatch(/plusieurs fois/);
+    expect(await stock()).toBe(10);
+    const r = await db.query<{ statut: string; quantite_recue: string | null }>(
+      `SELECT r.statut, l.quantite_recue FROM public.retours r JOIN public.retour_lignes l USING (retour_id)`,
+    );
+    expect(r.rows[0]).toEqual({ statut: "attente_reception", quantite_recue: null });
+  });
+
+  it("avant 0140 : deux lignes du même produit en bon état → « Doublon détecté »", async () => {
+    await db.exec(fonctionMigration("_retour_receptionner_core(", AVANT_0140));
+    await preparer();
+    await deuxLignes();
+    expect(
+      await erreur(
+        recevoirLignes([
+          { ligne_id: LR, quantite_recue: 5, etat_reception: "conforme" },
+          { ligne_id: LR2, quantite_recue: 3, etat_reception: "conforme" },
+        ]),
+      ),
+    ).toMatch(/Doublon détecté/);
+    await db.exec(fonctionMigration("_retour_receptionner_core("));
+  });
+
   it("avant 0140 : 500 reçus pour 5 retournés → +500 en stock", async () => {
     await db.exec(fonctionMigration("_retour_receptionner_core(", AVANT_0140));
     await preparer();
