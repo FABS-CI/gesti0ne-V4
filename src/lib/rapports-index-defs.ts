@@ -18,11 +18,18 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { formatFCFA } from "@/lib/format";
 import { attachRetoursFactures, resteFacture, statutFactureAffiche } from "@/lib/facture-reste";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import type { ReportDef, SummaryRow } from "./rapports-index-helpers";
+
+// Chaque rapport additionne TOUTES ses lignes : une lecture Supabase s'arrête à 1 000 lignes
+// (même avec .range(0, 9999) ou .limit(5000)), donc chaque lecture passe par fetchAllPages
+// avec un tri stable (clé unique en dernier).
 
 // ------- Helpers de résolution FK -------
 async function loadDepotNames(): Promise<Map<string, string>> {
-  const { data } = await supabase.from("depots").select("depot_id, nom, code");
+  const data = await fetchAllPages((from, to) =>
+    supabase.from("depots").select("depot_id, nom, code").order("depot_id").range(from, to),
+  );
   const m = new Map<string, string>();
   for (const d of (data ?? []) as Array<{ depot_id: string; nom: string | null; code: string | null }>) {
     m.set(d.depot_id, d.nom || d.code || d.depot_id.slice(0, 8));
@@ -33,9 +40,13 @@ async function loadDepotNames(): Promise<Map<string, string>> {
 async function loadProduitInfos(): Promise<
   Map<string, { titre: string; reference: string; prix: number }>
 > {
-  const { data } = await supabase
-    .from("produits")
-    .select("produit_id, titre, reference, prix_vente");
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("produits")
+      .select("produit_id, titre, reference, prix_vente")
+      .order("produit_id")
+      .range(from, to),
+  );
   const m = new Map<string, { titre: string; reference: string; prix: number }>();
   for (const p of (data ?? []) as Array<{
     produit_id: string;
@@ -53,7 +64,9 @@ async function loadProduitInfos(): Promise<
 }
 
 async function loadEmployeNames(): Promise<Map<string, string>> {
-  const { data } = await supabase.from("employes").select("employe_id, matricule, nom_complet");
+  const data = await fetchAllPages((from, to) =>
+    supabase.from("employes").select("employe_id, matricule, nom_complet").order("employe_id").range(from, to),
+  );
   const m = new Map<string, string>();
   for (const e of (data ?? []) as Array<{
     employe_id: string;
@@ -90,14 +103,16 @@ export const REPORTS: ReportDef[] = [
       { key: "solde", label: "Solde dû", money: true },
     ],
     fetcher: async () => {
-      const { data, error } = await supabase
-        .from("clients")
-        .select("nom, telephone, representant, email, type_client, ville, plafond_credit, solde")
-        .order("ville", { ascending: true })
-        .order("nom", { ascending: true })
-        .range(0, 9999);
-      if (error) throw error;
-      const rows = (data ?? []) as Array<Record<string, unknown>>;
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("clients")
+          .select("nom, telephone, representant, email, type_client, ville, plafond_credit, solde")
+          .order("ville", { ascending: true })
+          .order("nom", { ascending: true })
+          .order("client_id")
+          .range(from, to),
+      );
+      const rows = data as Array<Record<string, unknown>>;
       const out: Array<Record<string, unknown>> = [];
       let current = "__INIT__";
       for (const r of rows) {
@@ -133,15 +148,17 @@ export const REPORTS: ReportDef[] = [
       { key: "montant_total", label: "Montant TTC", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("commandes")
-        .select(
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("commandes")
+          .select(
           "reference, date_commande, client_nom, commercial_nom, statut, nb_produits, montant_total",
         )
-        .order("date_commande", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+          .order("date_commande", { ascending: false })
+          .order("commande_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       return (data ?? []) as Record<string, unknown>[];
     },
     summary: (rows) => [
@@ -169,16 +186,19 @@ export const REPORTS: ReportDef[] = [
       { key: "seuil_alerte", label: "Seuil" },
     ],
     fetcher: async () => {
-      const { data, error } = await supabase
-        .from("v_produits")
-        .select(
-          "reference, isbn, titre, categorie, niveau, matiere, editeur, prix_achat, prix_vente, stock, seuil_alerte",
-        )
-        .order("pin_order", { ascending: true })
-        .order("niveau_ordre", { ascending: true })
-        .order("titre", { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as Record<string, unknown>[];
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("v_produits")
+          .select(
+            "reference, isbn, titre, categorie, niveau, matiere, editeur, prix_achat, prix_vente, stock, seuil_alerte",
+          )
+          .order("pin_order", { ascending: true })
+          .order("niveau_ordre", { ascending: true })
+          .order("titre", { ascending: true })
+          .order("produit_id")
+          .range(from, to),
+      );
+      return data as Record<string, unknown>[];
     },
     summary: (rows) => {
       const stockTotal = sum(rows, "stock");
@@ -215,13 +235,15 @@ export const REPORTS: ReportDef[] = [
       { key: "statut", label: "Statut" },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("transactions")
-        .select("reference, date_transaction, type, categorie, libelle, mode_paiement, montant, statut")
-        .order("date_transaction", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("transactions")
+          .select("reference, date_transaction, type, categorie, libelle, mode_paiement, montant, statut")
+          .order("date_transaction", { ascending: false })
+          .order("transaction_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       return (data ?? []) as Record<string, unknown>[];
     },
     summary: (allRows) => {
@@ -260,15 +282,17 @@ export const REPORTS: ReportDef[] = [
       { key: "reste", label: "Reste à payer", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("factures")
-        .select(
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("factures")
+          .select(
           "facture_id, reference, date_facture, date_echeance, client_nom, statut, montant_total, montant_paye",
         )
-        .order("date_facture", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+          .order("date_facture", { ascending: false })
+          .order("facture_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       // Reste et statut nets des retours validés, comme la liste des factures.
       const rows = await attachRetoursFactures(data ?? []);
       return rows.map((r) => ({
@@ -305,15 +329,17 @@ export const REPORTS: ReportDef[] = [
       { key: "montant", label: "Montant", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("paiements")
-        .select(
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("paiements")
+          .select(
           "reference, date_paiement, client_nom, mode_paiement, statut, montant, facture:factures(reference)",
         )
-        .order("date_paiement", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+          .order("date_paiement", { ascending: false })
+          .order("paiement_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
         reference: r.reference,
         date_paiement: r.date_paiement,
@@ -356,13 +382,15 @@ export const REPORTS: ReportDef[] = [
       { key: "montant", label: "Montant", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("achats")
-        .select("reference, date_achat, fournisseur_nom, libelle, statut, total_quantite, montant")
-        .order("date_achat", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("achats")
+          .select("reference, date_achat, fournisseur_nom, libelle, statut, total_quantite, montant")
+          .order("date_achat", { ascending: false })
+          .order("achat_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       return (data ?? []) as Record<string, unknown>[];
     },
     summary: (rows) => [
@@ -388,12 +416,15 @@ export const REPORTS: ReportDef[] = [
       { key: "actif", label: "Actif" },
     ],
     fetcher: async () => {
-      const { data, error } = await supabase
-        .from("employes")
-        .select("matricule, nom_complet, poste, departement, telephone, email, date_embauche, actif")
-        .order("nom_complet", { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as Record<string, unknown>[];
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("employes")
+          .select("matricule, nom_complet, poste, departement, telephone, email, date_embauche, actif")
+          .order("nom_complet", { ascending: true })
+          .order("employe_id")
+          .range(from, to),
+      );
+      return data as Record<string, unknown>[];
     },
     summary: (rows) => [
       { label: "Employés actifs", value: String(rows.filter((r) => r.actif).length) },
@@ -417,12 +448,15 @@ export const REPORTS: ReportDef[] = [
       { key: "actif", label: "Actif" },
     ],
     fetcher: async () => {
-      const { data, error } = await supabase
-        .from("fournisseurs")
-        .select("raison_sociale, representant, telephone, email, ville, adresse, actif")
-        .order("raison_sociale", { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as Record<string, unknown>[];
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("fournisseurs")
+          .select("raison_sociale, representant, telephone, email, ville, adresse, actif")
+          .order("raison_sociale", { ascending: true })
+          .order("fournisseur_id")
+          .range(from, to),
+      );
+      return data as Record<string, unknown>[];
     },
     summary: (rows) => [
       { label: "Fournisseurs actifs", value: String(rows.filter((r) => r.actif).length) },
@@ -445,23 +479,29 @@ export const REPORTS: ReportDef[] = [
       { key: "montant_total", label: "Montant TTC", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("proformas")
-        .select("reference, date_proforma, date_validite, client_nom, statut, montant_total")
-        .order("date_proforma", { ascending: false });
       // Pas de colonne exercice_id sur proformas : filtre par dates de l'exercice.
+      let debut: string | null = null;
+      let fin: string | null = null;
       if (exerciceId) {
         const { data: ex } = await supabase
           .from("exercices")
           .select("date_debut, date_fin")
           .eq("exercice_id", exerciceId)
           .maybeSingle();
-        if (ex?.date_debut) q = q.gte("date_proforma", ex.date_debut);
-        if (ex?.date_fin) q = q.lte("date_proforma", ex.date_fin);
+        debut = ex?.date_debut ?? null;
+        fin = ex?.date_fin ?? null;
       }
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data ?? []) as Record<string, unknown>[];
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("proformas")
+          .select("reference, date_proforma, date_validite, client_nom, statut, montant_total")
+          .order("date_proforma", { ascending: false })
+          .order("proforma_id");
+        if (debut) q = q.gte("date_proforma", debut);
+        if (fin) q = q.lte("date_proforma", fin);
+        return q.range(from, to);
+      });
+      return data as Record<string, unknown>[];
     },
     summary: (rows) => [
       { label: "Montant total", value: formatFCFA(sum(rows, "montant_total")) },
@@ -484,15 +524,17 @@ export const REPORTS: ReportDef[] = [
       { key: "montant", label: "Montant", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("bons_livraison")
-        .select(
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("bons_livraison")
+          .select(
           "reference, date_emission, date_livraison, client_nom, transporteur, statut, montant",
         )
-        .order("date_emission", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+          .order("date_emission", { ascending: false })
+          .order("bl_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       return (data ?? []) as Record<string, unknown>[];
     },
     summary: (rows) => [
@@ -517,13 +559,18 @@ export const REPORTS: ReportDef[] = [
       { key: "alerte", label: "Alerte" },
     ],
     fetcher: async () => {
-      const [{ data, error }, depots, prods] = await Promise.all([
-        supabase.from("stocks_depots").select("produit_id, depot_id, quantite, seuil_alerte"),
+      const [data, depots, prods] = await Promise.all([
+        fetchAllPages((from, to) =>
+          supabase
+            .from("stocks_depots")
+            .select("produit_id, depot_id, quantite, seuil_alerte")
+            .order("id")
+            .range(from, to),
+        ),
         loadDepotNames(),
         loadProduitInfos(),
       ]);
-      if (error) throw error;
-      const rows = ((data ?? []) as Array<{
+      const rows = (data as Array<{
         produit_id: string;
         depot_id: string;
         quantite: number | null;
@@ -572,19 +619,19 @@ export const REPORTS: ReportDef[] = [
       { key: "statut", label: "Statut" },
     ],
     fetcher: async (exerciceId) => {
-      const [{ data, error }, depots] = await Promise.all([
-        (() => {
+      const [data, depots] = await Promise.all([
+        fetchAllPages((from, to) => {
           let q = supabase
             .from("inventaires")
             .select("reference, depot_id, date_inventaire, ecart_total, statut")
-            .order("date_inventaire", { ascending: false });
+            .order("date_inventaire", { ascending: false })
+            .order("inventaire_id");
           if (exerciceId) q = q.eq("exercice_id", exerciceId);
-          return q;
-        })(),
+          return q.range(from, to);
+        }),
         loadDepotNames(),
       ]);
-      if (error) throw error;
-      return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+      return (data as Array<Record<string, unknown>>).map((r) => ({
         ...r,
         depot_nom: depots.get(String(r.depot_id ?? "")) ?? "—",
       }));
@@ -610,10 +657,14 @@ export const REPORTS: ReportDef[] = [
       { key: "solde", label: "Solde dû", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase.from("factures").select("facture_id, client_nom, statut, montant_total, montant_paye");
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("factures")
+          .select("facture_id, client_nom, statut, montant_total, montant_paye")
+          .order("facture_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       // Solde dû = somme des restes nets des retours validés, facture par facture.
       const factures = await attachRetoursFactures(
         (data ?? []) as Array<{
@@ -678,13 +729,15 @@ export const REPORTS: ReportDef[] = [
       { key: "montant", label: "Montant", money: true },
     ],
     fetcher: async (exerciceId) => {
-      let q = supabase
-        .from("ecritures_comptables")
-        .select("reference, date_ecriture, journal, piece_ref, libelle, lettrage, statut, montant")
-        .order("date_ecriture", { ascending: false });
-      if (exerciceId) q = q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
+      const data = await fetchAllPages((from, to) => {
+        let q = supabase
+          .from("ecritures_comptables")
+          .select("reference, date_ecriture, journal, piece_ref, libelle, lettrage, statut, montant")
+          .order("date_ecriture", { ascending: false })
+          .order("ecriture_id");
+        if (exerciceId) q = q.eq("exercice_id", exerciceId);
+        return q.range(from, to);
+      });
       return (data ?? []) as Record<string, unknown>[];
     },
     summary: (rows) => [
@@ -711,19 +764,20 @@ export const REPORTS: ReportDef[] = [
       { key: "statut", label: "Statut" },
     ],
     fetcher: async () => {
-      const [{ data, error }, employes] = await Promise.all([
-        (() => {
-          return supabase
+      const [data, employes] = await Promise.all([
+        fetchAllPages((from, to) =>
+          supabase
             .from("bulletins_paie")
             .select(
               "reference, employe_id, periode, date_bulletin, salaire_brut, cotisations, salaire_net, statut",
             )
-            .order("date_bulletin", { ascending: false });
-        })(),
+            .order("date_bulletin", { ascending: false })
+            .order("bulletin_id")
+            .range(from, to),
+        ),
         loadEmployeNames(),
       ]);
-      if (error) throw error;
-      return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+      return (data as Array<Record<string, unknown>>).map((r) => ({
         ...r,
         employe_nom: employes.get(String(r.employe_id ?? "")) ?? "—",
       }));

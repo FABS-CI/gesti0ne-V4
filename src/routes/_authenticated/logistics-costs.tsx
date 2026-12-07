@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,9 +103,8 @@ function LogisticsCostsPage() {
       if (f.vehicule !== "all") q = q.eq("vehicule_id", f.vehicule);
       if (f.statut !== "all") q = q.eq("validation_statut", f.statut);
       if (f.type !== "all") q = q.eq("type_tournee", f.type);
-      const { data, error } = await q;
-      if (error) throw error;
-      return (data ?? []) as unknown as TourneeCout[];
+      q = q.order("tournee_id");
+      return (await fetchAllPages((from, to) => q.range(from, to))) as unknown as TourneeCout[];
     },
   });
 

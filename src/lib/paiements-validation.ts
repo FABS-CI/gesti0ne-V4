@@ -2,6 +2,7 @@ import { attachClientIds } from "@/lib/facture-client-ids";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { callRpc } from "@/lib/rpc";
 import type { Paiement } from "@/lib/paiements-api";
 import { friendlyError } from "@/lib/friendly-error";
@@ -22,15 +23,15 @@ export function usePaiementsEnAttente(exerciceId?: string | null) {
     queryKey: ["paiements-en-attente", exerciceId],
     enabled: !!exerciceId,
     queryFn: async () => {
-      const q = supabase
+      let q = supabase
         .from("paiements")
         .select("*")
         .eq("statut", "en_attente_validation")
-        .order("created_at", { ascending: false });
-      if (exerciceId) q.eq("exercice_id", exerciceId);
-      const { data, error } = await q;
-      if (error) throw error;
-      return attachClientIds((data ?? []) as Paiement[]);
+        .order("created_at", { ascending: false })
+        .order("paiement_id");
+      if (exerciceId) q = q.eq("exercice_id", exerciceId);
+      const data = await fetchAllPages((from, to) => q.range(from, to));
+      return attachClientIds(data as Paiement[]);
     },
     staleTime: 30_000,
   });
