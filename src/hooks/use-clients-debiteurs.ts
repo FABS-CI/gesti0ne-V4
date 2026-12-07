@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { computeSoldeClient, factureCompteDansSolde } from "@/lib/pdf/etat-compte-solde";
 import { resteFacture } from "@/lib/facture-statut";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 
 export type ClientDebiteur = {
   client_id: string;
@@ -70,40 +71,59 @@ export function useClientsDebiteurs() {
       };
       type OuvertureRow = { client_id: string; montant: number };
 
-      const [facturesRes, allocsRes, avoirsRes, ouverturesRes, retoursFacRes] = await Promise.all([
-        supabase
-          .from("factures")
-          .select("facture_id, client_id, montant_total, date_facture, statut")
-          .not("client_id", "is", null),
-        supabase
-          .from("payment_allocations")
-          .select("montant, facture_id, factures!inner(client_id), paiements!inner(date_paiement, statut)")
-          .eq("paiements.statut", "valide"),
-        supabase
-          .from("retours")
-          .select("client_id, montant, date_retour, statut")
-          .not("client_id", "is", null)
-          .neq("statut", "annule"),
-        supabase.from("soldes_ouverture_clients").select("client_id, montant"),
-        supabase.from("factures_retours_valides").select("facture_id, montant_retours"),
+      // Lectures page par page : une lecture Supabase s'arrête à 1 000 lignes, et une ligne
+      // manquante fausserait les soldes (A10, audit du 02/12/2026).
+      const [facturesRaw, allocsRaw, avoirsRaw, ouverturesRaw, retoursFac] = await Promise.all([
+        fetchAllPages((from, to) =>
+          supabase
+            .from("factures")
+            .select("facture_id, client_id, montant_total, date_facture, statut")
+            .not("client_id", "is", null)
+            .order("facture_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("payment_allocations")
+            .select("montant, facture_id, factures!inner(client_id), paiements!inner(date_paiement, statut)")
+            .eq("paiements.statut", "valide")
+            .order("allocation_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("retours")
+            .select("client_id, montant, date_retour, statut")
+            .not("client_id", "is", null)
+            .neq("statut", "annule")
+            .order("retour_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("soldes_ouverture_clients")
+            .select("client_id, montant")
+            .order("id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("factures_retours_valides")
+            .select("facture_id, montant_retours")
+            .order("facture_id")
+            .range(from, to),
+        ),
       ]);
-      if (retoursFacRes.error) throw retoursFacRes.error;
       const retoursParFacture = new Map<string, number>();
-      for (const r of retoursFacRes.data ?? []) {
+      for (const r of retoursFac) {
         if (r.facture_id) retoursParFacture.set(r.facture_id, Number(r.montant_retours ?? 0));
       }
-      if (facturesRes.error) throw facturesRes.error;
-      if (allocsRes.error) throw allocsRes.error;
-      if (avoirsRes.error) throw avoirsRes.error;
-      if (ouverturesRes.error) throw ouverturesRes.error;
 
       // Factures annulées et avoirs exclus : même règle que solde_client_calcule et le relevé.
-      const facturesData = ((facturesRes.data ?? []) as FactureRow[]).filter((f) =>
-        factureCompteDansSolde(f.statut),
-      );
-      const allocsData = (allocsRes.data ?? []) as AllocRow[];
-      const avoirsData = (avoirsRes.data ?? []) as AvoirRow[];
-      const ouverturesData = (ouverturesRes.data ?? []) as OuvertureRow[];
+      const facturesData = (facturesRaw as FactureRow[]).filter((f) => factureCompteDansSolde(f.statut));
+      const allocsData = allocsRaw as AllocRow[];
+      const avoirsData = avoirsRaw as AvoirRow[];
+      const ouverturesData = ouverturesRaw as OuvertureRow[];
 
       // Reste par facture, net des retours validés (pour compter les factures impayées)
       const payeParFacture = new Map<string, number>();
@@ -169,12 +189,15 @@ export function useClientsDebiteurs() {
         });
       }
 
-      const { data: rembData, error: rembErr } = await supabase
-        .from("remboursements_clients")
-        .select("client_id, date_remboursement, montant, statut")
-        .eq("statut", "valide");
-      if (rembErr) throw rembErr;
-      for (const r of rembData ?? []) {
+      const rembData = await fetchAllPages((from, to) =>
+        supabase
+          .from("remboursements_clients")
+          .select("client_id, date_remboursement, montant, statut")
+          .eq("statut", "valide")
+          .order("remboursement_id")
+          .range(from, to),
+      );
+      for (const r of rembData) {
         bucket(r.client_id).remboursements.push({
           date_remboursement: r.date_remboursement,
           montant: Number(r.montant ?? 0),

@@ -2,6 +2,7 @@ import { pgSafe } from "@/lib/postgrest-filter";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { computeSoldeClient, factureCompteDansSolde, type SoldeDebug } from "@/lib/pdf/etat-compte-solde";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 
 export type EtatCompteClient = {
   client_id: string;
@@ -69,41 +70,51 @@ export function useEtatCompteClients(q: string, exerciceId: string | null | unde
       };
       type OuvertureRow = { client_id: string; montant: number };
 
-      // 2) Charger les mouvements en une seule requête chacun
-      //    (pas de batch par 100 clients : c'était la cause des 30+ requêtes lentes).
-      const [facturesRes, paiementsRes, avoirsRes, ouverturesRes] = await Promise.all([
-        supabase
-          .from("factures")
-          .select("facture_id, client_id, montant_total, date_facture, statut")
-          .not("client_id", "is", null),
-        supabase
-          .from("payment_allocations")
-          .select("montant, factures!inner(client_id), paiements!inner(date_paiement, statut)")
-          .eq("paiements.statut", "valide"),
-        supabase
-          .from("retours")
-          .select("client_id, facture_id, montant, date_retour, statut")
-          .not("client_id", "is", null)
-          .neq("statut", "annule"), // Performance : exclure les retours annulés
+      // 2) Charger les mouvements de tous les clients, page par page : une lecture Supabase
+      //    s'arrête à 1 000 lignes, et une ligne manquante fausserait les soldes (A10).
+      const [facturesRaw, paiementsRaw, avoirsRaw, ouverturesRaw] = await Promise.all([
+        fetchAllPages((from, to) =>
+          supabase
+            .from("factures")
+            .select("facture_id, client_id, montant_total, date_facture, statut")
+            .not("client_id", "is", null)
+            .order("facture_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("payment_allocations")
+            .select("montant, factures!inner(client_id), paiements!inner(date_paiement, statut)")
+            .eq("paiements.statut", "valide")
+            .order("allocation_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("retours")
+            .select("client_id, facture_id, montant, date_retour, statut")
+            .not("client_id", "is", null)
+            .neq("statut", "annule") // Performance : exclure les retours annulés
+            .order("retour_id")
+            .range(from, to),
+        ),
         exerciceId
-          ? supabase
-              .from("soldes_ouverture_clients")
-              .select("client_id, montant")
-              .eq("exercice_id", exerciceId)
-          : Promise.resolve({ data: [] as OuvertureRow[], error: null }),
+          ? fetchAllPages((from, to) =>
+              supabase
+                .from("soldes_ouverture_clients")
+                .select("client_id, montant")
+                .eq("exercice_id", exerciceId)
+                .order("id")
+                .range(from, to),
+            )
+          : Promise.resolve([] as OuvertureRow[]),
       ]);
-      if (facturesRes.error) throw facturesRes.error;
-      if (paiementsRes.error) throw paiementsRes.error;
-      if (avoirsRes.error) throw avoirsRes.error;
-      if ("error" in ouverturesRes && ouverturesRes.error) throw ouverturesRes.error;
 
       // Factures annulées et avoirs exclus : même règle que solde_client_calcule et le relevé.
-      const facturesData = ((facturesRes.data ?? []) as FactureRow[]).filter((f) =>
-        factureCompteDansSolde(f.statut),
-      );
-      const paiementsData = (paiementsRes.data ?? []) as PaiementRow[];
-      const avoirsData = (avoirsRes.data ?? []) as AvoirRow[];
-      const ouverturesData = (ouverturesRes.data ?? []) as OuvertureRow[];
+      const facturesData = (facturesRaw as FactureRow[]).filter((f) => factureCompteDansSolde(f.statut));
+      const paiementsData = paiementsRaw as PaiementRow[];
+      const avoirsData = avoirsRaw as AvoirRow[];
+      const ouverturesData = ouverturesRaw as OuvertureRow[];
 
       const byClient = new Map<
         string,
@@ -152,12 +163,15 @@ export function useEtatCompteClients(q: string, exerciceId: string | null | unde
       }
 
       const debugByClient = new Map<string, SoldeDebug>();
-      const { data: rembData, error: rembErr } = await supabase
-        .from("remboursements_clients")
-        .select("client_id, date_remboursement, montant, statut")
-        .eq("statut", "valide");
-      if (rembErr) throw rembErr;
-      for (const r of rembData ?? []) {
+      const rembData = await fetchAllPages((from, to) =>
+        supabase
+          .from("remboursements_clients")
+          .select("client_id, date_remboursement, montant, statut")
+          .eq("statut", "valide")
+          .order("remboursement_id")
+          .range(from, to),
+      );
+      for (const r of rembData) {
         bucket(r.client_id).remboursements.push({
           date_remboursement: r.date_remboursement,
           montant: Number(r.montant ?? 0),
