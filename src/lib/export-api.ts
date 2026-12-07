@@ -80,8 +80,8 @@ export const EXPORT_ENTITIES: ExportEntity[] = [
     key: "fournisseurs",
     label: "Fournisseurs",
     table: "fournisseurs",
-    columns: ["fournisseur_id", "nom", "email", "telephone", "ville", "created_at"],
-    orderBy: "nom",
+    columns: ["fournisseur_id", "raison_sociale", "email", "telephone", "ville", "created_at"],
+    orderBy: "raison_sociale",
   },
   {
     key: "employes",
