@@ -1,53 +1,21 @@
--- Audit global du 02/12/2026 — stock : deux corrections prouvées par test
--- (src/lib/__tests__/audit-stock-0140.test.ts).
+-- Réception des retours : plafond des quantités reçues (audit global du 02/12/2026,
+-- tests : src/lib/__tests__/audit-stock-0140.test.ts).
 --
--- N1. trg_stock_mouvements_guard refusait tout 2e mouvement de même origine, même document,
---     même produit et même sens. Or modifier_commande écrit un mouvement
---     « modification_commande » à CHAQUE modification : une 2e hausse (ou une 2e baisse)
---     de la même commande échouait sur « Doublon détecté ». Ces mouvements sont légitimement
---     répétés (un par modification, chacun sous le verrou de la commande) : l'anti-doublon ne
---     s'applique plus à cette origine. Il reste actif pour toutes les autres (vente, retour,
---     annulation, transfert, achat…).
+-- _retour_receptionner_core acceptait n'importe quelle quantité reçue : 5 exemplaires
+-- retournés, 500 saisis à la réception → +500 en stock. Désormais :
+--   - quantité reçue entière, entre 0 et la quantité retournée de la ligne
+--     (COALESCE(quantite_demandee, quantite, 0)), ligne appartenant au retour ;
+--   - une même ligne ne peut figurer qu'une fois dans la réception ;
+--   - mouvements de stock regroupés par produit et par sens (entrée / perte), quantités
+--     additionnées ;
+-- sinon refus et rien n'est enregistré.
 --
--- N3. _retour_receptionner_core acceptait n'importe quelle quantité reçue : 5 exemplaires
---     retournés, 500 saisis à la réception → +500 en stock. Désormais : quantité reçue entière,
---     entre 0 et la quantité retournée de la ligne, et ligne appartenant au retour ; sinon
---     refus et rien n'est enregistré. Une même ligne ne peut figurer qu'une fois dans la réception.
---     Les mouvements de stock sont regroupés par produit et par sens : deux lignes du même
---     produit (ex. deux lignes « conforme ») ne sont plus refusées « Doublon détecté ».
-
-CREATE OR REPLACE FUNCTION public.trg_stock_mouvements_guard()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
-DECLARE
-  v_exists boolean;
-BEGIN
-  -- Verrou pessimiste sur la ligne produit (empêche 2 sorties simultanées)
-  PERFORM 1 FROM public.produits WHERE produit_id = NEW.produit_id FOR UPDATE;
-
-  -- Anti-doublon : un même document ne peut pas générer 2 mouvements identiques.
-  -- Exception : « modification_commande » (un mouvement par modification, chacun pour l'écart
-  -- du moment, sous le verrou FOR UPDATE de la commande).
-  IF NEW.origine IS NOT NULL AND NEW.document_id IS NOT NULL
-     AND NEW.origine <> 'modification_commande' THEN
-    SELECT EXISTS (
-      SELECT 1 FROM public.stock_mouvements
-      WHERE origine = NEW.origine
-        AND document_id = NEW.document_id
-        AND produit_id = NEW.produit_id
-        AND type = NEW.type
-    ) INTO v_exists;
-    IF v_exists THEN
-      RAISE EXCEPTION 'Doublon détecté : mouvement % déjà enregistré pour le document % (produit %)',
-        NEW.type, NEW.document_id, NEW.produit_id
-        USING ERRCODE = 'unique_violation';
-    END IF;
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
+-- Partie de la version en service conservée à l'identique : le verrou financier commun
+-- pg_advisory_xact_lock(19271110, 122), première instruction, avant les verrous de lignes
+-- (ajouté par 0122 ; même verrou que 0123, 0135, 0138).
+--
+-- Rien d'autre n'est modifié. En particulier trg_stock_mouvements_guard n'est pas recréée :
+-- elle n'existe pas dans la base en service (relecture du 07/12/2026).
 
 CREATE OR REPLACE FUNCTION public._retour_receptionner_core(_retour_id uuid, _lignes jsonb)
  RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
@@ -58,6 +26,7 @@ DECLARE
   v_etat text; v_etat_produit text; v_qte numeric; v_new_stock numeric;
   v_max numeric; v_trouve boolean; v_grp record;
 BEGIN
+  PERFORM pg_advisory_xact_lock(19271110, 122);
   SELECT * INTO v_retour FROM public.retours WHERE retour_id=_retour_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Retour introuvable'; END IF;
   IF v_retour.statut NOT IN ('demande_creee','attente_reception') THEN
@@ -99,8 +68,8 @@ BEGIN
   END LOOP;
 
   -- Mouvements de stock : un seul par produit et par sens (entrée « revendable », perte
-  -- « endommagé / perdu »), quantités additionnées. Deux lignes du même produit ne heurtent
-  -- donc plus l'anti-doublon (même origine, même document, même produit, même type).
+  -- « endommagé / perdu »), quantités additionnées : un mouvement par produit et par sens
+  -- pour ce retour, quelle que soit la découpe en lignes.
   -- Ordre par produit : verrous toujours pris dans le même ordre.
   IF v_retour.depot_id IS NOT NULL THEN
     FOR v_grp IN

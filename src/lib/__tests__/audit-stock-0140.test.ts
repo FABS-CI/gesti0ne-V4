@@ -1,14 +1,16 @@
 // @vitest-environment node
 // Audit global du 02/12/2026 (SQL réel des migrations, base PGlite jetable).
-// N1 et N3 : corrigés par 0140 — chaque test vérifie la règle corrigée ET reproduit
-// l'ancien défaut avec la définition d'avant 0140.
+// N3 : corrigé par 0140 — chaque test vérifie la règle corrigée ET, quand c'est utile,
+// reproduit l'ancien défaut avec la définition d'avant 0140.
+// N1 (anti-doublon trg_stock_mouvements_guard) : sans objet, la fonction n'existe pas dans la
+// base en service (relecture du 07/12/2026) ; 0140 ne la recrée pas.
 // N4 : défaut constaté dans les migrations du dépôt, à confirmer sur la base réelle
 // (non corrigé ici) ; le test décrit le comportement actuel.
 
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { SOCLE_SUPABASE, UTILISATEUR, fonctionMigration } from "@/test/pg-migrations";
+import { SOCLE_SUPABASE, UTILISATEUR, fonctionMigration, migration } from "@/test/pg-migrations";
 
 let db: PGlite;
 const DEPOT = "00000000-0000-0000-0000-0000000000d1";
@@ -80,7 +82,6 @@ beforeAll(async () => {
     "_commande_facture_dgi(",
     "_commande_assert_droit(",
     "modifier_commande(",
-    "trg_stock_mouvements_guard(",
     "_retour_receptionner_core(",
     "_raise_bad_transition(",
     "trg_guard_statut_commandes(",
@@ -92,8 +93,6 @@ beforeAll(async () => {
   }
   // Déclencheurs tels que créés par les migrations du dépôt.
   await db.exec(`
-    CREATE TRIGGER trg_stock_mouvements_guard BEFORE INSERT ON public.stock_mouvements
-      FOR EACH ROW EXECUTE FUNCTION public.trg_stock_mouvements_guard();
     CREATE TRIGGER trg_guard_commande_status BEFORE UPDATE ON public.commandes
       FOR EACH ROW EXECUTE FUNCTION public.guard_commande_status();
     CREATE TRIGGER trg_guard_statut_commandes BEFORE UPDATE OF statut ON public.commandes
@@ -122,48 +121,6 @@ beforeEach(async () => {
 });
 
 const AVANT_0140 = "0140_stock_antidoublon_et_reception_retours";
-
-async function commandeValidee() {
-  await db.exec(`
-    INSERT INTO public.commandes(commande_id, reference, client_id, depot_id, statut)
-      VALUES ('${CMD}', 'CMD-1', gen_random_uuid(), '${DEPOT}', 'validee');
-    INSERT INTO public.commande_lignes(commande_id, produit_id, designation, quantite, prix_unitaire)
-      VALUES ('${CMD}', '${PA}', 'x', 50, 1000);
-    INSERT INTO public.stocks_depots VALUES ('${PA}', '${DEPOT}', 100);
-  `);
-}
-const modifier = (q: number) =>
-  db.query(`SELECT * FROM public.modifier_commande($1::uuid, $2::jsonb)`, [
-    CMD,
-    JSON.stringify({ lignes: [{ produit_id: PA, quantite: q, prix_unitaire: 1000, designation: "x" }] }),
-  ]);
-
-describe("N1 — modifications successives d'une commande validée", () => {
-  it("après 0140 : 50 → 60 → 70 → 55 → 52, stock juste, chaque écart tracé", async () => {
-    await commandeValidee();
-    for (const q of [60, 70, 55, 52]) await modifier(q);
-    expect(await stock()).toBe(98); // 100 − (52 − 50)
-    const n = await db.query<{ n: string }>(
-      `SELECT count(*) AS n FROM public.stock_mouvements WHERE origine='modification_commande'`,
-    );
-    expect(Number(n.rows[0].n)).toBe(4);
-  });
-
-  it("l'anti-doublon reste actif pour les autres origines (ex. vente)", async () => {
-    const vente = `INSERT INTO public.stock_mouvements(produit_id, depot_id, type, quantite, origine, document_id)
-                   VALUES ('${PA}', '${DEPOT}', 'sortie', 1, 'vente', '${CMD}')`;
-    await db.exec(vente);
-    expect(await erreur(db.exec(vente))).toMatch(/Doublon détecté/);
-  });
-
-  it("avant 0140 : la 2e hausse était refusée « Doublon détecté »", async () => {
-    await db.exec(fonctionMigration("trg_stock_mouvements_guard(", AVANT_0140));
-    await commandeValidee();
-    await modifier(60);
-    expect(await erreur(modifier(70))).toMatch(/Doublon détecté/);
-    await db.exec(fonctionMigration("trg_stock_mouvements_guard("));
-  });
-});
 
 describe("N3 — réception d'un retour plafonnée", () => {
   const preparer = () =>
@@ -266,27 +223,29 @@ describe("N3 — réception d'un retour plafonnée", () => {
     expect(r.rows[0]).toEqual({ statut: "attente_reception", quantite_recue: null });
   });
 
-  it("avant 0140 : deux lignes du même produit en bon état → « Doublon détecté »", async () => {
-    await db.exec(fonctionMigration("_retour_receptionner_core(", AVANT_0140));
-    await preparer();
-    await deuxLignes();
-    expect(
-      await erreur(
-        recevoirLignes([
-          { ligne_id: LR, quantite_recue: 5, etat_reception: "conforme" },
-          { ligne_id: LR2, quantite_recue: 3, etat_reception: "conforme" },
-        ]),
-      ),
-    ).toMatch(/Doublon détecté/);
-    await db.exec(fonctionMigration("_retour_receptionner_core("));
-  });
-
   it("avant 0140 : 500 reçus pour 5 retournés → +500 en stock", async () => {
     await db.exec(fonctionMigration("_retour_receptionner_core(", AVANT_0140));
     await preparer();
     await recevoir(500);
     expect(await stock()).toBe(510);
     await db.exec(fonctionMigration("_retour_receptionner_core("));
+  });
+});
+
+describe("0140 — parties de la version en service conservées", () => {
+  it("le verrou financier commun est la première instruction de la réception", async () => {
+    const r = await db.query<{ def: string }>(
+      `SELECT pg_get_functiondef('public._retour_receptionner_core(uuid, jsonb)'::regprocedure) AS def`,
+    );
+    expect(r.rows[0].def).toMatch(
+      /\bBEGIN\s+PERFORM pg_advisory_xact_lock\(19271110, 122\);\s+SELECT \* INTO v_retour/,
+    );
+  });
+
+  it("0140 ne recrée pas trg_stock_mouvements_guard (absente de la base en service)", () => {
+    expect(migration("0140_stock_antidoublon_et_reception_retours.sql")).not.toMatch(
+      /trg_stock_mouvements_guard\s*\(/,
+    );
   });
 });
 
