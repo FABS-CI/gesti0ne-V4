@@ -562,9 +562,13 @@ function ReceptionDialog({
                     <Input
                       type="number"
                       min={0}
+                      max={Number(l.quantite_demandee ?? l.quantite) || 0}
+                      step={1}
                       value={rows[i]?.quantite_recue ?? 0}
                       onChange={(e) => {
-                        const v = Number(e.target.value);
+                        // Jamais plus que la quantité retournée (le serveur refuse aussi, 0140).
+                        const max = Number(l.quantite_demandee ?? l.quantite) || 0;
+                        const v = Math.min(max, Math.max(0, Math.trunc(Number(e.target.value) || 0)));
                         setRows((prev) =>
                           prev.map((r, idx) => (idx === i ? { ...r, quantite_recue: v } : r)),
                         );
