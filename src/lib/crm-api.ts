@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import type { Json } from "@/integrations/supabase/types";
 import type { Client } from "@/lib/clients-api";
 
@@ -105,13 +106,17 @@ export async function getCrmDashboard(from?: string, to?: string): Promise<CrmDa
 /** Facettes pour peupler les listes déroulantes des filtres. */
 export async function getCrmFacets() {
   const [prod, fac] = await Promise.all([
-    supabase
-      .from("produits")
-      .select("produit_id,titre,niveau,categorie")
-      .eq("actif", true)
-      .order("pin_order", { ascending: true })
-      .order("niveau_ordre", { ascending: true })
-      .order("titre", { ascending: true }),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("produits")
+        .select("produit_id,titre,niveau,categorie")
+        .eq("actif", true)
+        .order("pin_order", { ascending: true })
+        .order("niveau_ordre", { ascending: true })
+        .order("titre", { ascending: true })
+        .order("produit_id")
+        .range(from, to),
+    ).then((data) => ({ data, error: null })),
     // Agrégat serveur : distincts calculés côté base (au lieu de télécharger tous les clients actifs)
     supabase.rpc("clients_facets"),
   ]);

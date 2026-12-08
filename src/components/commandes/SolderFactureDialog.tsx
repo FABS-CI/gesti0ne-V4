@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateInvoicePaymentStatus } from "@/lib/factures/payment-status";
+import { factureActiveDeCommande } from "@/lib/factures/facture-active";
 import { montantReglableFacture } from "@/lib/facture-statut";
 import { enregistrerPaiement, getPaiementDette } from "@/lib/paiements-api";
 import { formatDocumentReference } from "@/lib/document-reference";
@@ -43,12 +44,14 @@ const MODES = [
 ] as const;
 
 export async function loadFactureSolde(commandeId: string) {
-  const { data: fac, error } = await supabase
+  // Une commande refacturée a une facture annulée et une nouvelle : on lit toutes ses factures
+  // et on garde la facture active (A9 : maybeSingle() plantait sur deux lignes).
+  const { data: facs, error } = await supabase
     .from("factures")
-    .select("facture_id, reference, client_id")
-    .eq("commande_id", commandeId)
-    .maybeSingle();
+    .select("facture_id, reference, client_id, statut, created_at")
+    .eq("commande_id", commandeId);
   if (error) throw error;
+  const fac = factureActiveDeCommande(facs ?? []);
   if (!fac) return null;
   const status = await calculateInvoicePaymentStatus(fac.facture_id, supabase);
   if (!status) return null;

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 
 import { formatFCFA, formatDate } from "@/lib/format";
 import { attachRetoursFactures, resteFacture } from "@/lib/facture-reste";
@@ -96,10 +97,14 @@ async function computeAlertes(): Promise<AlerteCandidate[]> {
   const today = new Date().toISOString().slice(0, 10);
 
   // 1. Factures impayées avec échéance dépassée
-  const { data: factures } = await supabase
-    .from("factures")
-    .select("facture_id, reference, client_nom, montant_total, montant_paye, date_echeance, statut")
-    .in("statut", ["impayee", "partielle"]);
+  const factures = await fetchAllPages((from, to) =>
+    supabase
+      .from("factures")
+      .select("facture_id, reference, client_nom, montant_total, montant_paye, date_echeance, statut")
+      .in("statut", ["impayee", "partielle"])
+      .order("facture_id")
+      .range(from, to),
+  );
   // Reste net des retours validés, comme la liste des factures et le solde client.
   for (const f of await attachRetoursFactures(factures ?? [])) {
     if (!f.date_echeance || f.date_echeance >= today) continue;

@@ -1,5 +1,10 @@
 # Audit ERP — module par module
 
+## Modification commande — 4 décembre 2026
+- [x] Corriger le contrôle écran : stock du dépôt + quantités initiales après validation, sans modifier le stock enregistré
+- [x] Vérifier les chemins création/modification, affichages ordinateur/mobile, API et règles SQL par lecture ; tests ciblés
+- [x] Vérification connectée de CMD-2026-00114 sur ordinateur et téléphone : FABS-CI64 à 103 autorisé, 104 bloqué, dépôt verrouillé ; aucun enregistrement effectué, quantité toujours 103 après rechargement
+
 ## Project monitoring — 16 novembre 2026
 - [x] Connexion : focus conservé pendant cinq frappes après une erreur, vérifié dans le navigateur et par test
 - [x] Sauvegardes : les deux tâches actives envoient le secret unique sur les bonnes adresses (migration 0133) ; aucune sauvegarde réelle déclenchée pendant le contrôle

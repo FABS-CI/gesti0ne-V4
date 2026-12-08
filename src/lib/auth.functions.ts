@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { ipDeConfiance } from "@/lib/client-ip";
 
 import type { Database } from "@/integrations/supabase/types";
 
@@ -34,10 +35,7 @@ export const MAX_FAILS_PER_EMAIL = 5;
 export const MAX_FAILS_PER_IP = 20;
 
 function clientIp(): string | null {
-  const cf = getRequestHeader("cf-connecting-ip");
-  if (cf) return cf.trim().slice(0, 64);
-  const xff = getRequestHeader("x-forwarded-for");
-  return xff ? xff.split(",")[0]!.trim().slice(0, 64) : null;
+  return ipDeConfiance((nom) => getRequestHeader(nom));
 }
 
 const signInSchema = z.object({

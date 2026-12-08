@@ -1,6 +1,7 @@
 import { pgSafe } from "@/lib/postgrest-filter";
 import { resteFacture, attachRetoursFactures, facturesCouvertesParRetours } from "@/lib/facture-reste";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 
 export const STATUTS_FACTURE = [
   { value: "impayee", label: "Impayée", color: "#EF4444" },
@@ -86,9 +87,8 @@ export async function listFactures(
   if (adv.dateAu) query = query.lte("date_facture", adv.dateAu);
   if (adv.montantMin !== undefined) query = query.gte("montant_total", adv.montantMin);
   if (adv.montantMax !== undefined) query = query.lte("montant_total", adv.montantMax);
-  query = query.order("created_at", { ascending: false });
-  const { data, error } = await query;
-  if (error) throw error;
+  query = query.order("created_at", { ascending: false }).order("facture_id");
+  const data = await fetchAllPages((from, to) => query.range(from, to));
   return (await withLiveClientNom(data)) as Facture[];
 }
 

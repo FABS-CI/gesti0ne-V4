@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ipDeConfiance } from "@/lib/client-ip";
 
 /**
  * Renvoie les données du Bon de Livraison rattaché au carton scanné.
@@ -20,9 +21,7 @@ export const Route = createFileRoute("/api/public/carton/$colisId/bl")({
 
           const { isRateLimited } = await import("@/lib/certification/certification.server");
           const ip =
-            request.headers.get("cf-connecting-ip") ??
-            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-            null;
+            ipDeConfiance((nom) => request.headers.get(nom));
           if (await isRateLimited(ip)) {
             return Response.json(
               { error: "Trop de requêtes, réessayez plus tard." },

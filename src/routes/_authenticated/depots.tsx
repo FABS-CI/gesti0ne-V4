@@ -15,6 +15,7 @@ import {
   type DepotInput,
 } from "@/lib/depots-api";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { EMPTY_DEPOT } from "@/lib/depots-helpers";
 
@@ -54,9 +55,11 @@ function DepotsPage() {
   const { data: stockCounts = {} } = useQuery({
     queryKey: ["depots-stock-counts"],
     queryFn: async () => {
-      const { data } = await supabase.from("stocks_depots").select("depot_id, quantite");
+      const data = await fetchAllPages((from, to) =>
+        supabase.from("stocks_depots").select("depot_id, quantite").order("id").range(from, to),
+      );
       const map: Record<string, number> = {};
-      (data ?? []).forEach((r: { depot_id: string; quantite: number }) => {
+      data.forEach((r: { depot_id: string; quantite: number }) => {
         if (r.quantite > 0) map[r.depot_id] = (map[r.depot_id] ?? 0) + 1;
       });
       return map;

@@ -8,6 +8,7 @@ import { ArrowLeft, Loader2, Navigation, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,16 +66,19 @@ function NouvelleTourneePage() {
   const colisQ = useQuery({
     queryKey: ["colis-prets-non-affectes"],
     queryFn: async (): Promise<ColisRow[]> => {
-      const { data, error } = await supabase
-        .from("colis")
-        .select(
-          "colis_id,reference,bl_id,numero_carton,nb_cartons,commande_id,destinataire,ville_livraison,quartier,vehicule,livreur_nom,responsable_nom,transporteur,mode_acheminement,date_colisage",
-        )
-        .is("tournee_id", null)
-        .order("date_colisage", { ascending: false })
-        .limit(2000);
-      if (error) throw error;
-      const colis = (data ?? []) as ColisRow[];
+      // .limit(2000) restait plafonné à 1 000 lignes : lecture par pages.
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("colis")
+          .select(
+            "colis_id,reference,bl_id,numero_carton,nb_cartons,commande_id,destinataire,ville_livraison,quartier,vehicule,livreur_nom,responsable_nom,transporteur,mode_acheminement,date_colisage",
+          )
+          .is("tournee_id", null)
+          .order("date_colisage", { ascending: false })
+          .order("colis_id")
+          .range(from, to),
+      );
+      const colis = data as ColisRow[];
       const blIds = Array.from(new Set(colis.map((c) => c.bl_id).filter((v): v is string => !!v)));
       if (blIds.length === 0) return [];
 

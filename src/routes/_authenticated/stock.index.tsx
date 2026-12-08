@@ -9,6 +9,7 @@ import {
   Download,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { listStockProduits } from "@/lib/stock-api";
@@ -63,13 +64,16 @@ function StockPage() {
     queryFn: async () => {
       const since = new Date();
       since.setDate(since.getDate() - 30);
-      const { data, error } = await supabase
-        .from("stock_mouvements")
-        .select("type, quantite")
-        .gte("created_at", since.toISOString());
-      if (error) throw error;
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("stock_mouvements")
+          .select("type, quantite")
+          .gte("created_at", since.toISOString())
+          .order("mouvement_id")
+          .range(from, to),
+      );
       const acc = { entrees: 0, sorties: 0, ajustements: 0 };
-      for (const m of data ?? []) {
+      for (const m of data) {
         const t = (m as { type: string; quantite: number }).type;
         const q = Number((m as { type: string; quantite: number }).quantite ?? 0);
         if (t === "entree") acc.entrees += q;

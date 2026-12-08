@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { getDepotDefautId } from "@/lib/parametres-api";
 import { assertPermission } from "@/lib/rbac-api";
 
@@ -189,9 +190,8 @@ export async function listRetours(params: ListRetoursParams = {}): Promise<Retou
       `numero.ilike.${t},reference.ilike.${t},etablissement.ilike.${t},client_nom.ilike.${t},representant_nom.ilike.${t},ville.ilike.${t}`,
     );
   }
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as Retour[];
+  query = query.order("retour_id");
+  return (await fetchAllPages((from, to) => query.range(from, to))) as Retour[];
 }
 
 export async function getRetour(id: string): Promise<RetourWithLignes | null> {

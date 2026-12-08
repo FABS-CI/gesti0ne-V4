@@ -16,6 +16,14 @@ import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 
 export const Route = createFileRoute("/_authenticated/commandes/$commandeId/modifier")({
   component: CommandeModifierPage,
+  head: () => ({ meta: [
+    { title: "Modifier une commande | GESTI-ONE FABS-CI" },
+    { name: "description", content: "Modification des produits, quantités et montants d’une commande FABS-CI." },
+    { property: "og:title", content: "Modifier une commande | GESTI-ONE FABS-CI" },
+    { property: "og:description", content: "Modification des produits, quantités et montants d’une commande FABS-CI." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   errorComponent: RouteError,
   notFoundComponent: RouteNotFound,
 });
@@ -71,6 +79,7 @@ function CommandeModifierPage() {
 
   const initialValues: Partial<CommandeFormValues> = {
     date_commande: commande.date_commande,
+    depot_id: commande.depot_id ?? "",
     client_id: commande.client_id ?? "",
     etablissement: commande.etablissement ?? commande.client_nom ?? "",
     representant_nom: commande.representant_nom ?? "",
@@ -145,7 +154,7 @@ function CommandeModifierPage() {
         title={`Modifier la commande ${formatDocumentReference(commande.reference)}`}
         description="Toutes les modifications recalculent automatiquement les totaux et les documents liés."
       />
-      <CommandeForm mode="edit" commandeId={commandeId} initialValues={initialValues} />
+      <CommandeForm mode="edit" commandeId={commandeId} commandeStatut={commande.statut} initialValues={initialValues} />
       <FloatingCalculator />
     </div>
   );

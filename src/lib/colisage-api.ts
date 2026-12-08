@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { callRpc } from "@/lib/rpc";
 
 export type ModeAcheminement = "livraison" | "expedition";
@@ -43,8 +44,8 @@ export async function listBonsLivraisonAColiser(exerciceId?: string | null): Pro
     )
     .order("date_emission", { ascending: false });
   if (exerciceId) query = query.eq("exercice_id", exerciceId);
-  const { data, error } = await query;
-  if (error) throw error;
+  query = query.order("bl_id");
+  const data = await fetchAllPages((from, to) => query.range(from, to));
   type Row = {
     bl_id: string;
     reference: string;

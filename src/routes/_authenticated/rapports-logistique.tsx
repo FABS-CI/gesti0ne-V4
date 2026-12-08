@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
@@ -69,11 +70,9 @@ function RapportsLogistique() {
       if (to) q = q.lte("date_tournee", to);
       if (statut) q = q.eq("statut", statut);
       if (chauffeur) q = q.ilike("chauffeur_nom", `%${chauffeur}%`);
-      const { data, error } = await q
-        .order("date_tournee", { ascending: false })
-        .limit(5000);
-      if (error) throw error;
-      return (data ?? []) as Row[];
+      // .limit(5000) restait plafonné à 1 000 lignes par le serveur : lecture par pages.
+      q = q.order("date_tournee", { ascending: false }).order("tournee_id");
+      return (await fetchAllPages((from, to) => q.range(from, to))) as Row[];
     },
   });
 

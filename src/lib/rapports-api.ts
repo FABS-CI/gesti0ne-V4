@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import type { Json } from "@/integrations/supabase/types";
 
 export type RapportFilters = {
@@ -226,13 +227,17 @@ function dedupeLabels(values: (string | null | undefined)[]): string[] {
 /** Facettes filtres (produits, villes, représentants, types, niveaux, catégories, statuts). */
 export async function getRapportFacets() {
   const [prod, fac] = await Promise.all([
-    supabase
-      .from("produits")
-      .select("produit_id,titre,niveau,categorie")
-      .eq("actif", true)
-      .order("pin_order", { ascending: true })
-      .order("niveau_ordre", { ascending: true })
-      .order("titre", { ascending: true }),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("produits")
+        .select("produit_id,titre,niveau,categorie")
+        .eq("actif", true)
+        .order("pin_order", { ascending: true })
+        .order("niveau_ordre", { ascending: true })
+        .order("titre", { ascending: true })
+        .order("produit_id")
+        .range(from, to),
+    ).then((data) => ({ data, error: null })),
     // Agrégat serveur : distincts calculés côté base
     supabase.rpc("clients_facets"),
   ]);

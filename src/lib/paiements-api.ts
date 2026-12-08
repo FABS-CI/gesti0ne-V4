@@ -1,6 +1,7 @@
 import { attachClientIds } from "@/lib/facture-client-ids";
 import { pgSafe } from "@/lib/postgrest-filter";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { callRpc } from "@/lib/rpc";
 import { loadSoldeAvantRecu } from "@/lib/paiements/recu-solde";
 import type { PaiementDette } from "@/lib/paiement-dette";
@@ -64,19 +65,21 @@ export async function listPaiements(
   if (statut) query = query.eq("statut", statut);
   if (from) query = query.gte("date_paiement", from);
   if (to) query = query.lte("date_paiement", to);
-  query = query.order("created_at", { ascending: false });
-  const { data, error } = await query;
-  if (error) throw error;
-  return attachClientIds((data ?? []) as Paiement[]);
+  query = query.order("created_at", { ascending: false }).order("paiement_id");
+  const data = await fetchAllPages((from, to) => query.range(from, to));
+  return attachClientIds(data as Paiement[]);
 }
 
 export async function listFacturesOptions() {
-  const { data, error } = await supabase
-    .from("factures")
-    .select("facture_id, reference, client_nom")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as { facture_id: string; reference: string; client_nom: string | null }[];
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("factures")
+      .select("facture_id, reference, client_nom")
+      .order("created_at", { ascending: false })
+      .order("facture_id")
+      .range(from, to),
+  );
+  return data as { facture_id: string; reference: string; client_nom: string | null }[];
 }
 
 // Les écritures directes `createPaiement` / `updatePaiement` ont été supprimées :
