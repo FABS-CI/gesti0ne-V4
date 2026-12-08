@@ -1,5 +1,6 @@
 import { pgSafe } from "@/lib/postgrest-filter";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { callRpc } from "@/lib/rpc";
 
 export const STATUTS_ACHAT = [
@@ -137,10 +138,8 @@ export async function listAchats(
   if (q) query = query.or(`libelle.ilike.%${pgSafe(q)}%,reference.ilike.%${pgSafe(q)}%`);
   if (statut) query = query.eq("statut", statut);
   if (achatIds) query = query.in("achat_id", achatIds);
-  query = query.order("date_achat", { ascending: false });
-  const { data, error } = await query;
-  if (error) throw error;
-  return (data ?? []) as Achat[];
+  query = query.order("date_achat", { ascending: false }).order("achat_id");
+  return (await fetchAllPages((from, to) => query.range(from, to))) as Achat[];
 }
 
 export async function createAchat(input: AchatInput) {

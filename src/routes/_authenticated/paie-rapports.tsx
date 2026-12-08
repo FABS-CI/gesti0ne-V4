@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { Money } from "@/components/common/Money";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -28,12 +29,14 @@ function RapportsPaiePage() {
   const { data: bulletins, isLoading } = useQuery({
     queryKey: ["paie-rapports-bulletins"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bulletins_paie")
-        .select("bulletin_id, employe_id, employe_nom, date_debut, date_fin, date_bulletin, created_at, statut, salaire_brut, brut_imposable, cotisations, retenues, net_a_payer, salaire_net, cout_salarial")
-        .limit(5000);
-      if (error) throw error;
-      return (data ?? []).filter((b) => !/annul/i.test(b.statut ?? ""));
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("bulletins_paie")
+          .select("bulletin_id, employe_id, employe_nom, date_debut, date_fin, date_bulletin, created_at, statut, salaire_brut, brut_imposable, cotisations, retenues, net_a_payer, salaire_net, cout_salarial")
+          .order("bulletin_id")
+          .range(from, to),
+      );
+      return data.filter((b) => !/annul/i.test(b.statut ?? ""));
     },
   });
 

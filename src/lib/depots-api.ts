@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { callRpc } from "@/lib/rpc";
 
 export const TYPES_DEPOT = [
@@ -126,15 +127,21 @@ export type AlerteStock = {
 };
 
 export async function listAlertesStock(): Promise<AlerteStock[]> {
-  const [{ data: stocks, error: e1 }, { data: produits, error: e2 }] = await Promise.all([
-    supabase.from("stocks_depots").select("*, depots(nom, code)"),
-    supabase.from("produits").select("produit_id, reference, titre, seuil_alerte"),
+  const [stocks, produits] = await Promise.all([
+    fetchAllPages((from, to) =>
+      supabase.from("stocks_depots").select("*, depots(nom, code)").order("id").range(from, to),
+    ),
+    fetchAllPages((from, to) =>
+      supabase
+        .from("produits")
+        .select("produit_id, reference, titre, seuil_alerte")
+        .order("produit_id")
+        .range(from, to),
+    ),
   ]);
-  if (e1) throw e1;
-  if (e2) throw e2;
-  const pMap = new Map((produits ?? []).map((p) => [p.produit_id, p]));
+  const pMap = new Map(produits.map((p) => [p.produit_id, p]));
   const out: AlerteStock[] = [];
-  for (const s of stocks ?? []) {
+  for (const s of stocks) {
     const p = pMap.get(s.produit_id);
     if (!p) continue;
     const seuilProduit = Number(p.seuil_alerte ?? 0);
