@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MOIS, type Periode } from "@/lib/dashboard-helpers";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 
 type DashboardFullRPC = {
   nbCommandes: number;
@@ -22,18 +23,7 @@ type DashboardFullRPC = {
 
 // L'API Supabase plafonne une lecture (1 000 lignes par défaut) : sans pagination,
 // les frais de tournées seraient sous-estimés et des alertes de stock manqueraient.
-const PAGE = 1000;
-export async function fetchAllPages<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const all: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
-    if (error) throw error;
-    all.push(...(data ?? []));
-    if ((data?.length ?? 0) < PAGE) return all;
-  }
-}
+export { fetchAllPages };
 
 export function useDashboardOverview(periode: Periode, exerciceId: string | null) {
   return useQuery({

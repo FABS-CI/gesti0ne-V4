@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 // Les écrans passent par src/lib/format.ts ; PDF, étiquettes et composants de base exclus.
-const SKIP = /(pdf|etiquet|label|qr|print|\.test\.|components\/ui\/)/i;
+const SKIP = /(pdf|etiquet|label|qr|print|\.test\.|components[\\/]ui[\\/])/i; // [\\/] : chemins Windows aussi
 const DIRECT = /\.toLocale(Date|Time)?String\(/;
 
 function walk(dir: string, out: string[] = []): string[] {

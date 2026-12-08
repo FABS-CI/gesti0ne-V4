@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { montantReglableFacture, resteFacture, statutFactureAffiche, totalResteAEncaisser } from "@/lib/facture-statut";
 
 export { montantReglableFacture, resteFacture, statutFactureAffiche, totalResteAEncaisser };
@@ -21,10 +22,16 @@ export async function attachRetoursFactures<T extends { facture_id: string }>(fa
  * de statut de la liste des factures. Lecture seule.
  */
 export async function facturesCouvertesParRetours(): Promise<string[]> {
-  const { data, error } = await supabase.from("factures_retours_valides").select("facture_id, montant_retours").gt("montant_retours", 0);
-  if (error) throw error;
+  const data = await fetchAllPages((from, to) =>
+    supabase
+      .from("factures_retours_valides")
+      .select("facture_id, montant_retours")
+      .gt("montant_retours", 0)
+      .order("facture_id")
+      .range(from, to),
+  );
   const retours = new Map<string, number>();
-  for (const r of data ?? []) if (r.facture_id) retours.set(r.facture_id, Number(r.montant_retours ?? 0));
+  for (const r of data) if (r.facture_id) retours.set(r.facture_id, Number(r.montant_retours ?? 0));
   const ids = [...retours.keys()];
   const couvertes: string[] = [];
   for (let i = 0; i < ids.length; i += 200) {

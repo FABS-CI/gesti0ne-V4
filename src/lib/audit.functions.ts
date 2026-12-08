@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { ipDeConfiance } from "@/lib/client-ip";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -112,12 +113,7 @@ export const logAuditEvent = createServerFn({ method: "POST" })
       cfCountry = get("cf-ipcountry");
       cfCity = get("cf-ipcity");
       cfCountryName = get("cf-ipcountry-name");
-      const xff = get("x-forwarded-for");
-      ip =
-        get("cf-connecting-ip") ??
-        get("true-client-ip") ??
-        get("x-real-ip") ??
-        (xff ? xff.split(",")[0]!.trim() : undefined);
+      ip = ipDeConfiance(get) ?? undefined;
     } catch {
       // pas de contexte requête (rare)
     }

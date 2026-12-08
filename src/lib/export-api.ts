@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 
 export type ExportEntity = {
   key: string;
@@ -80,8 +81,8 @@ export const EXPORT_ENTITIES: ExportEntity[] = [
     key: "fournisseurs",
     label: "Fournisseurs",
     table: "fournisseurs",
-    columns: ["fournisseur_id", "nom", "email", "telephone", "ville", "created_at"],
-    orderBy: "nom",
+    columns: ["fournisseur_id", "raison_sociale", "email", "telephone", "ville", "created_at"],
+    orderBy: "raison_sociale",
   },
   {
     key: "employes",
@@ -96,9 +97,10 @@ export async function fetchExportRows(entity: ExportEntity): Promise<Record<stri
   const select = entity.columns.join(",");
   let q = supabase.from(entity.table).select(select);
   if (entity.orderBy) q = q.order(entity.orderBy, { ascending: false });
-  const { data, error } = await q.limit(10000);
-  if (error) throw error;
-  return (data ?? []) as unknown as Record<string, unknown>[];
+  // Première colonne = clé unique (client_id, facture_id…) : tri stable entre les pages.
+  // .limit(10000) restait plafonné à 1 000 lignes par le serveur.
+  q = q.order(entity.columns[0]);
+  return (await fetchAllPages((from, to) => q.range(from, to))) as unknown as Record<string, unknown>[];
 }
 
 function triggerDownload(blob: Blob, filename: string) {
