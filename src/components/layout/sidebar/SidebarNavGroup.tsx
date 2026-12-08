@@ -77,7 +77,7 @@ export function SidebarNavGroup({
               {isActive && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-2 -left-2.5 w-0.5 rounded-full bg-sidebar-primary"
+                  className="absolute inset-y-2 -left-2.5 w-0.5 rounded-full bg-sidebar-mark"
                 />
               )}
               <Icon aria-hidden className="h-[26px] w-[26px]" strokeWidth={1.75} />
