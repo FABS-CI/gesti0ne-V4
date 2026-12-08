@@ -27,7 +27,7 @@ export function PWAInstallPrompt() {
   useEffect(() => {
     // Check if already installed
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches 
-      || (window.navigator as any).standalone 
+      || (window.navigator as Navigator & { standalone?: boolean }).standalone 
       || document.referrer.includes('android-app://');
 
     if (isStandalone) {

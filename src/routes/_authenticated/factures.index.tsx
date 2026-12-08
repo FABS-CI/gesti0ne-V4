@@ -487,8 +487,8 @@ function FacturesPage() {
                       <TableCell className="whitespace-nowrap text-right tabular-nums">
                         {formatFCFA(Number(f.montant_total))}
                         {(() => {
-                          const t = (f as any).type_frais_transport as string | null;
-                          const m = Number((f as any).montant_frais_transport ?? 0);
+                          const t = f.type_frais_transport as string | null;
+                          const m = Number(f.montant_frais_transport ?? 0);
                           if (!t || m <= 0) return null;
                           return (
                             <div className="text-xs text-muted-foreground whitespace-nowrap">

@@ -9,6 +9,7 @@ import {
 } from "pdf-lib";
 import fabsLogoUrl from "@/assets/fabs-logo.png";
 import { generateUnifiedCommercialPDF, generateUnifiedStatementPDF, generateUnifiedAchatPDF, generateUnifiedReceiptPDF } from "./unified-generator";
+import type { RapportIncidentsPayload } from "./incident-document";
 
 // ----------------------------------------------------------------------------
 // Types partagés par les différents générateurs (exportés pour compatibilité)
@@ -101,12 +102,15 @@ export type DocBase = {
   livreurNom?: string | null;
   dateReceptionClient?: string | null;
   nomReceptionnaireClient?: string | null;
-  statut?: DocStatut | null;
+  /** Libellé coloré (documents de vente) ou statut brut (bons de retour). */
+  statut?: DocStatut | string | null;
   notes?: string | null;
   montant?: number;
   factureReference?: string;
   factureMontantTotal?: number | null;
   factureMontantPayeAvant?: number | null;
+  /** Reçu multi-factures : imputations du paiement. */
+  invoices?: Array<{ reference?: string | null; invoiceTotal?: number | null; amountPaid?: number | null }>;
   observations?: string | null;
   devise?: string;
   balanceBefore?: number | null;
@@ -116,13 +120,13 @@ export type DocBase = {
   receptionne_par_nom?: string | null;
   receptionne_at?: string | null;
   origin?: {
-    cmd: { ref: string; date: string } | null;
+    cmd: { ref: string | null; date: string } | null;
     fac: { ref: string; date: string } | null;
-    bl: { ref: string; date: string } | null;
+    bl: { ref: string | null; date: string } | null;
   } | null;
   depot?: {
     nom: string;
-    code: string;
+    code: string | null;
     adresse?: string | null;
     ville?: string | null;
     responsable?: string | null;
@@ -206,7 +210,7 @@ export type RapportIncidentsData = {
   reference: string;
   periodeLabel: string;
   filtresLabel: string | null;
-  lignes: any[];
+  lignes: RapportIncidentsPayload["lignes"];
 };
 
 // ----------------------------------------------------------------------------
@@ -318,17 +322,19 @@ function blobToBase64(blob: Blob): Promise<string> {
 export function downloadBlob(blob: Blob, filename: string): void {
   if (typeof window === "undefined") return;
 
-  const bridge = (window as any).AndroidFileSaver;
+  const bridge = (window as Window & {
+    AndroidFileSaver?: { saveBase64?: (filename: string, base64: string, mime: string) => void };
+  }).AndroidFileSaver;
   if (bridge?.saveBase64) {
     blobToBase64(blob)
-      .then((b64) => bridge.saveBase64(filename, b64, blob.type || "application/pdf"))
+      .then((b64) => bridge.saveBase64?.(filename, b64, blob.type || "application/pdf"))
       .catch(() => {
         /* noop */
       });
     return;
   }
 
-  const nav = window.navigator as any;
+  const nav = window.navigator as Navigator & { msSaveOrOpenBlob?: (blob: Blob, filename: string) => void };
   if (nav?.msSaveOrOpenBlob) {
     nav.msSaveOrOpenBlob(blob, filename);
     return;

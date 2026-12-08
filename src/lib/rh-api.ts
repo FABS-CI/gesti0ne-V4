@@ -603,7 +603,7 @@ export async function uploadEmployeDocument(
   file: File,
   typeDocument: string,
 ): Promise<EmployeDocument> {
-  const safeName = file.name.replace(/[^\w.\-]/g, "_");
+  const safeName = file.name.replace(/[^\w.-]/g, "_");
   const path = `${employeId}/${Date.now()}-${safeName}`;
   const { error: upErr } = await supabase.storage
     .from("employe-documents")

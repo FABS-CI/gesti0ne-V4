@@ -5,13 +5,23 @@ import { BaseDocument, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W, CONT
 import { formatFCFA, formatTelephone } from "@/lib/format";
 import tamponUrl from "@/assets/tampon-comptabilite.png";
 import { hasStatementReturns } from "./statement-returns";
+import type { EtatCompteData, EtatCompteLigne } from "./fabsTemplates";
+import type { RecapThemeId } from "./recap-themes";
+
+/** Données d'un relevé de compte (écran, centre de documents, page publique QR). */
+export type StatementPdfData = Omit<EtatCompteData, "client" | "lignes"> & {
+  client?: NonNullable<EtatCompteData["client"]> & { code?: string | null; ncc?: string | null };
+  lignes: Array<EtatCompteLigne & { designation?: string }>;
+  recapThemeOverride?: RecapThemeId | null;
+  certification?: { verification_url?: string | null } | null;
+};
 
 const ROW_H = 20;
 const TAMPON_TITLE_H = 18;
 const TAMPON_ZONE_H = 130;
 
 export class StatementDocument extends BaseDocument {
-  async drawContent(data: any) {
+  async drawContent(data: StatementPdfData) {
     let y = PAGE.h - 110;
     
     // Infos Client & Période
@@ -35,7 +45,7 @@ export class StatementDocument extends BaseDocument {
       width: col.width * CONTENT_W / largeurBase,
     }));
     
-    const lignes = data.lignes.map((l: any) => ({
+    const lignes = data.lignes.map((l) => ({
       date: /^\d{4}-\d{2}-\d{2}/.test(String(l.date ?? ""))
         ? String(l.date).slice(0, 10).split("-").reverse().join("/")
         : l.date,
@@ -61,7 +71,7 @@ export class StatementDocument extends BaseDocument {
     await this.drawZoneComptabilite(y);
   }
 
-  async drawClientInfo(y: number, data: any): Promise<number> {
+  async drawClientInfo(y: number, data: StatementPdfData): Promise<number> {
     const boxW = (CONTENT_W - 15) / 2;
     // Nom du client : renvoyé à la ligne dans la moitié gauche, jamais sur la zone PÉRIODE.
     const nomMaxW = boxW - 20;
@@ -116,7 +126,7 @@ export class StatementDocument extends BaseDocument {
   }
 
   /** QR dynamique vers la page publique de vérification du relevé (même système que les factures). */
-  async drawStatementQr(x: number, yBottom: number, size: number, data: any) {
+  async drawStatementQr(x: number, yBottom: number, size: number, data: StatementPdfData) {
     try {
       const { default: QRCode } = await import("qrcode");
       const { QR_COLOR_OPTS, buildQrUrl } = await import("./qr-logic");
@@ -139,14 +149,14 @@ export class StatementDocument extends BaseDocument {
   }
 
   /** Paiements et solde conservés ; retours affichés seulement si une opération réelle existe. */
-  summaryRows(data: any): Array<{ label: string; value: number; total?: boolean }> {
-    const totalDebit = Number(data.totalDebit ?? data.lignes.reduce((a: number, l: any) => a + (l.debit || 0), 0));
+  summaryRows(data: StatementPdfData): Array<{ label: string; value: number; total?: boolean }> {
+    const totalDebit = Number(data.totalDebit ?? data.lignes.reduce((a, l) => a + (l.debit || 0), 0));
     const totalPaiement = Number(data.totalPaiement ?? data.lignes
-      .filter((l: any) => l.type === "Paiement")
-      .reduce((a: number, l: any) => a + (l.credit || 0), 0));
+      .filter((l) => l.type === "Paiement")
+      .reduce((a, l) => a + (l.credit || 0), 0));
     const totalRetours = Number(data.totalRetours ?? data.lignes
-      .filter((l: any) => l.type === "Avoir")
-      .reduce((a: number, l: any) => a + (l.credit || 0), 0));
+      .filter((l) => l.type === "Avoir")
+      .reduce((a, l) => a + (l.credit || 0), 0));
     const solde = Number(
       data.solde ?? Number(data.soldeOuverture ?? 0) + totalDebit - totalPaiement - totalRetours,
     );

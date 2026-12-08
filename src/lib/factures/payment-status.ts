@@ -86,5 +86,5 @@ export async function calculateInvoicePaymentStatus(
     .maybeSingle();
   if (retError) throw retError;
 
-  return computeInvoicePaymentStatus((facture as any).montant_total, montantPaye, (ret as any)?.montant_retours ?? 0);
+  return computeInvoicePaymentStatus(facture.montant_total, montantPaye, ret?.montant_retours ?? 0);
 }

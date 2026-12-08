@@ -162,7 +162,7 @@ function CommandeDetailPage() {
                               color: STATUT_LABEL[commande.statut].color,
                             }
                           : null,
-                      } as any,
+                      },
                     }
                   )
                 }
@@ -294,8 +294,8 @@ function CommandeDetailPage() {
                       <ProductCoverThumb
                         produit={{
                           titre: l.designation,
-                          cover_path: (l as any).produits?.cover_path || (l as any).cover_path,
-                          cover_thumb_path: (l as any).produits?.cover_thumb_path || (l as any).cover_thumb_path,
+                          cover_path: l.produits?.cover_path || l.cover_path,
+                          cover_thumb_path: l.produits?.cover_thumb_path || l.cover_thumb_path,
                         }}
                         size="xs"
                       />

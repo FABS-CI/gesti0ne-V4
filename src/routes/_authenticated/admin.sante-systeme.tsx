@@ -275,7 +275,7 @@ function SanteSystemePage() {
                 severity: "critical",
                 title: `Service "${s.label}" hors ligne`,
                 message: `Le service ${s.label} ne répond plus (${failCounts.current[key]} échecs consécutifs, latence ${s.ms ?? "?"}ms).`,
-                metadata: { key, ms: s.ms, checked_at: new Date().toISOString() } as any,
+                metadata: { key, ms: s.ms, checked_at: new Date().toISOString() },
               })
               .select("id")
               .maybeSingle();

@@ -1,7 +1,7 @@
 import { CHARTE } from "./charte-documents";
 import { formatDocumentReference } from "@/lib/document-reference";
 
-import { BaseDocument, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W, CONTENT_BOTTOM } from "./base-document";
+import { BaseDocument, type DocBase, type DocTotals, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W, CONTENT_BOTTOM } from "./base-document";
 import tamponUrl from "@/assets/tampon-comptabilite.png";
 import { formatFCFA } from "@/lib/format";
 import { numberToLetters } from "./number-to-letters";
@@ -29,9 +29,9 @@ export type ReceiptData = {
 export class ReceiptDocument extends BaseDocument {
   receiptData: ReceiptData;
 
-  constructor(docBase: any, receiptData: ReceiptData) {
+  constructor(docBase: DocBase, receiptData: ReceiptData) {
     // Totals are not used directly in ReceiptDocument (custom layout)
-    super(docBase, {} as any);
+    super(docBase, {} as DocTotals);
     this.receiptData = {
       ...receiptData,
       isReprint: new Date(receiptData.paymentDate).toDateString() !== new Date().toDateString() || receiptData.isReprint
@@ -117,7 +117,7 @@ export class ReceiptDocument extends BaseDocument {
       const { default: QRCode } = await import("qrcode");
       const { QR_COLOR_OPTS, buildQrUrl } = await import("./qr-logic");
       // Même mécanisme que factures / BC / proformas : jeton stable → page /verify.
-      const pre = (this.data as any).certification;
+      const pre = this.data.certification;
       let target: string | null = pre?.verification_url ?? null;
       if (!target) {
         const { ensureVerificationSafe } = await import("@/lib/certification/auto-certify");

@@ -28,6 +28,8 @@ export type Facture = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  type_frais_transport?: string | null;
+  montant_frais_transport?: number | null;
 };
 
 

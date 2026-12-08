@@ -91,7 +91,6 @@ const formSchema = z.object({
 type RawFormData = z.input<typeof formSchema>;
 
 export type CommandeFormValues = z.infer<typeof formSchema>;
-// @ts-ignore - necessary for react-hook-form to accept the refined schema
 type ValidatedCommandeFormValues = z.output<typeof formSchema>;
 
 type Props = {
@@ -229,6 +228,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       values: CommandeFormValues & {
         auto_validate?: boolean;
         frais_transport?: FraisTransport;
+        client_nom?: string | null;
       },
     ) => {
       if (mode === "create" && typeof values.auto_validate !== "boolean") {
@@ -237,7 +237,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       const payload: any = {
         date_commande: values.date_commande,
         client_id: values.client_id,
-        client_nom: (values as any).client_nom || selectedClient?.nom || values.etablissement || null,
+        client_nom: values.client_nom || selectedClient?.nom || values.etablissement || null,
         etablissement: values.etablissement || null,
         representant_nom: values.representant_nom || null,
         telephone: values.telephone || null,
@@ -361,7 +361,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       auto_validate: validate,
       frais_transport: validate ? frais : undefined,
       client_nom: selectedClient?.nom || pendingValues.etablissement || null
-    } as any);
+    });
   };
 
   const addLigne = () => {

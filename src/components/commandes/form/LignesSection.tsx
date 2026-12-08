@@ -20,6 +20,10 @@ import type { Produit } from "@/lib/produits-api";
 import type { CommandeFormValues } from "../CommandeForm";
 import { NumberField } from "./NumberField";
 
+/** Ligne rechargée depuis la base : la couverture peut venir de la jointure produits. */
+const produitJoint = (l: unknown) =>
+  (l as { produits?: { cover_path?: string | null; cover_thumb_path?: string | null } | null } | undefined)?.produits;
+
 export function computeLigne(qte: number, pu: number, remPct: number) {
   const brut = (qte || 0) * (pu || 0);
   const montantRem = Math.round(((brut * (remPct || 0)) / 100) * 100) / 100;
@@ -122,8 +126,8 @@ export function LignesSection({
                         <ProductCoverThumb
                           produit={{
                             titre: l?.designation,
-                            cover_path: (l as any)?.cover_path || (l as any)?.produits?.cover_path,
-                            cover_thumb_path: (l as any)?.cover_thumb_path || (l as any)?.produits?.cover_thumb_path,
+                            cover_path: l?.cover_path || produitJoint(l)?.cover_path,
+                            cover_thumb_path: l?.cover_thumb_path || produitJoint(l)?.cover_thumb_path,
                           }}
                           size="xs"
                         />
@@ -236,8 +240,8 @@ export function LignesSection({
                     <ProductCoverThumb
                       produit={{
                         titre: l?.designation,
-                        cover_path: (l as any)?.cover_path || (l as any)?.produits?.cover_path,
-                        cover_thumb_path: (l as any)?.cover_thumb_path || (l as any)?.produits?.cover_thumb_path,
+                        cover_path: l?.cover_path || produitJoint(l)?.cover_path,
+                        cover_thumb_path: l?.cover_thumb_path || produitJoint(l)?.cover_thumb_path,
                       }}
                       size="sm"
                       className="mt-5"

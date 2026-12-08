@@ -289,7 +289,7 @@ function VerificationPage() {
       setRecapThemeSettings(payload.recapTheme ?? {});
       const blob =
         payload.label === 'Relevé'
-          ? await generateUnifiedStatementPDF(payload.data)
+          ? await generateUnifiedStatementPDF(payload.data as never)
           : payload.label === 'Reçu'
           ? await generateUnifiedReceiptPDF(payload.data as never)
           : await generateUnifiedCommercialPDF(payload.label, payload.data as never);

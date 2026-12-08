@@ -66,7 +66,7 @@ export class CommercialDocument extends BaseDocument {
     }
     
     // Conversion des lignes
-    const lignes = (this.data as any).lignes?.map((l: any, i: number) => ({
+    const lignes = this.data.lignes?.map((l, i) => ({
       num: i + 1,
       code: l.codeArticle ?? l.code ?? "",
       designation: l.designation ?? l.reference ?? "",
@@ -90,7 +90,7 @@ export class CommercialDocument extends BaseDocument {
     // Totaux - Uniquement si ce n'est pas un BL
     if (!isBL) {
       const t = this.data.type;
-      this.reserveAfterTotals = !(this.data as any).notes && !(this.data as any).observations && (t === 'Facture' || t === 'Proforma' || t === 'Commande') ? TAMPON_SIZE : 0;
+      this.reserveAfterTotals = !this.data.notes && !this.data.observations && (t === 'Facture' || t === 'Proforma' || t === 'Commande') ? TAMPON_SIZE : 0;
       y = this.drawTotals(y);
     }
     

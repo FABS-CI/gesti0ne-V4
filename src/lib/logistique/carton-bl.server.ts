@@ -49,7 +49,7 @@ export async function loadCartonBlPayload(colisId: string): Promise<PublicBlPayl
     .maybeSingle();
   if (!bl?.reference) return null;
 
-  const commandeId = (bl as any).commande_id ?? (colis as any).commande_id ?? null;
+  const commandeId = bl.commande_id ?? colis.commande_id ?? null;
 
   let commande: any = null;
   if (commandeId) {
@@ -94,7 +94,7 @@ export async function loadCartonBlPayload(colisId: string): Promise<PublicBlPayl
 
   return {
     reference: bl.reference,
-    date: (bl as any).date_emission ?? null,
+    date: bl.date_emission ?? null,
     clientNom: commande?.etablissement || commande?.client_nom || "",
     villeClient: commande?.ville || "",
     adresseClient: commande?.adresse || "",

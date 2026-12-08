@@ -382,11 +382,11 @@ function FactureDetailPage() {
           </Table>
 
           {(() => {
-            const typeTransport = (facture as any).type_frais_transport as
+            const typeTransport = facture.type_frais_transport as
               | "livraison"
               | "expedition"
               | null;
-            const fraisTransport = Number((facture as any).montant_frais_transport ?? 0);
+            const fraisTransport = Number(facture.montant_frais_transport ?? 0);
             const total = Number(facture.montant_total ?? 0);
             const sousTotal = total - (typeTransport ? fraisTransport : 0);
             return (

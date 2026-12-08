@@ -4,6 +4,8 @@
  * - Signature Ed25519 avec la clé privée du serveur (secret DOC_SIGNING_PRIVATE_KEY)
  * - Jeton de vérification aléatoire de 256 bits, stocké en base uniquement sous forme de hash
  */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Json } from "@/integrations/supabase/types";
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify } from "crypto";
 import { canonicalString, toCanonical, type CanonicalDocument } from "./canonical";
 
@@ -132,41 +134,46 @@ export async function loadDocumentData(
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reference);
 
   for (const t of tables) {
-    let query = supabaseAdmin.from(t.table as any).select("*");
-    query = isUuid
-      ? (query as any).eq(t.idCol, reference)
-      : (query as any).ilike("reference", ilikeExact(reference));
+    // Table choisie dynamiquement : client non typé, lignes lues comme Record.
+    const untyped = supabaseAdmin as unknown as SupabaseClient;
+    const base = untyped.from(t.table).select("*");
+    const query = isUuid ? base.eq(t.idCol, reference) : base.ilike("reference", ilikeExact(reference));
 
-    const { data } = await (query as any).maybeSingle();
+    const { data } = await query.maybeSingle<Record<string, unknown>>();
     if (!data) continue;
 
-    const row = data as Record<string, any>;
+    const row = data as Record<string, unknown> & { reference: string };
     const docId = row[t.idCol] as string;
 
     // Lignes : les factures et BL s'appuient sur les lignes de commande
     let lignes: Array<Record<string, unknown>> = [];
     if (t.type === "FACTURE") {
-      const { data: l } = await supabaseAdmin
-        .from("commande_lignes" as any)
+      // ATTENTION : commande_lignes n'a pas de colonne facture_id, la requête échoue
+      // et les factures sont certifiées SANS lignes depuis toujours. Ne pas « corriger »
+      // sans plan : l'empreinte de toutes les factures déjà certifiées changerait et
+      // leur vérification publique afficherait « falsifié ». Comportement conservé tel quel.
+      const { data: l } = await (supabaseAdmin as unknown as SupabaseClient)
+        .from("commande_lignes")
         .select("designation, quantite, prix_unitaire, total_ligne, total_ht_ligne")
         .eq("facture_id", docId);
-      lignes = (l as any) ?? [];
+      lignes = (l as Array<Record<string, unknown>> | null) ?? [];
     } else if (t.type === "COMMANDE") {
       const { data: l } = await supabaseAdmin
         .from("commande_lignes")
         .select("designation, quantite, prix_unitaire, total_ligne, total_ht_ligne")
         .eq("commande_id", docId);
-      lignes = (l as any) ?? [];
+      lignes = l ?? [];
     } else if (t.type === "PROFORMA") {
       const { data: l } = await supabaseAdmin
         .from("proforma_lignes")
         .select("designation, quantite, prix_unitaire, total_ligne")
         .eq("proforma_id", docId);
-      lignes = (l as any) ?? [];
+      lignes = l ?? [];
     } else if (t.type === "PAIEMENT") {
       // Reçu : les « lignes » sont les imputations réelles du paiement sur les factures.
-      const { data: a } = await supabaseAdmin.rpc("get_payment_allocations" as any, { _paiement_id: docId } as any);
-      lignes = ((a as any[]) ?? []).map((x) => ({
+      const { data: a } = await supabaseAdmin.rpc("get_payment_allocations", { _paiement_id: docId });
+      const allocations = (Array.isArray(a) ? a : []) as Array<{ reference?: string; montant_affecte?: number | null }>;
+      lignes = allocations.map((x) => ({
         designation: x.reference,
         quantite: 1,
         prix_unitaire: Number(x.montant_affecte ?? 0),
@@ -188,18 +195,18 @@ export async function loadDocumentData(
       data: {
         docType: t.label,
         reference: row.reference,
-        date: row[t.dateCol] ?? null,
-        client_nom: row.client_nom ?? null,
-        representant_nom: row.representant_nom ?? null,
+        date: (row[t.dateCol] as string | null) ?? null,
+        client_nom: (row.client_nom as string | null) ?? null,
+        representant_nom: (row.representant_nom as string | null) ?? null,
         montant,
-        statut_document: row.statut ?? null,
+        statut_document: (row.statut as string | null) ?? null,
         paiement,
       },
       canonicalInput: {
         type: t.type,
         reference: row.reference,
-        date: row[t.dateCol],
-        client_nom: row.client_nom,
+        date: row[t.dateCol] as string | null,
+        client_nom: row.client_nom as string | null,
         montant_total: montant,
         lignes,
       },
@@ -296,14 +303,14 @@ export async function certifyDocument(
   const signature = signPayload(payload);
 
   const { data: key } = await supabaseAdmin
-    .from("signature_keys" as any)
+    .from("signature_keys")
     .select("key_id")
     .eq("is_active", true)
     .maybeSingle();
 
   // Version suivante si le document a déjà été certifié
   const { data: prev } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .select("version, verification_token, token_hash")
     .eq("document_type", doc.type)
     .eq("document_id", doc.id)
@@ -311,29 +318,29 @@ export async function certifyDocument(
     .limit(1)
     .maybeSingle();
 
-  const version = ((prev as any)?.version ?? 0) + 1;
+  const version = (prev?.version ?? 0) + 1;
 
   // STABILITÉ : un document conserve toujours le même jeton public, même
   // lorsqu'une nouvelle version de certification est créée.
-  const previousToken = (prev as any)?.verification_token as string | undefined;
+  const previousToken = prev?.verification_token ?? undefined;
   const fresh = newVerificationToken();
   const token = previousToken ?? fresh.token;
   const tokenHash = previousToken ? sha256Hex(previousToken) : fresh.tokenHash;
 
   const { data: inserted, error } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .insert({
       document_type: doc.type,
       document_id: doc.id,
       document_reference: doc.data.reference,
       canonical_hash: hash,
       signature,
-      key_id: (key as any)?.key_id ?? null,
+      key_id: key?.key_id ?? null,
       token_hash: tokenHash,
       verification_token: token,
       verification_url: buildVerificationUrl(token),
       statut: "AUTHENTIC",
-      snapshot: canonical as any,
+      snapshot: canonical as unknown as { [key: string]: Json },
       certified_by: userId,
       version,
     })
@@ -342,7 +349,7 @@ export async function certifyDocument(
 
   if (error) throw new Error(error.message);
 
-  return { token, certification_id: (inserted as any).certification_id, hash };
+  return { token, certification_id: inserted.certification_id, hash };
 }
 
 /** Base publique des liens de vérification (jamais un domaine éphémère de preview). */
@@ -359,7 +366,7 @@ export async function revokeCertification(
 ): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .update({
       statut: "REVOKED",
       revoked_at: new Date().toISOString(),
@@ -377,13 +384,13 @@ export async function verifyByToken(token: string): Promise<VerificationResult> 
 
   // Le jeton est stable : on retient toujours la certification la plus récente.
   const { data: rows } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .select("*, signature_keys(public_key, algorithm)")
     .eq("token_hash", tokenHash)
     .order("version", { ascending: false })
     .limit(1);
 
-  const cert = (rows as any[] | null)?.[0];
+  const cert = rows?.[0];
   if (!cert) return { status: "INVALID" };
   return evaluateCertification(cert);
 }
@@ -399,7 +406,7 @@ export async function verifyByReference(reference: string): Promise<Verification
   if (!doc) return { status: "INVALID" };
 
   const { data: cert } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .select("*, signature_keys(public_key, algorithm)")
     .eq("document_type", doc.type)
     .eq("document_id", doc.id)
@@ -411,8 +418,20 @@ export async function verifyByReference(reference: string): Promise<Verification
   return evaluateCertification(cert);
 }
 
-async function evaluateCertification(cert: unknown): Promise<VerificationResult> {
-  const c = cert as any;
+type CertificationAvecCle = {
+  document_reference: string;
+  certification_id: string | null;
+  certified_at: string | null;
+  canonical_hash: string;
+  signature: string;
+  snapshot: unknown;
+  statut: string;
+  revocation_reason: string | null;
+  signature_keys: { public_key: string; algorithm: string } | null;
+};
+
+async function evaluateCertification(cert: CertificationAvecCle): Promise<VerificationResult> {
+  const c = cert;
 
   const doc = await loadDocumentData(c.document_reference);
   if (!doc) return { status: "INVALID" };
@@ -461,7 +480,7 @@ export async function logVerification(params: {
 }): Promise<void> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.from("document_verification_logs" as any).insert({
+    await supabaseAdmin.from("document_verification_logs").insert({
       certification_id: params.certificationId ?? null,
       document_reference: params.reference ?? null,
       result: params.result,
@@ -485,7 +504,7 @@ export async function isRateLimited(ip: string | null): Promise<boolean> {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     const { count, error } = await supabaseAdmin
-      .from("document_verification_logs" as any)
+      .from("document_verification_logs")
       .select("log_id", { count: "exact", head: true })
       .eq("ip_hash", sha256Hex(ip))
       .gte("created_at", since);
@@ -539,7 +558,7 @@ export async function ensureCertification(
   const { hash } = buildCanonical(doc.canonicalInput);
 
   const { data: last } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .select("certification_id, canonical_hash, version, certified_at, statut")
     .eq("document_type", doc.type)
     .eq("document_id", doc.id)
@@ -547,7 +566,7 @@ export async function ensureCertification(
     .limit(1)
     .maybeSingle();
 
-  const prev = last as any;
+  const prev = last;
   if (prev && prev.canonical_hash === hash) {
     return {
       certified: prev.statut === "AUTHENTIC",
@@ -563,12 +582,12 @@ export async function ensureCertification(
   const created = await certifyDocument(reference, userId);
 
   const { data: fresh } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .select("certification_id, canonical_hash, version, certified_at, statut")
     .eq("certification_id", created.certification_id)
     .maybeSingle();
 
-  const f = fresh as any;
+  const f = fresh;
   return {
     certified: true,
     certification_id: created.certification_id,
@@ -598,18 +617,18 @@ export async function ensureVerificationToken(
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
-    .from("document_certifications" as any)
+    .from("document_certifications")
     .select("verification_token, verification_url")
     .eq("certification_id", cert.certification_id)
     .maybeSingle();
 
-  let token = (data as any)?.verification_token as string | null | undefined;
+  let token = data?.verification_token;
 
   // Certifications historiques créées avant l'ajout du jeton en clair : on en crée un, une seule fois.
   if (!token) {
     const generated = newVerificationToken();
     const { error } = await supabaseAdmin
-      .from("document_certifications" as any)
+      .from("document_certifications")
       .update({
         verification_token: generated.token,
         token_hash: generated.tokenHash,
