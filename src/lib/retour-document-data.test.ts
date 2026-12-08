@@ -19,5 +19,7 @@ describe("return invoice terms", () => {
     expect(retourOriginReference("BL-2026-00082")).toBe("BL-2026-82");
     expect(retourOriginReference("FAC-2026-00082")).toBe("FAC-2026-00082");
     expect(retourOriginReference("RET-261104-001")).toBe("RET-261104-001");
+    // Commande ou BL sans référence en base : tiret, jamais de plantage du PDF.
+    expect(retourOriginReference(null)).toBe("—");
   });
 });

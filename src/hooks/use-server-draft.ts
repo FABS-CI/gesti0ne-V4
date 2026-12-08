@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * useServerDraft — sauvegarde automatique d'un brouillon **côté serveur**
@@ -54,9 +55,7 @@ function newDraftId(): string {
   return `draft-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-// La table est générique : on passe par un client non typé pour éviter de
-// dépendre de la régénération des types.
-const drafts = () => (supabase as unknown as { from: (t: string) => any }).from("document_drafts");
+const drafts = () => supabase.from("document_drafts");
 
 export function useServerDraft<T>({
   docType,
@@ -118,7 +117,7 @@ export function useServerDraft<T>({
           doc_type: docType,
           draft_id: draftIdRef.current,
           entity_id: entityId,
-          payload: value as unknown,
+          payload: value as NonNullable<Json>,
           status: "draft",
         },
         { onConflict: "user_id,doc_type,draft_id" },

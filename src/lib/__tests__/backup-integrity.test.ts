@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/gdrive-folder", () => ({ getOrCreateBackupFolder: async () => null }));
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildGlobalArchive } from "@/lib/global-backup.server";
 import { verifyArchive, sortTablesByDependencies } from "@/lib/backup-verify";
 
-function fakeClient(tables: Record<string, unknown[] | Error>) {
+/** Faux client : seules les méthodes utilisées par la sauvegarde sont fournies. */
+function fakeClient(tables: Record<string, unknown[] | Error>): SupabaseClient {
   return {
     rpc: async (name: string) =>
       name === "export_config_snapshot"
@@ -20,7 +22,7 @@ function fakeClient(tables: Record<string, unknown[] | Error>) {
     }),
     auth: { admin: { listUsers: async () => ({ data: { users: [] }, error: null }) } },
     storage: { listBuckets: async () => ({ data: [], error: null }) },
-  };
+  } as unknown as SupabaseClient;
 }
 
 describe("sauvegarde : une sauvegarde incomplète est un échec", () => {

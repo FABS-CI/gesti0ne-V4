@@ -707,7 +707,7 @@ function ValidationComptaDialog({
     queryKey: ["retour-simulation", retourId],
     queryFn: () => getRetourSimulation(retourId),
   });
-  const [option, setOption] = useState<any>("diminuer_solde");
+  const [option, setOption] = useState<ValidationComptaOption>("diminuer_solde");
   const [commentaire, setCommentaire] = useState("");
 
   const mutation = useMutation({

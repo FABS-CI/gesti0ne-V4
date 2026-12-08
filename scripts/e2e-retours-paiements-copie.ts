@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- script d'essai hors build : lignes SQL brutes (pg), non typées */
 import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 import { disposableDatabaseUrl } from "../src/test/disposable-database";
@@ -91,7 +92,7 @@ async function main() {
   await db.query("set constraints all immediate; set constraints all deferred");
   const pid = p1.r?.paiement_id ?? p1.r?.id ?? p1.r;
   ok("Paiement : double soumission → un seul paiement", JSON.stringify(p1.r) === JSON.stringify(p2.r) && num((await one(db, "select count(*) n from paiements where idempotency_key=$1", [key])).n) === 1, JSON.stringify(p1.r).slice(0, 120));
-  let pst = await one(db, "select statut from paiements where idempotency_key=$1", [key]);
+  const pst = await one(db, "select statut from paiements where idempotency_key=$1", [key]);
   if (pst.statut !== "valide") { await db.query("select valider_paiement((select paiement_id from paiements where idempotency_key=$1),'E2E')", [key]); await db.query("set constraints all immediate; set constraints all deferred"); }
   const solde3 = num((await one(db, "select solde from clients where client_id=$1", [pick.client_id])).solde);
   ok("Paiement : 1 000 FCFA diminue le solde de 1 000", Math.round(solde3) === Math.round(solde2 - 1000), `${solde2} → ${solde3}`);

@@ -1,9 +1,24 @@
 import { CommercialDocument } from "./commercial-document";
-import { StatementDocument } from "./statement-document";
+import { StatementDocument, type StatementPdfData } from "./statement-document";
 import { ReceiptDocument, type ReceiptData } from "./receipt-document";
 import { RetourDocument } from "./retour-document";
 import { resolveDiscountMode, type DocTotals as DataTotals } from "./enrich-lignes";
 import type { DocBase as DataBase } from "./fabsTemplates";
+import type { DocBase as MoteurBase, DocTotals as MoteurTotals } from "./base-document";
+import type { RecapThemeId } from "./recap-themes";
+
+/** Champs facultatifs transmis par certains écrans, absents du type commun. */
+type DonneesComplementaires = {
+  paiement?: { totalAPayer?: number; montantPaye: number; montantRetours?: number } | null;
+  commercialNom?: string | null;
+  recapThemeOverride?: RecapThemeId | null;
+  resteDu?: number;
+  montantLettres?: string;
+  montantEnLettres?: string;
+  num_transaction?: string | null;
+  paymentReference?: string | null;
+};
+const extra = (data: DataBase) => data as DataBase & DonneesComplementaires;
 import { numberToLetters } from "./number-to-letters";
 import {
   calculateInvoicePaymentStatus,
@@ -23,7 +38,7 @@ async function resolveInvoicePayment(
   data: DataBase,
   totalAPayer: number,
 ): Promise<InvoicePaymentStatus | null> {
-  const fourni = (data as any).paiement;
+  const fourni = extra(data).paiement;
   if (fourni && typeof fourni === "object") {
     return computeInvoicePaymentStatus(
       fourni.totalAPayer ?? totalAPayer,
@@ -53,14 +68,14 @@ export async function generateUnifiedCommercialPDF(
     return generateUnifiedRetourPDF(data);
   }
 
-  const docBase: any = {
-    id: (data as any).id || (data as any).facture_id || (data as any).commande_id || (data as any).proforma_id || (data as any).bl_id || (data as any).br_id || "verification-only",
+  const docBase: MoteurBase = {
+    id: data.id || data.facture_id || data.commande_id || data.proforma_id || data.bl_id || data.br_id || "verification-only",
     type: type,
     reference: data.reference,
     date: data.date,
-    commercial: (data as any).commercialNom || (data as any).representant || "",
+    commercial: extra(data).commercialNom || data.representant || "",
     certification: data.certification ?? null,
-    recapThemeOverride: (data as any).recapThemeOverride ?? null,
+    recapThemeOverride: extra(data).recapThemeOverride ?? null,
     client: {
       nom: data.clientNom || "",
       ville: data.villeClient || "",
@@ -73,12 +88,8 @@ export async function generateUnifiedCommercialPDF(
   };
 
   // Frais de transport : une seule ligne possible (livraison OU expédition), ou aucune.
-  const fraisTransportType = (data as any).fraisTransportType as
-    | "livraison"
-    | "expedition"
-    | null
-    | undefined;
-  const fraisTransportMontant = Number((data as any).fraisTransportMontant ?? 0);
+  const fraisTransportType = data.fraisTransportType;
+  const fraisTransportMontant = Number(data.fraisTransportMontant ?? 0);
   const hasFraisTransport = Boolean(fraisTransportType) && fraisTransportMontant > 0;
 
   const totals = {
@@ -99,13 +110,13 @@ export async function generateUnifiedCommercialPDF(
   // Le calcul local ne sert qu'à l'aperçu d'un document non enregistré :
   // un document enregistré affiche toujours le total stocké en base.
   const computedTotal = Math.round(
-    totals.sousTotal - totals.remiseLignes - totals.remiseGlobale + (Number((totals as any).frais) || 0) + totals.tva,
+    totals.sousTotal - totals.remiseLignes - totals.remiseGlobale + (Number(totals.frais) || 0) + totals.tva,
   );
-  const stocke = (data as any).montantTotalStocke;
+  const stocke = data.montantTotalStocke;
   if (typeof stocke === "number" && Number.isFinite(stocke)) {
     totals.totalAPayer = stocke;
     if (totals.sousTotal > 0 && Math.abs(computedTotal - stocke) >= 1) {
-      void reportTotalMismatch(type, String((data as any).referenceStockee || docBase.id || ""), stocke, computedTotal);
+      void reportTotalMismatch(type, String(data.referenceStockee || docBase.id || ""), stocke, computedTotal);
     }
   } else {
     totals.totalAPayer = totals.sousTotal > 0 ? computedTotal : (data.totalTTC || data.montantHT || 0);
@@ -132,14 +143,14 @@ export async function generateUnifiedCommercialPDF(
   await doc.init();
   
   // Injecter les données spécifiques FABS
-  (doc.data as any).lignes = data.lignes || [];
-  (doc.data as any).soldeDu = (data as any).soldeDu || (data as any).resteDu || 0;
+  doc.data.lignes = data.lignes || [];
+  doc.data.soldeDu = data.soldeDu || extra(data).resteDu || 0;
 
   // Détection du mode de remise pour le tableau
   const discountMode = resolveDiscountMode({
     remiseLigneTotal: totals.remiseLignes,
     remiseGlobale: totals.remiseGlobale
-  } as any);
+  } as Parameters<typeof resolveDiscountMode>[0]);
   doc.setDiscountMode(discountMode);
 
   await doc.drawContent();
@@ -176,14 +187,14 @@ export async function generateUnifiedAchatPDF(
     remiseGlobalePct: data.remiseGlobalePct || 0,
     tva: data.tva || 0,
     totalAPayer: data.totalTTC || data.montantHT || data.totalVente || 0,
-    montantLettres: (data as any).montantLettres || (data as any).montantEnLettres || numberToLetters(data.totalTTC || data.montantHT || 0),
+    montantLettres: extra(data).montantLettres || extra(data).montantEnLettres || numberToLetters(data.totalTTC || data.montantHT || 0),
   };
 
   const doc = new CommercialDocument(docBase, totals);
   await doc.init();
   
-  (doc.data as any).lignes = data.lignes || [];
-  (doc.data as any).notes = data.notes;
+  doc.data.lignes = data.lignes || [];
+  doc.data.notes = data.notes ?? undefined;
 
   // Détection du mode de remise :
   // Si remise sur lignes > 0, on affiche la colonne Remise (%)
@@ -198,7 +209,7 @@ export async function generateUnifiedAchatPDF(
 /**
  * Génère un relevé de compte avec le nouveau moteur
  */
-export async function generateUnifiedStatementPDF(data: any): Promise<Blob> {
+export async function generateUnifiedStatementPDF(data: StatementPdfData): Promise<Blob> {
   const docBase = {
     id: data.client_id || "statement",
     type: "Relevé de Compte",
@@ -219,7 +230,7 @@ export async function generateUnifiedStatementPDF(data: any): Promise<Blob> {
 
   };
 
-  const doc = new StatementDocument(docBase, {} as any);
+  const doc = new StatementDocument(docBase, {} as MoteurTotals);
   await doc.init();
   await doc.drawContent(data);
   return await doc.getBlob();
@@ -229,7 +240,7 @@ export async function generateUnifiedStatementPDF(data: any): Promise<Blob> {
  * Génère un reçu de paiement avec le nouveau moteur ReceiptDocument
  */
 export async function generateUnifiedReceiptPDF(data: DataBase): Promise<Blob> {
-  const docBase: any = {
+  const docBase: MoteurBase = {
     id: data.id || "receipt-id",
     type: "Reçu de Paiement",
     reference: data.reference,
@@ -242,9 +253,9 @@ export async function generateUnifiedReceiptPDF(data: DataBase): Promise<Blob> {
       telephone: data.clientTel || "",
       code: data.codeClient || "",
     },
-    recapThemeOverride: (data as any).recapThemeOverride ?? null,
-    balanceBefore: (data as any).balanceBefore, // Transmit historical balance if present
-    certification: (data as any).certification ?? null,
+    recapThemeOverride: extra(data).recapThemeOverride ?? null,
+    balanceBefore: data.balanceBefore, // Transmit historical balance if present
+    certification: data.certification ?? null,
   };
 
   const receiptData: ReceiptData = {
@@ -262,10 +273,10 @@ export async function generateUnifiedReceiptPDF(data: DataBase): Promise<Blob> {
     amountPaid: Number(data.totalTTC || 0),
     balanceAfter: 0, // Calculated below
     paymentMethod: data.modePaiement || "Espèces",
-    paymentReference: (data as any).num_transaction || (data as any).paymentReference || undefined,
+    paymentReference: extra(data).num_transaction || extra(data).paymentReference || undefined,
     notes: data.notes || undefined,
-    invoices: Array.isArray((data as any).invoices)
-      ? ((data as any).invoices as any[]).map((i) => ({
+    invoices: Array.isArray(data.invoices)
+      ? data.invoices.map((i) => ({
           reference: String(i.reference ?? "—"),
           invoiceTotal: Number(i.invoiceTotal ?? 0),
           amountPaid: Number(i.amountPaid ?? 0),
@@ -286,13 +297,13 @@ export async function generateUnifiedReceiptPDF(data: DataBase): Promise<Blob> {
  * Génère un bon de retour avec le nouveau moteur RetourDocument
  */
 export async function generateUnifiedRetourPDF(data: DataBase): Promise<Blob> {
-  const docBase: any = {
+  const docBase: MoteurBase = {
     id: data.id || "retour-id",
     type: "Bon de Retour",
     reference: data.reference,
     date: data.date,
-    notes: data.notes || data.observations,
-    recapThemeOverride: (data as any).recapThemeOverride ?? null,
+    notes: data.notes || data.observations || undefined,
+    recapThemeOverride: extra(data).recapThemeOverride ?? null,
     client: {
       nom: data.clientNom || "",
       ville: data.villeClient || "",
@@ -315,7 +326,7 @@ export async function generateUnifiedRetourPDF(data: DataBase): Promise<Blob> {
     montantTotalStocke: data.montantTotalStocke,
   };
 
-  const doc = new RetourDocument(docBase, {} as any);
+  const doc = new RetourDocument(docBase, {} as MoteurTotals);
   await doc.init();
   await doc.drawContent();
   return await doc.getBlob();

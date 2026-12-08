@@ -25,6 +25,7 @@ function parseRgb(s: string): [number, number, number] {
 test.describe("Badges statut — lisibilité mobile", () => {
   test.skip(!hasAuthSession, "Lovable-injected Supabase session required");
   test.skip(
+    // eslint-disable-next-line no-empty-pattern -- Playwright exige un motif déstructuré
     ({ }, testInfo) => testInfo.project.name !== "mobile",
     "Assertions mobile-only",
   );

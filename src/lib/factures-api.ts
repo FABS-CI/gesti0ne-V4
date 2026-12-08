@@ -28,6 +28,8 @@ export type Facture = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  type_frais_transport?: string | null;
+  montant_frais_transport?: number | null;
 };
 
 
@@ -148,8 +150,18 @@ export async function listFacturesPaginated(params: {
       : [];
   const listeCouvertes = `(${couvertes.join(",")})`;
 
-  const applyFilters = (qb: any): any => {
-    let query: any = qb;
+  // Mêmes filtres pour la page et pour les totaux (deux requêtes de types différents).
+  type FiltrableQuery<Q> = {
+    eq(column: string, value: string): Q;
+    or(filters: string): Q;
+    not(column: string, operator: string, value: string): Q;
+    ilike(column: string, pattern: string): Q;
+    in(column: string, values: string[]): Q;
+    gte(column: string, value: string | number): Q;
+    lte(column: string, value: string | number): Q;
+  };
+  const applyFilters = <Q extends FiltrableQuery<Q>>(qb: Q): Q => {
+    let query = qb;
     if (exerciceId) query = query.eq("exercice_id", exerciceId);
     if (q) query = query.or(`reference.ilike.%${pgSafe(q)}%,client_nom.ilike.%${pgSafe(q)}%`);
     if (statut === "payee" && couvertes.length) {
@@ -171,24 +183,22 @@ export async function listFacturesPaginated(params: {
   };
 
   const from = (page - 1) * pageSize;
-  let pageQuery: any = supabase.from("factures").select("*", { count: "estimated" });
-  pageQuery = applyFilters(pageQuery);
+  const pageQuery = applyFilters(supabase.from("factures").select("*", { count: "estimated" }));
   const { data: items, error: pageErr, count } = await pageQuery
     .order("created_at", { ascending: false })
     .range(from, from + pageSize - 1);
   if (pageErr) throw pageErr;
 
   // Totaux globaux sur les mêmes filtres
-  let sumQuery: any = supabase.from("factures").select("montant_total, montant_paye");
-  sumQuery = applyFilters(sumQuery);
+  const sumQuery = applyFilters(supabase.from("factures").select("montant_total, montant_paye"));
   const { data: sumRows, error: sumErr } = await sumQuery;
   if (sumErr) throw sumErr;
   const sumMontantTotal = (sumRows ?? []).reduce(
-    (acc: number, r: any) => acc + Number(r.montant_total ?? 0),
+    (acc, r) => acc + Number(r.montant_total ?? 0),
     0,
   );
   const sumMontantPaye = (sumRows ?? []).reduce(
-    (acc: number, r: any) => acc + Number(r.montant_paye ?? 0),
+    (acc, r) => acc + Number(r.montant_paye ?? 0),
     0,
   );
 
@@ -283,12 +293,12 @@ export async function getFactureLignes(factureId: string) {
 
 export type FactureRetourInfo = {
   retour_id: string;
-  reference: string;
-  date_retour: string;
+  reference: string | null;
+  date_retour: string | null;
   montant: number;
   quantite: number;
   motif: string | null;
-  statut: string;
+  statut: string | null;
 };
 
 export type FactureRetourStatus = "aucun" | "partiel" | "total";
@@ -317,16 +327,16 @@ export async function getRetoursByFactureIds(
       .order("date_retour", { ascending: true });
     if (error) throw error;
     for (const r of data ?? []) {
-      const fid = (r as any).facture_id as string | null;
+      const fid = r.facture_id;
       if (!fid) continue;
       (out[fid] ||= []).push({
-        retour_id: (r as any).retour_id,
-        reference: (r as any).reference,
-        date_retour: (r as any).date_retour,
-        montant: Number((r as any).montant ?? 0),
-        quantite: Number((r as any).total_quantite ?? 0),
-        motif: (r as any).motif ?? null,
-        statut: (r as any).statut,
+        retour_id: r.retour_id,
+        reference: r.reference,
+        date_retour: r.date_retour,
+        montant: Number(r.montant ?? 0),
+        quantite: Number(r.total_quantite ?? 0),
+        motif: r.motif ?? null,
+        statut: r.statut,
       });
     }
   }
@@ -366,12 +376,12 @@ export async function getFactureRetours(factureId: string): Promise<FactureRetou
 }
 /** Affiche le nom actuel du client dans les listes ; `client_nom` stocké reste intact (QR, certification). */
 async function withLiveClientNom(rows: unknown): Promise<unknown[]> {
-  const list = (rows as Array<Record<string, any>> | null) ?? [];
+  const list = (rows as Array<Record<string, unknown> & { client_id?: string | null; client_nom?: unknown }> | null) ?? [];
   const ids = [...new Set(list.map((r) => r.client_id).filter(Boolean))] as string[];
   const noms = new Map<string, string>();
   for (let o = 0; o < ids.length; o += 200) {
     const { data } = await supabase.from("clients").select("client_id, nom").in("client_id", ids.slice(o, o + 200));
     for (const c of data ?? []) if (c.nom?.trim()) noms.set(c.client_id, c.nom.trim());
   }
-  return list.map((r) => ({ ...r, client_nom: noms.get(r.client_id) ?? r.client_nom }));
+  return list.map((r) => ({ ...r, client_nom: (r.client_id ? noms.get(r.client_id) : undefined) ?? r.client_nom }));
 }

@@ -149,7 +149,7 @@ export function ColisageForm({
         }));
 
         return {
-          poids: (c as any).poids?.toString() || "",
+          poids: c.poids?.toString() || "",
           observations: c.observations || "",
           lignes: lines.length > 0 ? lines : [{ produit_id: "", quantite: "" }],
         };

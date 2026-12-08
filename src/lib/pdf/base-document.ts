@@ -26,6 +26,8 @@ const formatDocDate = (d: string) => {
 import { buildQrUrl, QR_COLOR_OPTS } from "./qr-logic";
 import { getRecapTheme, recapDocTypeFromLabel, type RecapTheme, type RecapThemeId } from "./recap-themes";
 import { buildPaymentRows } from "./payment-rows";
+import type { DocBase as DonneesDocument, DocLigne as DonneeLigne } from "./fabsTemplates";
+import type { InvoicePaymentStatus } from "@/lib/factures/payment-status";
 import { CHARTE, isZebraRow } from "./charte-documents";
 
 // --- Configuration & Couleurs ---
@@ -125,7 +127,20 @@ export type DocBase = {
   demandeurNom?: string | null;
   valide_compta_par_nom?: string | null;
   valide_compta_at?: string | null;
-  lignes?: any[];
+  lignes?: DonneeLigne[];
+  /** Facture : état de paiement résolu avant l'initialisation (tampon PAYÉ, récapitulatif). */
+  paiement?: InvoicePaymentStatus | null;
+  soldeDu?: number;
+  recapThemeOverride?: RecapThemeId | null;
+  balanceBefore?: number | null;
+  // Bon de retour : identification et origine.
+  origin?: DonneesDocument["origin"];
+  codeClient?: string | null;
+  adresseClient?: string | null;
+  villeClient?: string | null;
+  emailClient?: string | null;
+  remiseGlobalePct?: number;
+  montantTotalStocke?: number;
   certification?: {
     statut: string | null;
     verification_url: string | null;
@@ -142,6 +157,7 @@ export type DocBase = {
     telephone?: string;
     email?: string;
     code?: string;
+    ncc?: string;
     modePaiement?: string;
   };
 };
@@ -218,7 +234,7 @@ export class BaseDocument {
       // Ignored: logo missing is not critical for generation
     }
 
-    if ((this.data as any).paiement?.statut === "PAYÉE") {
+    if (this.data.paiement?.statut === "PAYÉE") {
       try {
         const res = await fetch(tamponPayeUrl);
         this.paidImg = await this.doc.embedPng(await res.arrayBuffer());
@@ -271,7 +287,7 @@ export class BaseDocument {
    * (statut calculé depuis les affectations réelles).
    */
   drawPaidStamp(area?: { x: number; yBottom: number; w: number; h: number }) {
-    const paiement = (this.data as any).paiement as { statut?: string; resteAPayer?: number } | undefined;
+    const paiement = this.data.paiement;
     if (this.data.type !== "Facture" || paiement?.statut !== "PAYÉE" || !this.paidImg) return;
     if ((Number(paiement.resteAPayer) || 0) > 0.005 || !area) return;
     const ratio = this.paidImg.height / this.paidImg.width;
@@ -658,7 +674,7 @@ export class BaseDocument {
     return y - boxH - 20;
   }
 
-  drawTable(y: number, colonnes: { label: string, key: string, width: number }[], lignes: DocLigne[], options?: { showClientReception?: boolean; boldKeys?: string[] }): number {
+  drawTable(y: number, colonnes: { label: string, key: string, width: number }[], lignes: ReadonlyArray<Record<string, unknown>>, options?: { showClientReception?: boolean; boldKeys?: string[] }): number {
     const drawColLines = (top: number, bottom: number, w = 0.5) => {
       let vx = MARGINS.x;
       [0, ...colonnes.map((c) => c.width)].forEach((cw, idx) => {
@@ -697,13 +713,15 @@ export class BaseDocument {
       const wrapResults = new Map<string, string[]>();
 
       colonnes.forEach(col => {
-        let val = (l as any)[col.key];
-        if (typeof val === 'number' && col.key !== 'num' && col.key !== 'qte' && col.key !== 'remisePct') {
-          val = formatFCFA(val, false);
-        } else if (col.key === 'remisePct' && val) {
-          val = `${val} %`;
+        const brut = l[col.key];
+        let val: string;
+        if (typeof brut === 'number' && col.key !== 'num' && col.key !== 'qte' && col.key !== 'remisePct') {
+          val = formatFCFA(brut, false);
+        } else if (col.key === 'remisePct' && brut) {
+          val = `${brut} %`;
+        } else {
+          val = String(brut ?? "");
         }
-        val = String(val ?? "");
         
         const availableW = col.width - colHPadding * 2;
         const wrapped = this.wrapText(val, availableW, fontSize, cellFont(col.key));
@@ -803,9 +821,7 @@ export class BaseDocument {
     const x = PAGE.w - MARGINS.x - boxW;
     let curY = y - 10;
 
-    const paiement = (this.data as any).paiement as
-      | { montantPaye: number; montantRetours?: number; resteAPayer: number }
-      | undefined;
+    const paiement = this.data.paiement;
 
     const rows: Array<{ label: string; value: number; color?: typeof COLORS.noir }> = [
       { label: "SOUS-TOTAL HT", value: this.totals.sousTotal },
@@ -979,6 +995,6 @@ export class BaseDocument {
 
   async getBlob() {
     const bytes = await this.getBytes();
-    return new Blob([bytes as any], { type: "application/pdf" });
+    return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
   }
 }

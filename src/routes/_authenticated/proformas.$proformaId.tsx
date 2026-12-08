@@ -9,7 +9,7 @@ import { ArrowLeft, Calendar, FileDown, FileText, Loader2, Receipt, RefreshCw, U
 import { toast } from "sonner";
 import { useState } from "react";
 import { generateUnifiedCommercialPDF } from "@/lib/pdf/unified-generator";
-import { fileNameFor } from "@/lib/pdf/fabsTemplates";
+import { fileNameFor, type DocBase } from "@/lib/pdf/fabsTemplates";
 import { pdfCacheKey, invalidatePdfByPrefix } from "@/lib/pdf/pdfCache";
 import { viewCached, printCached, emailDoc } from "@/lib/pdf/actions";
 import {
@@ -224,7 +224,7 @@ function ProformaDetailPage() {
                         ...proforma,
                         clientNom: proforma.client_nom,
                         date: proforma.date_proforma,
-                      } as any,
+                      } as unknown as DocBase, // ligne brute : verifyDocument signale lui-même les champs absents
                     }
                   )
                 }

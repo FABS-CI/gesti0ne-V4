@@ -17,8 +17,8 @@ export class RetourDocument extends BaseDocument {
     // 3. Tableau des articles retournés
     y = this.drawEnrichedTable(y);
 
-    const globalPct = Number((this.data as any).remiseGlobalePct ?? 0);
-    const total = (this.data as any).montantTotalStocke;
+    const globalPct = Number(this.data.remiseGlobalePct ?? 0);
+    const total = this.data.montantTotalStocke;
     if (y < MARGINS.bottom + 70) { this.addNewPage(); y = PAGE.h - 120; }
     if (globalPct > 0) {
       y = this.drawLongText(y - 15, `Remise globale d'origine : ${globalPct} % (incluse dans les remises et nets des lignes)`, 9);
@@ -35,8 +35,8 @@ export class RetourDocument extends BaseDocument {
   }
 
   async drawHeaderEnrichment(y: number): Promise<number> {
-    if ((this.data as any).origin) {
-      const orig = (this.data as any).origin;
+    if (this.data.origin) {
+      const orig = this.data.origin;
       if (orig.fac) {
         this.page.drawText("FACTURE D'ORIGINE", { x: MARGINS.x, y: y - 10, size: 8, font: this.fonts.bold, color: BODY.ardoise });
         this.page.drawText(`N° : ${orig.fac.ref}`, { x: MARGINS.x, y: y - 27, size: 10, font: this.fonts.bold, color: BODY.nuit });
@@ -54,12 +54,12 @@ export class RetourDocument extends BaseDocument {
 
   async drawClientSection(y: number): Promise<number> {
     const entries = [
-      { l: "Code client", v: (this.data as any).codeClient },
-      { l: "Représentant", v: (this.data as any).representant },
-      { l: "Adresse", v: (this.data as any).adresseClient },
-      { l: "Ville", v: (this.data as any).villeClient },
+      { l: "Code client", v: this.data.codeClient },
+      { l: "Représentant", v: this.data.representant },
+      { l: "Adresse", v: this.data.adresseClient },
+      { l: "Ville", v: this.data.villeClient },
       { l: "Téléphone", v: this.data.clientTel },
-      { l: "Email", v: (this.data as any).emailClient },
+      { l: "Email", v: this.data.emailClient },
     ].filter((item) => String(item.v ?? "").trim());
     const boxH = 46 + Math.ceil(entries.length / 2) * 15;
     const boxW = CONTENT_W;
@@ -97,7 +97,7 @@ export class RetourDocument extends BaseDocument {
       { label: "Net HT", key: "net", width: 75 },
     ];
 
-    const lignes = ((this.data as any).lignes || []).map((l: any) => ({
+    const lignes = (this.data.lignes || []).map((l) => ({
       code: l.codeArticle || "—",
       designation: l.reference || "—",
       qte_fact: l.qteCommandee || 0,

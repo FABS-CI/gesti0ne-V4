@@ -35,7 +35,16 @@ type Ligne = {
   reference_produit?: string | null;
 };
 
-function toDocLignes(rows: Ligne[], produits: Map<string, any>) {
+type ProduitInfo = {
+  reference: string | null;
+  categorie: string | null;
+  niveau: string | null;
+  matiere: string | null;
+};
+
+type AdminDb = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
+
+function toDocLignes(rows: Ligne[], produits: Map<string, ProduitInfo>) {
   return rows.map((r) => {
     const qte = Number(r.quantite ?? 0);
     const pu = Number(r.prix_unitaire ?? 0);
@@ -114,25 +123,25 @@ export async function loadPublicPdfPayload(
       .select("client_id")
       .eq("commande_id", doc.id)
       .maybeSingle();
-    clientId = (data as any)?.client_id ?? null;
+    clientId = data?.client_id ?? null;
   } else if (doc.type === "FACTURE") {
     const { data } = await supabaseAdmin
       .from("factures")
       .select("commande_id, client_id, type_frais_transport, montant_frais_transport")
       .eq("facture_id", doc.id)
       .maybeSingle();
-    commandeId = (data as any)?.commande_id ?? null;
-    clientId = (data as any)?.client_id ?? null;
-    fraisTransportType = ((data as any)?.type_frais_transport ?? null) as typeof fraisTransportType;
-    fraisTransportMontant = Number((data as any)?.montant_frais_transport ?? 0);
+    commandeId = data?.commande_id ?? null;
+    clientId = data?.client_id ?? null;
+    fraisTransportType = (data?.type_frais_transport ?? null) as typeof fraisTransportType;
+    fraisTransportMontant = Number(data?.montant_frais_transport ?? 0);
   } else {
     const { data } = await supabaseAdmin
       .from("proformas")
       .select("commande_id, client_id")
       .eq("proforma_id", doc.id)
       .maybeSingle();
-    commandeId = (data as any)?.commande_id ?? null;
-    clientId = (data as any)?.client_id ?? null;
+    commandeId = data?.commande_id ?? null;
+    clientId = data?.client_id ?? null;
   }
 
   if (!clientId && commandeId) {
@@ -141,7 +150,7 @@ export async function loadPublicPdfPayload(
       .select("client_id")
       .eq("commande_id", commandeId)
       .maybeSingle();
-    clientId = (data as any)?.client_id ?? null;
+    clientId = data?.client_id ?? null;
   }
 
   // Lignes
@@ -153,25 +162,25 @@ export async function loadPublicPdfPayload(
         "produit_id, designation, quantite, prix_unitaire, total_ligne, remise_pct, montant_remise, reference_produit",
       )
       .eq("commande_id", commandeId);
-    rawLignes = ((data as any) ?? []) as Ligne[];
+    rawLignes = data ?? [];
   } else if (doc.type === "PROFORMA") {
     const { data } = await supabaseAdmin
       .from("proforma_lignes")
       .select("produit_id, designation, quantite, prix_unitaire, total_ligne")
       .eq("proforma_id", doc.id);
-    rawLignes = ((data as any) ?? []) as Ligne[];
+    rawLignes = data ?? [];
   }
 
   const produitIds = Array.from(
     new Set(rawLignes.map((l) => l.produit_id).filter((v): v is string => !!v)),
   );
-  const produits = new Map<string, any>();
+  const produits = new Map<string, ProduitInfo>();
   if (produitIds.length > 0) {
     const { data } = await supabaseAdmin
       .from("produits")
       .select("produit_id, reference, categorie, niveau, matiere")
       .in("produit_id", produitIds);
-    for (const p of ((data as any) ?? []) as any[]) produits.set(p.produit_id, p);
+    for (const p of data ?? []) produits.set(p.produit_id, p);
   }
 
   // Client
@@ -182,7 +191,7 @@ export async function loadPublicPdfPayload(
       .select("reference, nom, representant, telephone, email, adresse, ville, quartier, pays, nif")
       .eq("client_id", clientId)
       .maybeSingle();
-    const c = data as any;
+    const c = data;
     if (c) {
       clientInfo = {
         clientNom: c.nom,
@@ -210,7 +219,7 @@ export async function loadPublicPdfPayload(
       )
       .eq("commande_id", commandeId)
       .maybeSingle();
-    const t = data as any;
+    const t = data;
     if (t) {
       const brut = Number(t.total_ht_brut ?? 0);
       const remiseLigne = Number(t.total_remises_lignes ?? 0);
@@ -267,12 +276,19 @@ async function buildReceiptPayload(
   paiementId: string,
   verifiedToken: string,
   cert: { canonical_hash?: string | null; certified_at?: string | null },
-  db: any,
+  db: AdminDb,
 ): Promise<PublicPdfPayload | null> {
   const { data: p } = await db.from("paiements").select("*").eq("paiement_id", paiementId).maybeSingle();
   if (!p) return null;
-  let facture: any = null;
-  let client: any = null;
+  let facture: { reference: string | null; montant_total: number | null } | null = null;
+  let client: {
+    reference: string | null;
+    nom: string | null;
+    telephone: string | null;
+    adresse: string | null;
+    ville: string | null;
+    representant: string | null;
+  } | null = null;
   let balanceBefore: number | null = null;
   if (p.facture_id) {
     const { data: f } = await db
@@ -309,7 +325,12 @@ async function buildReceiptPayload(
     client = c;
   }
   const { data: allocs } = await db.rpc("get_payment_allocations", { _paiement_id: paiementId });
-  const invoices = ((allocs as any[]) ?? []).map((a) => ({
+  const allocations = (Array.isArray(allocs) ? allocs : []) as Array<{
+    reference?: string | null;
+    montant_facture?: number | null;
+    montant_affecte?: number | null;
+  }>;
+  const invoices = allocations.map((a) => ({
     reference: a.reference ?? "—",
     invoiceTotal: Number(a.montant_facture ?? 0),
     amountPaid: Number(a.montant_affecte ?? 0),

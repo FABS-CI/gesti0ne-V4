@@ -91,7 +91,6 @@ const formSchema = z.object({
 type RawFormData = z.input<typeof formSchema>;
 
 export type CommandeFormValues = z.infer<typeof formSchema>;
-// @ts-ignore - necessary for react-hook-form to accept the refined schema
 type ValidatedCommandeFormValues = z.output<typeof formSchema>;
 
 type Props = {
@@ -229,15 +228,16 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       values: CommandeFormValues & {
         auto_validate?: boolean;
         frais_transport?: FraisTransport;
+        client_nom?: string | null;
       },
     ) => {
       if (mode === "create" && typeof values.auto_validate !== "boolean") {
         throw new Error("Choisissez « Valider la facture » ou « Mettre en attente »");
       }
-      const payload: any = {
+      const payload = {
         date_commande: values.date_commande,
         client_id: values.client_id,
-        client_nom: (values as any).client_nom || selectedClient?.nom || values.etablissement || null,
+        client_nom: values.client_nom || selectedClient?.nom || values.etablissement || null,
         etablissement: values.etablissement || null,
         representant_nom: values.representant_nom || null,
         telephone: values.telephone || null,
@@ -270,7 +270,8 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
         })),
       };
       if (mode === "edit" && commandeId) return modifierCommande(commandeId, payload);
-      return creerCommande({ ...payload, idempotency_key: idempotencyKey });
+      // En création, auto_validate est déjà vérifié booléen plus haut.
+      return creerCommande({ ...payload, auto_validate: payload.auto_validate === true, idempotency_key: idempotencyKey });
     },
     onSuccess: async (created, submittedValues) => {
       if (mode === "create") void draft.markConverted();
@@ -361,7 +362,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       auto_validate: validate,
       frais_transport: validate ? frais : undefined,
       client_nom: selectedClient?.nom || pendingValues.etablissement || null
-    } as any);
+    });
   };
 
   const addLigne = () => {
@@ -382,7 +383,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
         produit_id: "",
         reference_produit: "",
         designation: "",
-        quantite: form.getValues(`lignes.${index}.quantite`) as any,
+        quantite: form.getValues(`lignes.${index}.quantite`),
         prix_unitaire: 0,
         remise_pct: form.getValues(`lignes.${index}.remise_pct`) || 0,
         stock_produit: null,
@@ -407,7 +408,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       produit_id: p.produit_id,
       reference_produit: p.reference,
       designation: p.titre,
-      quantite: form.getValues(`lignes.${index}.quantite`) as any,
+      quantite: form.getValues(`lignes.${index}.quantite`),
       prix_unitaire: p.prix_vente,
       remise_pct: form.getValues(`lignes.${index}.remise_pct`) || 0,
       stock_produit: typeof p.stock === "number" ? p.stock : null,

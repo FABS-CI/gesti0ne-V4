@@ -423,7 +423,7 @@ export async function listEmployesEnConge(): Promise<EmployeEnConge[]> {
     .gte("date_fin", todayStr)
     .order("date_debut", { ascending: true });
   if (error) throw error;
-  return (data ?? []).map((c: any) => {
+  return (data ?? []).map((c) => {
     const d1 = new Date(c.date_debut);
     const d2 = new Date(c.date_fin);
     const jours = Math.max(1, Math.round((d2.getTime() - d1.getTime()) / 86400000) + 1);
@@ -603,7 +603,7 @@ export async function uploadEmployeDocument(
   file: File,
   typeDocument: string,
 ): Promise<EmployeDocument> {
-  const safeName = file.name.replace(/[^\w.\-]/g, "_");
+  const safeName = file.name.replace(/[^\w.-]/g, "_");
   const path = `${employeId}/${Date.now()}-${safeName}`;
   const { error: upErr } = await supabase.storage
     .from("employe-documents")

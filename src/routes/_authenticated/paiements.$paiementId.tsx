@@ -181,7 +181,7 @@ function PaiementDetailPage() {
                   observations: ctx.paiement.notes,
                   devise: "FCFA",
                   invoices: invoices.length > 1 ? invoices : undefined,
-                } as any);
+                });
 
                 downloadBlob(blob, fileNameFor(paiement.reference, paiement.client_nom));
               } catch (e) {

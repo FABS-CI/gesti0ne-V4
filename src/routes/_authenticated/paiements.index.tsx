@@ -510,7 +510,7 @@ function PaiementsPage() {
                                 balanceBefore: balanceBefore,
                                 observations: ctx.paiement.notes,
                                 devise: "FCFA",
-                              } as any);
+                              });
                               downloadBlob(blob, fileNameFor(p.reference, p.client_nom));
                             } catch (e) {
                               toast.error(friendlyError(e, "Erreur PDF"));

@@ -22,7 +22,9 @@ export function retourLineAmounts(input: {
 }
 
 /** Origin labels only: invoice numbering and all stored references stay intact. */
-export function retourOriginReference(ref: string): string {
+export function retourOriginReference(ref: string | null): string {
+  // Commandes et BL peuvent n'avoir aucune référence en base : tiret plutôt qu'un plantage du PDF.
+  if (!ref) return "—";
   return ref.replace(/^(CMD|BC|BL)-(\d{2}|\d{4})-0*(\d+)$/i,
     (_match, prefix: string, year: string, number: string) => `${prefix}-${year}-${Number(number)}`);
 }

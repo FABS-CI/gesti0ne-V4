@@ -4,6 +4,7 @@ import { hasAuthSession, FIXTURE_IDS } from "./fixtures/supabase";
 test.describe("Colisage — mobile QR & mise en page", () => {
   test.skip(!hasAuthSession, "Lovable-injected Supabase session required");
   test.skip(
+    // eslint-disable-next-line no-empty-pattern -- Playwright exige un motif déstructuré
     ({ }, testInfo) => testInfo.project.name !== "mobile",
     "Assertions mobile-only",
   );

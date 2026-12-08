@@ -9,6 +9,7 @@
  * Ce module est server-only : il n'est jamais importé depuis un composant.
  */
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getOrCreateBackupFolder } from "@/lib/gdrive-folder";
 import { sha256Hex } from "@/lib/backup-verify";
 
@@ -30,16 +31,29 @@ export type GlobalBackupResult = {
   drive?: { id: string; url: string | null } | null;
 };
 
+/** Client administrateur : les tables sont parcourues par leur nom, sans typage par table. */
+type AdminClient = SupabaseClient;
 
-async function listAllPublicTables(supabaseAdmin: any, config: any): Promise<string[]> {
+/** Instantané de configuration renvoyé par export_config_snapshot (ou erreur de lecture). */
+type ConfigSnapshot = {
+  tables?: Array<{ name?: string | null } | null>;
+  policies?: unknown[];
+  functions?: unknown[];
+  triggers?: unknown[];
+  error?: string;
+} | null;
+
+type StorageObject = { path: string; metadata: { size?: number; mimetype?: string } | null; created_at: string | null };
+
+async function listAllPublicTables(_supabaseAdmin: AdminClient, config: ConfigSnapshot): Promise<string[]> {
   const fromConfig = (config?.tables ?? [])
-    .map((t: any) => t?.name)
-    .filter((n: string) => !!n && !n.startsWith("pg_"));
+    .map((t) => t?.name)
+    .filter((n): n is string => !!n && !n.startsWith("pg_"));
   if (fromConfig.length) return fromConfig;
   return [];
 }
 
-async function fetchTable(supabaseAdmin: any, table: string): Promise<unknown[]> {
+async function fetchTable(supabaseAdmin: AdminClient, table: string): Promise<unknown[]> {
   const rows: unknown[] = [];
   const pageSize = 1000;
   let from = 0;
@@ -58,8 +72,8 @@ async function fetchTable(supabaseAdmin: any, table: string): Promise<unknown[]>
   return rows;
 }
 
-async function listAllObjects(supabaseAdmin: any, bucketId: string, prefix = ""): Promise<any[]> {
-  const out: any[] = [];
+async function listAllObjects(supabaseAdmin: AdminClient, bucketId: string, prefix = ""): Promise<StorageObject[]> {
+  const out: StorageObject[] = [];
   let offset = 0;
   const pageSize = 1000;
   for (;;) {
@@ -86,7 +100,7 @@ async function listAllObjects(supabaseAdmin: any, bucketId: string, prefix = "")
  * Construit l'archive ZIP complète. Retourne les octets + les statistiques.
  */
 export async function buildGlobalArchive(
-  supabaseAdmin: any,
+  supabaseAdmin: AdminClient,
   opts: { 
     trigger: "manuel" | "planifie"; 
     author?: string | null;
@@ -99,11 +113,11 @@ export async function buildGlobalArchive(
   const startedAt = new Date();
 
   // D. configuration technique
-  let config: any = null;
+  let config: ConfigSnapshot = null;
   try {
     const { data, error } = await supabaseAdmin.rpc("export_config_snapshot");
     if (error) throw new Error(error.message);
-    config = data;
+    config = data as ConfigSnapshot;
   } catch (e) {
     config = { error: (e as Error).message };
   }
@@ -136,14 +150,14 @@ export async function buildGlobalArchive(
   }
 
   // B. comptes utilisateurs
-  const users: any[] = [];
+  const users: Array<Record<string, unknown>> = [];
   let page = 1;
   for (;;) {
     const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });
     if (error) throw new Error(`auth.listUsers: ${error.message}`);
     if (!data?.users?.length) break;
     users.push(
-      ...data.users.map((u: any) => ({
+      ...data.users.map((u) => ({
         id: u.id,
         email: u.email,
         phone: u.phone,
@@ -161,7 +175,7 @@ export async function buildGlobalArchive(
   zip.file("auth/users.json", JSON.stringify({ count: users.length, users }, null, 2));
 
   // C. fichiers stockés
-  const storageManifest: any = { buckets: [] };
+  const storageManifest: { buckets: Array<Record<string, unknown>> } = { buckets: [] };
   const nonEmbarques: Array<{ bucket: string; path: string; taille: number; raison: string }> = [];
   let filesCount = 0;
   let filesEmbedded = 0;
@@ -172,8 +186,8 @@ export async function buildGlobalArchive(
     // Les archives de sauvegarde elles-mêmes ne sont jamais ré-archivées.
     if (bucket.id === "erp-backups") continue;
     // Une erreur d'énumération fait échouer la sauvegarde.
-    const objects: any[] = await listAllObjects(supabaseAdmin, bucket.id);
-    const entries: any[] = [];
+    const objects = await listAllObjects(supabaseAdmin, bucket.id);
+    const entries: Array<Record<string, unknown>> = [];
     let excludedOriginalPng = 0;
     for (const obj of objects) {
       // Exclusion permanente : les fichiers nommés exactement "original.png"

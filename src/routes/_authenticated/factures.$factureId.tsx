@@ -364,7 +364,7 @@ function FactureDetailPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                lignes.map((l: any) => (
+                lignes.map((l) => (
                   <TableRow key={l.ligne_id}>
                     <TableCell><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="text-right text-destructive">
@@ -382,11 +382,11 @@ function FactureDetailPage() {
           </Table>
 
           {(() => {
-            const typeTransport = (facture as any).type_frais_transport as
+            const typeTransport = facture.type_frais_transport as
               | "livraison"
               | "expedition"
               | null;
-            const fraisTransport = Number((facture as any).montant_frais_transport ?? 0);
+            const fraisTransport = Number(facture.montant_frais_transport ?? 0);
             const total = Number(facture.montant_total ?? 0);
             const sousTotal = total - (typeTransport ? fraisTransport : 0);
             return (

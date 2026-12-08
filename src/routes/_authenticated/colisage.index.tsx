@@ -101,10 +101,10 @@ function ColisageListPage() {
 
       const { triggerAutoPrintEtiquettes } = await import("@/lib/colisage-print-utils");
       await triggerAutoPrintEtiquettes(colis, bl);
-    } catch (error: any) {
+    } catch (error) {
       console.error("[handlePrintEtiquettes]", error);
       const { toast } = await import("sonner");
-      toast.error(error.message || "Erreur lors de l'impression des étiquettes");
+      toast.error((error as { message?: string } | null)?.message || "Erreur lors de l'impression des étiquettes");
     } finally {
       setPrintingBlId(null);
     }

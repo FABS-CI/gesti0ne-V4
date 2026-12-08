@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 /**
  * Source unique de vérité du statut de paiement d'une facture.
  *
@@ -45,10 +47,8 @@ export function computeInvoicePaymentStatus(
   return { totalAPayer: total, montantPaye: paye, montantRetours: retours, resteAPayer: reste, statut };
 }
 
-/** Client Supabase minimal (navigateur authentifié ou client serveur privilégié). */
-type SupabaseLike = {
-  from: (table: string) => any;
-};
+/** Client Supabase (navigateur authentifié ou client serveur privilégié). */
+type SupabaseLike = SupabaseClient<Database>;
 
 /**
  * Fonction centrale unique : état de paiement d'une facture donnée.
@@ -74,7 +74,7 @@ export async function calculateInvoicePaymentStatus(
     .eq("facture_id", invoiceId);
   if (allocError) throw allocError;
 
-  const montantPaye = ((rows ?? []) as any[])
+  const montantPaye = (rows ?? [])
     .filter((r) => (r?.paiements?.statut ?? "") === "valide")
     .reduce((sum, r) => sum + (Number(r?.montant) || 0), 0);
 
@@ -86,5 +86,5 @@ export async function calculateInvoicePaymentStatus(
     .maybeSingle();
   if (retError) throw retError;
 
-  return computeInvoicePaymentStatus((facture as any).montant_total, montantPaye, (ret as any)?.montant_retours ?? 0);
+  return computeInvoicePaymentStatus(facture.montant_total, montantPaye, ret?.montant_retours ?? 0);
 }

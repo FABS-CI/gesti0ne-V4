@@ -151,7 +151,7 @@ export async function buildRetourDocBaseFrom(retour: RetourWithLignes): Promise<
   const totalNet = totalHT - remiseGlobale;
 
   // Priorité aux infos saisies sur le retour, fallback sur la fiche client
-  const base: any = {
+  const base: DocBase = {
     id: retour.retour_id,
     reference: retour.numero || retour.reference,
     date: retour.date_retour,

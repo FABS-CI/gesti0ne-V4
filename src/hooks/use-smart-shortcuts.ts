@@ -100,7 +100,7 @@ export function useSmartShortcuts(limit = 6): { shortcuts: DisplayShortcut[]; is
     .slice(0, Math.max(0, limit - pinned.length))
     .map<DisplayShortcut>((r) => ({ def: findShortcut(r.action_key)!, stat: r, pinned: false }));
 
-  let list = [...pinned, ...auto];
+  const list = [...pinned, ...auto];
 
   // Empty state fallback: use defaults if user has few stats
   if (list.length < 3) {

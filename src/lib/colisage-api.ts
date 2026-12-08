@@ -132,7 +132,7 @@ export async function getBLDetail(blId: string): Promise<BLDetail | null> {
       designation: l.designation,
       reference_produit: l.reference_produit,
       quantite: l.quantite,
-      cover_path: (l.produits as any)?.cover_path ?? null,
+      cover_path: l.produits?.cover_path ?? null,
     }));
     facture_reference = fact?.reference ?? null;
   }
@@ -216,6 +216,7 @@ export type ColisagePayload = {
 
 export type ColisRow = {
   colis_id: string;
+  poids?: number | null;
   reference: string;
   numero_carton: number | null;
   nb_cartons: number | null;
