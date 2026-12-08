@@ -148,7 +148,7 @@ export function UsersAdmin() {
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ((users.data ?? []) as any[]).filter((u) => {
+    return (users.data ?? []).filter((u) => {
       if (statutFilter !== "tous" && u.statut !== statutFilter) return false;
       if (roleFilter !== "tous" && !u.role_codes.includes(roleFilter)) return false;
       if (!q) return true;
@@ -235,7 +235,7 @@ export function UsersAdmin() {
     });
 
   const counters = useMemo(() => {
-    const all = (users.data ?? []) as any[];
+    const all = users.data ?? [];
     return {
       total: all.length,
       actifs: all.filter((u) => u.statut === "actif").length,

@@ -364,7 +364,7 @@ function FactureDetailPage() {
                   </TableCell>
                 </TableRow>
               ) : (
-                lignes.map((l: any) => (
+                lignes.map((l) => (
                   <TableRow key={l.ligne_id}>
                     <TableCell><ProduitLink produitId={l.produit_id} nom={l.designation} /></TableCell>
                     <TableCell className="text-right text-destructive">

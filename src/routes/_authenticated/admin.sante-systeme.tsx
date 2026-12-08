@@ -2,6 +2,7 @@ import { formatDateTime, formatTime } from "@/lib/format";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRoles } from "@/hooks/use-user-roles";
 import { audit } from "@/lib/audit-client";
@@ -50,8 +51,11 @@ function SanteSystemePage() {
       const startIso = start.toISOString();
       const last24 = new Date(Date.now() - 24 * 3600_000).toISOString();
 
-      const c = (t: string, filter?: (q: any) => any) => {
-        let q: any = supabase.from(t as any).select("*", { count: "exact", head: true });
+      // Comptages sur des tables nommées dynamiquement : client non typé par table.
+      const untyped = supabase as unknown as SupabaseClient;
+      type CountQuery = ReturnType<ReturnType<SupabaseClient["from"]>["select"]>;
+      const c = (t: string, filter?: (q: CountQuery) => CountQuery) => {
+        let q = untyped.from(t).select("*", { count: "exact", head: true });
         if (filter) q = filter(q);
         return q;
       };
@@ -482,7 +486,7 @@ function SanteSystemePage() {
             <div className="text-sm text-muted-foreground">Aucune alerte active</div>
           ) : (
             <div className="space-y-2">
-              {alerts.data!.map((a: any) => (
+              {alerts.data!.map((a) => (
                 <div key={a.id} className="flex items-start justify-between gap-3 rounded border p-2 text-sm">
                   <div>
                     <div className="font-medium">{a.title}</div>
@@ -520,7 +524,7 @@ function SanteSystemePage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {errors.data!.map((e: any) => (
+                {errors.data!.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="whitespace-nowrap text-xs">
                       {formatDateTime(e.occurred_at)}
@@ -555,7 +559,7 @@ function SanteSystemePage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(lastLogins.data ?? []).map((l: any) => (
+                {(lastLogins.data ?? []).map((l) => (
                   <TableRow key={l.id}>
                     <TableCell className="text-xs">{formatDateTime(l.created_at)}</TableCell>
                     <TableCell className="text-xs">{l.user_id ?? "—"}</TableCell>

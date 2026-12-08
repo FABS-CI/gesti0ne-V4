@@ -81,7 +81,10 @@ export async function exportProduitsPdf(filters: ExportFilters, canSeeSensitive:
     0,
   );
   const qte = all.reduce((s, x) => s + (Number(x.stock) || 0), 0);
-  const columnStyles: Record<number, any> = {
+  const columnStyles: Record<
+    number,
+    { cellWidth: number | "auto"; halign?: "center" | "right"; fontStyle?: "bold"; overflow?: "linebreak" }
+  > = {
     0: { cellWidth: 10, halign: "center", fontStyle: "bold" },
     1: { cellWidth: 22, fontStyle: "bold" },
     2: { cellWidth: "auto", overflow: "linebreak" },

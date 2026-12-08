@@ -51,7 +51,14 @@ export async function loadCartonBlPayload(colisId: string): Promise<PublicBlPayl
 
   const commandeId = bl.commande_id ?? colis.commande_id ?? null;
 
-  let commande: any = null;
+  let commande: {
+    client_nom: string | null;
+    etablissement: string | null;
+    representant_nom: string | null;
+    telephone: string | null;
+    ville: string | null;
+    adresse: string | null;
+  } | null = null;
   if (commandeId) {
     const { data } = await supabaseAdmin
       .from("commandes")
@@ -68,15 +75,18 @@ export async function loadCartonBlPayload(colisId: string): Promise<PublicBlPayl
       .select("produit_id, designation, quantite, reference_produit")
       .eq("commande_id", commandeId);
 
-    const rows = (data ?? []) as any[];
-    const ids = Array.from(new Set(rows.map((r) => r.produit_id).filter(Boolean)));
-    const produits = new Map<string, any>();
+    const rows = data ?? [];
+    const ids = Array.from(new Set(rows.map((r) => r.produit_id).filter((v): v is string => !!v)));
+    const produits = new Map<
+      string,
+      { reference: string | null; categorie: string | null; niveau: string | null; matiere: string | null }
+    >();
     if (ids.length) {
       const { data: prods } = await supabaseAdmin
         .from("produits")
         .select("produit_id, reference, categorie, niveau, matiere")
         .in("produit_id", ids);
-      for (const p of (prods ?? []) as any[]) produits.set(p.produit_id, p);
+      for (const p of prods ?? []) produits.set(p.produit_id, p);
     }
 
     lignes = rows.map((r) => {

@@ -96,7 +96,7 @@ export function LignesProduitsSection({
                       titre: l.designation, 
                       cover_path: l.produit_id ? l.cover_path : undefined, 
                       cover_thumb_path: l.produit_id ? l.cover_thumb_path : undefined
-                    } as any} 
+                    }} 
                     size="xs" 
                   />
                 </TableCell>

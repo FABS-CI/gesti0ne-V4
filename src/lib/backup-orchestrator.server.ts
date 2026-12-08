@@ -8,7 +8,7 @@ const KEEP_ARCHIVES = 30;
 /** Au-delà de ce délai, une sauvegarde « en cours » est considérée bloquée. */
 const STALE_MS = 60 * 60 * 1000;
 
-const db = () => supabaseAdmin.from("backups") as any;
+const db = () => supabaseAdmin.from("backups");
 
 /** Marque en échec les sauvegardes restées bloquées « en cours ». */
 export async function markStaleBackups() {

@@ -77,24 +77,25 @@ export async function listProduits(params: ListProduitsParams = {}) {
   if (error) throw error;
 
   // 1b. Calculate real stock from aggregated stocks_depots
-  const items = (data ?? []).map((p: any) => {
+  type ProduitListe = NonNullable<typeof data>[number] & { stock: number; dernier_prix_achat?: unknown[] };
+  const items = (data ?? []).map((p): ProduitListe => {
     const totalStock = (p.stocks_depots || []).reduce(
-      (sum: number, s: any) => sum + Number(s.quantite || 0),
+      (sum, s) => sum + Number(s.quantite || 0),
       0,
     );
     return { ...p, stock: totalStock };
   });
 
   if (items.length > 0) {
-    const productIds = items.map(p => p.produit_id || p.id);
+    const productIds = items.map((p) => p.produit_id).filter((v): v is string => !!v);
     const { data: purchaseData } = await supabase.rpc('get_derniers_prix_achat', {
       _produit_ids: productIds
     });
 
     if (purchaseData) {
-      const purchaseMap = new Map((purchaseData as any[]).map(pd => [pd.produit_id, pd]));
-      items.forEach((p: any) => {
-        const lastPurchase = purchaseMap.get(p.produit_id || p.id);
+      const purchaseMap = new Map(purchaseData.map((pd) => [pd.produit_id, pd]));
+      items.forEach((p) => {
+        const lastPurchase = p.produit_id ? purchaseMap.get(p.produit_id) : undefined;
         p.dernier_prix_achat = lastPurchase ? [lastPurchase] : [];
       });
     }

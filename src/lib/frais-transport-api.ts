@@ -57,9 +57,29 @@ export async function getRapportFraisTransport(
   } as never);
   if (error) throw error;
   // Le RPC renvoie les clés : facture, date_iso, client, type, transport, ville.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const r = (data ?? {}) as any;
-  const lignes: FraisTransportRapport["lignes"] = (r.lignes ?? []).map((l: any) => ({
+  type LigneRpc = {
+    facture_id?: string | null;
+    facture?: string | null;
+    reference?: string | null;
+    date_iso?: string | null;
+    date_facture?: string | null;
+    client?: string | null;
+    client_nom?: string | null;
+    type?: string | null;
+    type_frais_transport?: string | null;
+    transport?: number | null;
+    montant_frais_transport?: number | null;
+    statut?: string | null;
+    ville?: string | null;
+  };
+  type ClientRpc = { client_id?: string | null; client?: string | null; client_nom?: string | null; total?: number | null; nb?: number | null };
+  const r = (data ?? {}) as {
+    lignes?: LigneRpc[];
+    clients?: ClientRpc[];
+    kpi?: Partial<FraisTransportRapport["kpi"]>;
+    periodes?: FraisTransportRapport["periodes"];
+  };
+  const lignes: FraisTransportRapport["lignes"] = (r.lignes ?? []).map((l) => ({
     facture_id: l.facture_id ?? null,
     reference: l.facture ?? l.reference ?? null,
     date_facture: l.date_iso ?? l.date_facture ?? null,
@@ -69,7 +89,7 @@ export async function getRapportFraisTransport(
     statut: l.statut ?? null,
     ville: l.ville ?? null,
   }));
-  const clients = (r.clients ?? []).map((c: any) => ({
+  const clients = (r.clients ?? []).map((c) => ({
     client_id: c.client_id ?? null,
     client_nom: c.client ?? c.client_nom ?? NON_RENSEIGNE,
     total: Number(c.total ?? 0),

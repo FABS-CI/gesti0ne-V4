@@ -136,7 +136,7 @@ export function FNESettingsPanel() {
           {
             reference: "TEST",
             description: `Test ${template}`,
-            quantity: undefined as any,
+            quantity: undefined as unknown as number,
             amount: 1000,
             taxes: ["TVA"],
           },

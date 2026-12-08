@@ -1,4 +1,9 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { Json } from "@/integrations/supabase/types";
+
+/** Tables et fonction de dépendances parcourues par leur nom : client non typé par table. */
+const untyped = () => supabaseAdmin as unknown as SupabaseClient;
 import { sha256Hex, sortTablesByDependencies } from "./backup-verify";
 
 export const RESTORE_CONFIRMATION = "RESTAURER";
@@ -50,7 +55,7 @@ export async function orchestrateRestore(opts: {
       .eq("backup_id", opts.backupId)
       .single();
     if (!backup) throw new Error("Sauvegarde introuvable dans l'historique");
-    const b = backup as any;
+    const b = backup;
     if (b.storage_path && b.fichier_disponible) {
       const { data: blob, error } = await supabaseAdmin.storage.from("erp-backups").download(b.storage_path);
       if (error || !blob) throw new Error(`Archive introuvable dans le stockage : ${error?.message ?? ""}`);
@@ -76,9 +81,9 @@ export async function orchestrateRestore(opts: {
   const tableNames = Object.keys(zip.files)
     .filter((f) => f.startsWith("data/") && f.endsWith(".json"))
     .map((f) => f.slice(5, -5));
-  const { data: deps, error: depsErr } = await (supabaseAdmin.rpc as any)("list_public_fk_dependencies");
+  const { data: deps, error: depsErr } = await supabaseAdmin.rpc("list_public_fk_dependencies");
   if (depsErr) throw new Error(`Lecture des dépendances impossible : ${depsErr.message}`);
-  const ordered = sortTablesByDependencies(tableNames, (deps ?? []) as any);
+  const ordered = sortTablesByDependencies(tableNames, (deps ?? []) as Parameters<typeof sortTablesByDependencies>[1]);
 
   const report: RestoreReport = {
     dry_run: dryRun,
@@ -93,11 +98,11 @@ export async function orchestrateRestore(opts: {
     stopped_at: null,
   };
 
-  const rowsByTable = new Map<string, any[]>();
+  const rowsByTable = new Map<string, unknown[]>();
   for (const t of ordered) {
     const rows = JSON.parse(await zip.file(`data/${t}.json`)!.async("string"));
     rowsByTable.set(t, Array.isArray(rows) ? rows : []);
-    const { count, error } = await (supabaseAdmin.from(t as any) as any).select("*", { count: "exact", head: true });
+    const { count, error } = await untyped().from(t).select("*", { count: "exact", head: true });
     const base = error ? null : (count ?? 0);
     report.tables.push({
       table: t,
@@ -123,7 +128,7 @@ export async function orchestrateRestore(opts: {
       if (!rows.length) continue;
       const pk = getTablePK(t);
       for (let i = 0; i < rows.length; i += 500) {
-        const { error } = await (supabaseAdmin.from(t as any) as any).upsert(rows.slice(i, i + 500), { onConflict: pk });
+        const { error } = await untyped().from(t).upsert(rows.slice(i, i + 500), { onConflict: pk });
         if (error) {
           report.stopped_at = t;
           throw new Error(`Table ${t} : ${error.message}`);
@@ -142,7 +147,7 @@ export async function orchestrateRestore(opts: {
           email_confirm: true,
           user_metadata: u.user_metadata,
           app_metadata: u.app_metadata,
-        } as any);
+        });
         if (!error) {
           report.users.succes++;
           continue;
@@ -186,7 +191,7 @@ export async function orchestrateRestore(opts: {
     action: "backup_restore",
     table_name: "backups",
     record_id: opts.backupId || "external_upload",
-    new_values: report as any,
+    new_values: report as unknown as Json,
   });
 
   if (report.stopped_at)

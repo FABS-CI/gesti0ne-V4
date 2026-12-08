@@ -29,7 +29,8 @@ export type CommandeLigne = {
   total_ht_ligne?: number;
   cover_path?: string | null;
   cover_thumb_path?: string | null;
-  produits?: any | null;
+  /** Produit joint (couverture), quand la ligne est enrichie. */
+  produits?: { produit_id?: string; cover_path?: string | null; cover_thumb_path?: string | null } | null;
 };
 
 export type Commande = {
@@ -234,7 +235,7 @@ export async function getCommandeLignes(commandeId: string) {
     .from("produits")
     .select("produit_id, cover_path, cover_thumb_path")
     .in("produit_id", ids);
-  const map = new Map<string, any>((prods ?? []).map((p: any) => [p.produit_id, p]));
+  const map = new Map((prods ?? []).map((p) => [p.produit_id, p]));
   return lignes.map((l) => {
     const p = l.produit_id ? map.get(l.produit_id) : null;
     return {

@@ -21,7 +21,7 @@ export type Notification = {
   document_reference?: string | null;
   lien?: string | null;
   priorite?: string | null;
-  metadata?: any;
+  metadata?: Record<string, unknown> | null;
 };
 
 export type TypeNotif = "info" | "succes" | "alerte" | "erreur";

@@ -136,7 +136,7 @@ function AuthPage() {
             email: emailVal,
             password: passwordVal,
           }),
-        )) as any;
+        ));
         if (error) throw error;
         signInData = data;
       } catch (err) {

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- script d'essai hors build : lignes SQL brutes (pg), non typées */
 import { Client } from "pg";
 import { randomUUID } from "node:crypto";
 import { disposableDatabaseUrl } from "../src/test/disposable-database";

@@ -234,7 +234,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       if (mode === "create" && typeof values.auto_validate !== "boolean") {
         throw new Error("Choisissez « Valider la facture » ou « Mettre en attente »");
       }
-      const payload: any = {
+      const payload = {
         date_commande: values.date_commande,
         client_id: values.client_id,
         client_nom: values.client_nom || selectedClient?.nom || values.etablissement || null,
@@ -270,7 +270,8 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
         })),
       };
       if (mode === "edit" && commandeId) return modifierCommande(commandeId, payload);
-      return creerCommande({ ...payload, idempotency_key: idempotencyKey });
+      // En création, auto_validate est déjà vérifié booléen plus haut.
+      return creerCommande({ ...payload, auto_validate: payload.auto_validate === true, idempotency_key: idempotencyKey });
     },
     onSuccess: async (created, submittedValues) => {
       if (mode === "create") void draft.markConverted();
@@ -382,7 +383,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
         produit_id: "",
         reference_produit: "",
         designation: "",
-        quantite: form.getValues(`lignes.${index}.quantite`) as any,
+        quantite: form.getValues(`lignes.${index}.quantite`),
         prix_unitaire: 0,
         remise_pct: form.getValues(`lignes.${index}.remise_pct`) || 0,
         stock_produit: null,
@@ -407,7 +408,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       produit_id: p.produit_id,
       reference_produit: p.reference,
       designation: p.titre,
-      quantite: form.getValues(`lignes.${index}.quantite`) as any,
+      quantite: form.getValues(`lignes.${index}.quantite`),
       prix_unitaire: p.prix_vente,
       remise_pct: form.getValues(`lignes.${index}.remise_pct`) || 0,
       stock_produit: typeof p.stock === "number" ? p.stock : null,
