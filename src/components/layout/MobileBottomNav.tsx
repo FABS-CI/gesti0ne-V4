@@ -17,7 +17,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Navigation principale mobile"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 bg-[#111827] pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {tabs.map(({ url, label }) => {
         const active = isActive(url);
@@ -25,16 +25,15 @@ export function MobileBottomNav() {
           <Link
             key={url}
             to={url}
-            className="relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-xs font-medium transition-colors"
-            style={{
-              color: active ? "#60A5FA" : "#CBD5E1",
-            }}
+            className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-xs font-medium transition-colors ${
+              active ? "text-sidebar-mark" : "text-sidebar-foreground"
+            }`}
           >
             <span className="truncate leading-none">{label}</span>
             {active && (
               <span
                 aria-hidden
-                className="absolute left-1/2 top-0 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-primary"
+                className="absolute left-1/2 top-0 h-[3px] w-10 -translate-x-1/2 rounded-b-full bg-sidebar-mark"
               />
             )}
           </Link>
@@ -44,7 +43,7 @@ export function MobileBottomNav() {
         type="button"
         aria-label="Ouvrir le menu"
         onClick={() => setOpenMobile(true)}
-        className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-xs font-medium text-muted-foreground"
+        className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-xs font-medium text-sidebar-foreground"
       >
         <span className="leading-none">Menu</span>
       </button>

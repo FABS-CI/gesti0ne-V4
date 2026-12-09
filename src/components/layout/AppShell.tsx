@@ -103,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <AppSidebar />
           </AutoHideSidebarSlot>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="app-shell-header sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-3 pt-[var(--safe-area-top)] sm:px-4">
+            <header className="app-shell-header topbar-nuit sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-sidebar-border bg-sidebar px-3 pt-[var(--safe-area-top)] sm:px-4">
               <SidebarTrigger className="h-9 w-9 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Réduire ou développer le menu" />
               <Topbar />
             </header>

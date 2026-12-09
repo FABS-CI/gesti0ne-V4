@@ -37,7 +37,8 @@ const TableHeader = React.forwardRef<
   <thead
     ref={ref}
     className={cn(
-      "sticky top-0 z-10 bg-surface-subtle",
+      // Bleu très clair (#EEF1F8 = muted), choix du 09/12/2026.
+      "sticky top-0 z-10 bg-muted",
       "[&_tr]:border-b [&_tr]:border-border/60",
       "h-11", // Largeur fixe cohérente pour les headers
       className,
@@ -98,7 +99,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      "h-10 px-3 text-left align-middle text-xs font-semibold text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className,
     )}
     {...props}

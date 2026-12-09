@@ -254,6 +254,30 @@
   --action-foreground: #1c1917;
 }
 
+/*
+ * Barre du haut bleu nuit (même fond que le menu). Les jetons sont redéfinis
+ * pour ses seuls enfants (recherche, exercice, cloche, avatar) : texte clair,
+ * survols et champs bleu nuit éclairci, focus menthe. Popovers et dialogues
+ * s'ouvrent hors de la barre (portail) et gardent le thème clair.
+ */
+.topbar-nuit {
+  --card: var(--sidebar);
+  --card-foreground: #ffffff;
+  --foreground: #ffffff;
+  --muted-foreground: #c9d1e6;
+  --background: #17224a;
+  --muted: #1a244c;
+  --secondary: #1a244c;
+  --secondary-foreground: #ffffff;
+  --accent: #1a244c;
+  --accent-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #0b1640;
+  --border: #2a3560;
+  --input: #5c6a9a; /* contour du champ de recherche : 3,3:1 sur la barre */
+  --ring: #3ddc97;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
