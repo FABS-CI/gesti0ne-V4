@@ -53,7 +53,7 @@ export function SidebarBrandHeader({ compact = false }: { compact?: boolean }) {
           className={cn(
             "absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md transition-colors",
             "hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-            auto.pinned ? "text-sidebar-primary" : "text-sidebar-foreground/50",
+            auto.pinned ? "text-sidebar-mark" : "text-sidebar-foreground/50",
           )}
         >
           <Pin

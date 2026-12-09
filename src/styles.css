@@ -99,7 +99,17 @@
 }
 
 /*
- * Identité FABS-CI GEST-PRO — style 3 (choix du 08/12/2026), une seule palette.
+ * Identité GESTI-ONE — Bleu nuit #0B1640 / Blanc / Menthe #3DDC97 (choix du
+ * 09/12/2026, remplace le style 3).
+ *  - Surfaces : #F4F6FA (fond), blanc (cartes) ; bordures #E2E8F0 ; texte bleu nuit.
+ *  - primary = bleu nuit (liens, éléments actifs, titres) ; menu latéral bleu nuit.
+ *  - action = menthe, réservé au bouton principal, TOUJOURS avec texte bleu nuit
+ *    (9,9:1) ; texte blanc sur menthe = 1,77:1, illisible.
+ *  - Vert / orange / rouge / violet / gris : uniquement pour un statut. Les
+ *    hausses du tableau de bord utilisent le vert de statut, pas le menthe
+ *    (menthe et vert statut trop proches : 1,44:1).
+ *  - Les PDF ne suivent pas ce thème (charte-documents.ts).
+ * Style 3 (08/12/2026, remplacé) :
  *  - Surfaces : blanc et gris neutre très clair ; texte anthracite.
  *  - primary = bleu nuit institutionnel (liens, références, éléments actifs).
  *  - action = orange FABS-CI foncé #C2410C (texte blanc 5,2:1), réservé au
@@ -124,25 +134,27 @@
   /* Orange de la marque FABS-CI : réservé au logo. */
   --fabsci-orange: #e9530d;
   --radius: 0.75rem;
-  --background: #f7f7f6;
-  --foreground: #24272c;
+  --background: #f4f6fa;
+  --foreground: #0b1640;
   --card: #ffffff;
-  --card-foreground: #24272c;
+  --card-foreground: #0b1640;
   --popover: #ffffff;
-  --popover-foreground: #24272c;
-  --primary: #1e2a78;
+  --popover-foreground: #0b1640;
+  --primary: #0b1640;
   --primary-foreground: #ffffff;
-  --action: #c2410c;
-  --action-foreground: #ffffff;
-  --secondary: #f1f1ef;
-  --secondary-foreground: #24272c;
-  --muted: #f1f1ef;
-  --muted-foreground: #5e636b;
-  --accent: #f1f1ef;
-  --accent-foreground: #24272c;
-  --border: #e2e2df;
-  --input: #d2d2ce;
-  --ring: rgb(194 65 12 / 0.45);
+  /* Menthe : texte bleu nuit obligatoire (blanc sur menthe = 1,77:1). */
+  --action: #3ddc97;
+  --action-foreground: #0b1640;
+  --secondary: #eef1f8;
+  --secondary-foreground: #0b1640;
+  --muted: #eef1f8;
+  --muted-foreground: #5b6578;
+  --accent: #eef1f8;
+  --accent-foreground: #0b1640;
+  --border: #e2e8f0;
+  --input: #cbd3e1;
+  /* Menthe foncé : le menthe pur sur blanc (1,77:1) ne se voit pas comme contour de focus. */
+  --ring: #1f9d6a;
   --success: oklch(0.5165 0.1095 156.4);
   --warning: oklch(0.4987 0.1029 72.1);
   --destructive: oklch(0.5138 0.1918 27.6);
@@ -159,28 +171,28 @@
   --danger-soft-foreground: oklch(0.5138 0.1918 27.6);
   --info-soft: oklch(0.9500 0.0170 254.0);
   --info-soft-foreground: oklch(0.4158 0.1015 254.4);
-  --neutral-soft: #eeedea;
+  --neutral-soft: #f1f5f9;
   --neutral-soft-foreground: oklch(0.4461 0.0263 256.8);
-  --surface-subtle: #fafaf9;
-  --segment: #ebebe8;
-  --chart-1: #1e2a78;
+  --surface-subtle: #f8fafc;
+  --segment: #e8ecf4;
+  --chart-1: #0b1640;
   --chart-soft: #a9b0d4;
-  --chart-2: #a9b0d4;
+  --chart-2: #3ddc97;
   --chart-3: #4b5596;
-  --chart-4: #9a9a95;
-  --chart-5: #d6d6d2;
-  --shadow-card: 0 1px 2px rgb(36 39 44 / 0.04);
+  --chart-4: #94a3b8;
+  --chart-5: #cbd5e1;
+  --shadow-card: 0 1px 2px rgb(11 22 64 / 0.05);
 
-  /* Menu latéral clair (style 3) : élément actif gris + repère orange du logo */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #3a3f47;
-  --sidebar-primary: #efefec;
-  --sidebar-primary-foreground: #24272c;
-  --sidebar-accent: #f5f5f3;
-  --sidebar-accent-foreground: #24272c;
-  --sidebar-border: #e2e2df;
-  --sidebar-ring: rgb(194 65 12 / 0.45);
-  --sidebar-mark: #e9530d;
+  /* Menu latéral bleu nuit : textes clairs, élément actif teinté menthe + repère menthe */
+  --sidebar: #0b1640;
+  --sidebar-foreground: #c9d1e6;
+  --sidebar-primary: #12324c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1a244c;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1d2850;
+  --sidebar-ring: #3ddc97;
+  --sidebar-mark: #3ddc97;
 }
 
 .dark {
