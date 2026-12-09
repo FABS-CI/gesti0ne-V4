@@ -83,7 +83,8 @@ export function CommandesBarChart({ data }: { data: CAPoint[] }) {
         <Bar
           dataKey="nb"
           name="Commandes"
-          fill="var(--chart-soft)"
+          fill="var(--chart-2)"
+          stroke="var(--chart-2-edge)"
           radius={[6, 6, 0, 0]}
           animationDuration={800}
           animationEasing="ease-out"

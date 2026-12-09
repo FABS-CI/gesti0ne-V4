@@ -69,6 +69,7 @@
   --color-ring-offset-background: var(--background);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
+  --color-chart-2-edge: var(--chart-2-edge);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
@@ -178,6 +179,8 @@
   --chart-1: #0b1640;
   --chart-soft: #a9b0d4;
   --chart-2: #3ddc97;
+  /* Liseré menthe foncé : le menthe seul sur blanc (1,77:1) se distingue mal. */
+  --chart-2-edge: #1f9d6a;
   --chart-3: #4b5596;
   --chart-4: #94a3b8;
   --chart-5: #cbd5e1;
@@ -236,6 +239,7 @@
   --chart-1: oklch(0.72 0.08 210);
   --chart-soft: oklch(0.45 0.05 212);
   --chart-2: oklch(0.45 0.05 212);
+  --chart-2-edge: oklch(0.6 0.06 214);
   --chart-3: oklch(0.6 0.06 214);
   --chart-4: oklch(0.45 0.04 230);
   --chart-5: oklch(0.35 0.03 230);
