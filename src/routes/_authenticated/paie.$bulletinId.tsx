@@ -152,7 +152,7 @@ function BulletinDetailPage() {
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-muted-foreground">
+              <thead className="bg-muted text-foreground">
                 <tr className="border-b text-left">
                   <th className="py-1 pr-2">N°</th>
                   <th className="py-1 pr-2">Désignation</th>

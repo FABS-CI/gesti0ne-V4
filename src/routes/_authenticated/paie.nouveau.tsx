@@ -219,7 +219,7 @@ function NouveauBulletinPage() {
           <CardHeader><CardTitle className="text-base">Aperçu du bulletin</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
             <table className="w-full border border-border text-xs tabular-nums">
-              <thead className="bg-muted/50">
+              <thead className="bg-muted text-foreground">
                 <tr className="[&>th]:border-x [&>th]:border-border [&>th]:px-2 [&>th]:py-1.5 [&>th]:text-left">
                   <th>N°</th><th>Désignation</th><th className="text-right">Nbre.</th><th className="text-right">Base</th>
                   <th className="text-right">Taux</th><th className="text-right">Gains</th><th className="text-right">Retenues</th>

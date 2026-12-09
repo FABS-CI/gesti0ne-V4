@@ -36,7 +36,7 @@ export function ColisPickerTable({
   return (
     <div className="overflow-auto max-h-[60vh] border-t">
       <table className="w-full text-xs">
-        <thead className="bg-muted/50 sticky top-0">
+        <thead className="bg-muted text-foreground sticky top-0">
           <tr>
             <th className="p-2 w-8"></th>
             <th className="p-2 text-left">N° carton</th>

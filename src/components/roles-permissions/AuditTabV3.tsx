@@ -54,7 +54,7 @@ export function AuditTabV3() {
       ) : (
         <ScrollArea className="h-[62vh]">
           <table className="w-full text-sm table-zebra-orange table-print-borders">
-            <thead className="sticky top-0 bg-background border-b shadow-sm">
+            <thead className="sticky top-0 bg-muted text-foreground border-b shadow-sm">
               <tr className="text-left">
                 <th className="py-2 font-medium">Date</th>
                 <th className="py-2 font-medium">Auteur</th>
