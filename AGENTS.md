@@ -52,3 +52,4 @@
 
 - Client-balance loaders (Relevé, État de compte, Nouveau paiement) filter invoices with `factureCompteDansSolde`; receipt "Solde avant" comes only from `loadSoldeAvantRecu` (`src/lib/paiements/recu-solde.ts`, prior validated allocations to the invoice) for both downloaded and QR receipts; refund card refreshes via `invalidateFacture`. Why: same rule as `solde_client_calcule`, one receipt calculation, no stale balances.
 - Order-edit stock uses `commandeStockDisponible` over physical stock plus saved quantities after validation, with the saved depot locked; query cache retains physical stock. Why: mirror the SQL quantity delta without crediting drafts or changing actual inventory.
+- Workflow approver notifications use `has_permission_v2` over unique profiles and exclude the requester and exempt Super Admins; never join legacy RBAC v2 IDs. Why: recipients follow effective RBAC v3 permissions without duplicate notifications or nonexistent columns.
