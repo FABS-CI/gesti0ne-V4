@@ -115,7 +115,7 @@ export class BonReceptionDocument extends BaseDocument {
     y = this.drawTableau(y - 14);
     y = this.drawRecapitulatif(y - 16);
     y = this.drawObservations(y - 16);
-    this.drawSignatures(y - 18);
+    this.drawZonesSignature(y - 18);
     this.drawPied();
   }
 
@@ -330,7 +330,7 @@ export class BonReceptionDocument extends BaseDocument {
   }
 
   /** Trois zones de signature, sans cadre. */
-  private drawSignatures(yStart: number): number {
+  private drawZonesSignature(yStart: number): number {
     const { bold, regular } = this.fonts;
     const H = 104;
     const y = this.ensure(yStart, H, BAS_BLOCS);
