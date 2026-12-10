@@ -12,7 +12,10 @@ type LignePdf = Pick<
 const codeProduit = (produits: unknown) =>
   (produits as { reference?: string | null } | null | undefined)?.reference || undefined;
 
-export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): DocBase {
+/** Données du BR : celles du document, plus l'horodatage et la référence du fournisseur. */
+export type AchatPdfData = DocBase & { createdAt?: string; referenceFournisseur?: string };
+
+export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): AchatPdfData {
   // Totaux recalculés depuis les lignes (Audit points 7 et 10) : sous-total brut, puis
   // remise sur lignes, pour que la remise apparaisse en colonne et dans le récapitulatif.
   const totalBrut = lignes.reduce((s, l) => s + Number(l.quantite) * Number(l.prix_unitaire), 0);
@@ -28,6 +31,9 @@ export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): DocBase {
     br_id: achat.achat_id,
     reference: achat.reference,
     date: achat.date_achat,
+    // Heure de réception du BR : toujours celle de l'enregistrement, jamais de l'impression.
+    ...(achat.created_at ? { createdAt: achat.created_at } : {}),
+    ...(achat.reference_fournisseur ? { referenceFournisseur: achat.reference_fournisseur } : {}),
     clientNom: achat.fournisseurs?.raison_sociale ?? "—",
     codeClient: achat.fournisseurs?.reference ?? achat.reference_fournisseur ?? undefined,
     clientTel: achat.fournisseurs?.telephone ?? undefined,
