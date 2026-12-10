@@ -2,7 +2,11 @@
 
 ## Notifications d’approbation — 10 décembre 2026
 - [x] Vérifier la fonction en service et corriger la sélection des approbateurs sans changer les demandes existantes
-- [x] Huit tests du vrai déclencheur SQL réussis dans une base en mémoire ; fonction appliquée confirmée par lecture en base, sans créer de demande réelle
+- [x] Huit tests initiaux du vrai déclencheur SQL réussis dans une base en mémoire ; fonction appliquée confirmée par lecture en base
+- [x] Vérifier les dix chemins de création, la cloche, le centre, le temps réel et les deux traitements de retard : toutes les créations passent par le déclencheur commun
+- [x] Contrôle connecté avec un compte de test : quatre approbateurs réels + le test = cinq notifications, affichage cloche et centre sans erreur ; demande, notifications, rôle et profil de test tous supprimés
+- [x] Migration 0142 : rappels de retard alignés sur les droits actifs, demandeur et Super Admin exclus, demandes closes inchangées ; simulation réelle annulée après contrôle
+- [x] Migration 0143 : escalade Direction/Super Admin avec paramètres et document lié corrigés ; simulation réelle annulée après contrôle ; quinze tests réussis et compilation sans erreur
 
 ## Modification commande — 4 décembre 2026
 - [x] Corriger le contrôle écran : stock du dépôt + quantités initiales après validation, sans modifier le stock enregistré

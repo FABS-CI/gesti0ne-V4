@@ -1,564 +1,383 @@
-// BON DE RÉCEPTION — document logistique ÉDITIONS FABS-CI (A4 portrait, pdf-lib).
-//
-// Modèle PROPRE au bon de réception : il hérite seulement des outils du moteur
-// (polices, logo, filigrane, texte à la ligne) et redéfinit l'en-tête, le pied, le
-// tableau et les blocs. Aucun autre document ne passe par ce fichier, et celui-ci ne
-// modifie aucun composant partagé.
-//
-// Aucun montant : ni P.U., ni total, ni montant en lettres. Les couleurs viennent de la
-// charte commune (`CHARTE`), jamais de valeurs répétées ici.
-//
-// Pagination : en-tête sur la première page seulement, pied de page sur la dernière
-// seulement, en-tête de tableau répété, aucune ligne d'article coupée entre deux pages.
+// PDF « BON DE RÉCEPTION » (approvisionnements) : mise en page propre à ce
+// document. En-tête sur la première page, pied sur la dernière, aucun montant.
+// Couleurs : uniquement CHARTE (charte-documents.ts) et les teintes neutres de BaseDocument.
+import type { PDFFont } from "pdf-lib";
 import { COMPANY } from "@/lib/company";
-import { formatDocumentReference } from "@/lib/document-reference";
-import { formatDate } from "@/lib/format";
-import {
-  BaseDocument,
-  BODY,
-  COLORS,
-  CONTENT_W,
-  MARGINS,
-  PAGE,
-  roundedRect,
-  type DocBase,
-  type DocTotals,
-} from "./base-document";
 import { CHARTE, isZebraRow } from "./charte-documents";
+import { BaseDocument, BODY, COLORS, CONTENT_W, MARGINS, PAGE, roundedRect } from "./base-document";
 import {
-  ETAT_RECEPTION_LABEL,
-  etatReception,
-  formatQte,
-  totauxReception,
-  type BonReceptionData,
+  BR_TITRE,
+  ETATS_RECEPTION,
+  formatQuantite,
+  formatQuantiteCellule,
+  formatQuantiteRecap,
   type BonReceptionLigne,
+  type BonReceptionModel,
 } from "./bon-reception-model";
 
-/** Plus bas point d'une ligne de tableau sur une page qui n'est pas la dernière. */
-const BAS_PAGE = 40;
-/** Au-dessus du pied de page (trait à y = 70) : limite des blocs de fin de document. */
-const BAS_AVEC_PIED = 84;
-/** Haut du contenu sur une page sans en-tête. */
-const HAUT_PAGE_SUITE = PAGE.h - 40;
-/** Haut du contenu sur la première page, sous l'en-tête (trait à y = PAGE.h - 95). */
-const HAUT_PAGE_1 = PAGE.h - 112;
+type Align = "left" | "center";
+type Colonne = { lignes: string[]; width: number; align: Align; valeur: (l: BonReceptionLigne) => string };
 
-const TOTAUX_VIDES: DocTotals = { sousTotal: 0, totalAPayer: 0, montantLettres: "" };
+const QTE_W = 68;
+const COLONNES: Colonne[] = [
+  { lignes: ["N°"], width: 30, align: "center", valeur: (l) => String(l.num) },
+  { lignes: ["CODE"], width: 82, align: "left", valeur: (l) => l.code },
+  { lignes: ["DÉSIGNATION"], width: CONTENT_W - 30 - 82 - QTE_W * 3, align: "left", valeur: (l) => l.designation },
+  { lignes: ["QTÉ", "COMMANDÉE"], width: QTE_W, align: "center", valeur: (l) => formatQuantiteCellule(l.qteCommandee) },
+  { lignes: ["QTÉ", "REÇUE"], width: QTE_W, align: "center", valeur: (l) => formatQuantite(l.qteRecue) },
+  { lignes: ["QTÉ", "REFUSÉE"], width: QTE_W, align: "center", valeur: (l) => formatQuantiteCellule(l.qteRefusee) },
+];
 
-/** Enveloppe minimale attendue par le moteur ; aucun montant n'y figure. */
-function versDocBase(br: BonReceptionData): DocBase {
-  return {
-    id: br.id,
-    type: "Bon de Réception",
-    reference: br.reference,
-    date: br.date,
-    heure: br.heure,
-    client: { nom: br.fournisseur.nom },
-  };
-}
+/** Haut du contenu : sous l'en-tête (page 1) ou près du bord (pages suivantes). */
+const TOP_PAGE_1 = PAGE.h - 108;
+const TOP_SUITE = PAGE.h - 34;
+/** Limite basse d'une ligne de tableau (aucun pied sur les pages intermédiaires). */
+const BAS_TABLEAU = 40;
+/** Limite basse des blocs de fin : au-dessus du pied de la dernière page. */
+const BAS_BLOCS = 84;
+const HEADER_H = 26;
+const CELL_SIZE = 10;
+const CELL_LH = 12;
+const PAD = 5;
 
 export class BonReceptionDocument extends BaseDocument {
-  private readonly br: BonReceptionData;
+  model: BonReceptionModel;
+  private encodables: Set<number> | null = null;
 
-  constructor(br: BonReceptionData) {
-    super(versDocBase(br), TOTAUX_VIDES);
-    this.br = br;
+  constructor(model: BonReceptionModel) {
+    super(
+      { id: model.id, type: "Bon de Réception", reference: model.reference, date: model.dateReception, client: { nom: model.fournisseur.nom } },
+      { sousTotal: 0, totalAPayer: 0, montantLettres: "" },
+    );
+    this.model = model;
   }
 
-  // ── Pages ──────────────────────────────────────────────────────────────────
-
-  /** Cadre et filigrane sur chaque page ; l'en-tête seulement sur la première. */
-  drawChrome() {
+  /** Chaque page : cadre et filigrane seulement. En-tête et pied sont posés à part. */
+  override drawChrome() {
     this.drawFrame();
     this.drawWatermark();
-    if (this.doc.getPageCount() === 1) this.drawHeader();
-    // Pas de pied ici : il n'est posé que sur la dernière page (voir drawContent).
   }
 
-  /** Écrit un texte (noir par défaut) ; seul point d'entrée du texte du bon. */
-  private texte(
-    t: string,
-    x: number,
-    y: number,
-    size: number,
-    gras = false,
-    color = BODY.donnee,
-  ) {
-    this.page.drawText(t, { x, y, size, font: gras ? this.fonts.bold : this.fonts.regular, color });
-  }
-
-  private largeur(t: string, size: number, gras = false) {
-    return (gras ? this.fonts.bold : this.fonts.regular).widthOfTextAtSize(t, size);
-  }
-
-  private lignesTexte(t: string, width: number, size: number, gras = false) {
-    return this.wrapText(t, width, size, gras ? this.fonts.bold : this.fonts.regular);
-  }
-
-  // ── A. En-tête ─────────────────────────────────────────────────────────────
-
-  drawHeader() {
-    const yTop = PAGE.h - 25;
-
-    if (this.logoImg) {
-      const h = 50;
-      const w = (this.logoImg.width / this.logoImg.height) * h;
-      this.page.drawImage(this.logoImg, { x: MARGINS.x, y: yTop - h, width: w, height: h });
-      this.texte(COMPANY.slogan, MARGINS.x, yTop - h - 11, 7.5, true);
+  /** Remplace les caractères que la police ne sait pas écrire (jamais d'échec de génération). */
+  private safe(text: string): string {
+    if (!this.encodables) this.encodables = new Set(this.fonts.regular.getCharacterSet());
+    const set = this.encodables;
+    let out = "";
+    for (const ch of text.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[\r\n\t]+/g, " ")) {
+      out += set.has(ch.codePointAt(0) ?? 0) ? ch : "?";
     }
-
-    const titre = "BON DE RÉCEPTION";
-    const tSize = 20;
-    this.page.drawText(titre, {
-      x: (PAGE.w - this.largeur(titre, tSize, true)) / 2,
-      y: yTop - 30,
-      size: tSize,
-      font: this.fonts.bold,
-      color: CHARTE.contour,
-    });
-
-    // Numéro, date et heure : colonne de droite.
-    const refAffichee = formatDocumentReference(this.data.reference);
-    const refTexte = `N° ${refAffichee}`;
-    const boiteW = 140;
-    const boiteX = PAGE.w - MARGINS.x - boiteW;
-    this.page.drawRectangle({
-      x: boiteX,
-      y: yTop - 18,
-      width: boiteW,
-      height: 18,
-      borderColor: CHARTE.enTete,
-      borderWidth: 0.8,
-    });
-    this.texte(refTexte, boiteX + (boiteW - this.largeur(refTexte, 9.5, true)) / 2, yTop - 12.5, 9.5, true);
-
-    const date = this.formatDateReception(this.data.date);
-    const details: Array<[string, string]> = [["Date de réception", date]];
-    if (this.data.heure) details.push(["Heure de réception", this.data.heure]);
-    details.forEach(([lib, val], i) => {
-      const y = yTop - 34 - i * 14;
-      this.texte(`${lib} :`, boiteX, y, 8);
-      this.texte(val, PAGE.w - MARGINS.x - this.largeur(val, 9.5, true), y, 9.5, true);
-    });
-
-    this.page.drawLine({
-      start: { x: MARGINS.x, y: yTop - 70 },
-      end: { x: PAGE.w - MARGINS.x, y: yTop - 70 },
-      color: CHARTE.enTete,
-      thickness: 1,
-    });
+    return out;
   }
 
-  private formatDateReception(d: string) {
-    if (!d) return "—";
-    if (/^\d{2}\/\d{2}\/\d{4}$/.test(d)) return d;
-    const out = formatDate(d);
-    return out === "—" ? d : out;
+  private text(t: string, x: number, y: number, size: number, font: PDFFont, color = BODY.donnee) {
+    if (!t) return;
+    this.page.drawText(this.safe(t), { x, y, size, font, color });
   }
 
-  // ── Pied de page (dernière page seulement) ─────────────────────────────────
-
-  drawFooter() {
-    const yBot = 50;
-    const taille = 7.5;
-    this.page.drawLine({
-      start: { x: MARGINS.x, y: 70 },
-      end: { x: PAGE.w - MARGINS.x, y: 70 },
-      thickness: 0.8,
-      color: CHARTE.enTete,
-    });
-
-    this.texte("ÉDITIONS FABS-CI", MARGINS.x, yBot, taille + 0.5, true);
-    this.texte("BP 693 Bingerville – Côte d'Ivoire", MARGINS.x, yBot - 9, taille);
-    this.texte(`RCCM : ${COMPANY.rccm}`, MARGINS.x, yBot - 18, taille);
-    this.texte(`NCC : ${COMPANY.ncc}`, MARGINS.x, yBot - 27, taille);
-
-    const cx = MARGINS.x + CONTENT_W * 0.45;
-    this.texte("CONTACT", cx, yBot, taille + 0.5, true);
-    this.texte("Tél. : +225 07 59 73 71 23 / 01 50 48 51 88", cx, yBot - 9, taille);
-    const libelle = "Email : ";
-    const lw = this.largeur(libelle, taille);
-    const mail1 = "edition693fabs@gmail.com";
-    const mail2 = "info@editions-fabsci.net";
-    this.texte(libelle, cx, yBot - 18, taille);
-    this.texte(mail1, cx + lw, yBot - 18, taille);
-    this.texte(mail2, cx + lw, yBot - 27, taille);
-    this.addMailtoLink(mail1, cx + lw, yBot - 18, taille);
-    this.addMailtoLink(mail2, cx + lw, yBot - 27, taille);
+  private width(t: string, size: number, font: PDFFont) {
+    return font.widthOfTextAtSize(this.safe(t), size);
   }
 
-  // ── B. Fournisseur ─────────────────────────────────────────────────────────
-
-  private drawFournisseur(y: number): number {
-    const f = this.br.fournisseur;
-    const pad = 10;
-    const colGap = 14;
-    const colW = (CONTENT_W - pad * 2 - colGap) / 2;
-
-    // Champs affichés seulement s'ils existent : on n'invente rien.
-    const champs: Array<[string, string]> = [];
-    const ajout = (lib: string, v?: string) => {
-      if (v && v.trim()) champs.push([lib, v.trim()]);
-    };
-    ajout("Ville", f.ville);
-    ajout("Représentant", f.representant);
-    ajout("Téléphone", f.telephone);
-    ajout("Adresse", f.adresse);
-    ajout("Réf. document fournisseur", f.refDocument);
-
-    const nom = this.lignesTexte(f.nom || "—", CONTENT_W - pad * 2, 12, true);
-    const cellules = champs.map(([lib, val]) => ({
-      lib,
-      lignes: this.lignesTexte(val, colW, 9.5, true),
-    }));
-    const hCell = (c: { lignes: string[] }) => 11 + c.lignes.length * 11.5 + 3;
-    const rangees: Array<typeof cellules> = [];
-    for (let i = 0; i < cellules.length; i += 2) rangees.push(cellules.slice(i, i + 2));
-    const hRangees = rangees.map((r) => Math.max(...r.map(hCell)));
-
-    const hBoite =
-      pad + 10 + nom.length * 14 + 4 + hRangees.reduce((s, h) => s + h, 0) + pad - 3;
-
-    this.reserver(hBoite + 8, y);
-    y = this.yCourant;
-
-    roundedRect(this.page, MARGINS.x, y - hBoite, CONTENT_W, hBoite, 6, {
-      color: CHARTE.zebra,
-      borderColor: CHARTE.traitInterne,
-      borderWidth: 0.6,
-    });
-
-    let cy = y - pad - 8;
-    this.texte("FOURNISSEUR", MARGINS.x + pad, cy, 8, true, CHARTE.enTete);
-    cy -= 15;
-    nom.forEach((l) => {
-      this.texte(l, MARGINS.x + pad, cy, 12, true);
-      cy -= 14;
-    });
-    cy -= 2;
-    rangees.forEach((r, i) => {
-      r.forEach((c, k) => {
-        const cx = MARGINS.x + pad + k * (colW + colGap);
-        this.texte(c.lib, cx, cy, 7.5, false, BODY.ardoise);
-        c.lignes.forEach((l, j) => this.texte(l, cx, cy - 11 - j * 11.5, 9.5, true));
-      });
-      cy -= hRangees[i];
-    });
-
-    return y - hBoite - 14;
-  }
-
-  // ── C. Tableau des articles ────────────────────────────────────────────────
-
-  private colonnes() {
-    const num = 28;
-    const code = 76;
-    const cmd = 70;
-    const recue = 62;
-    const refusee = 62;
-    const designation = CONTENT_W - num - code - cmd - recue - refusee;
-    return [
-      { key: "num", label: ["N°"], width: num, align: "centre" as const },
-      { key: "code", label: ["CODE"], width: code, align: "gauche" as const },
-      { key: "designation", label: ["DÉSIGNATION"], width: designation, align: "gauche" as const },
-      { key: "cmd", label: ["QTÉ", "COMMANDÉE"], width: cmd, align: "droite" as const },
-      { key: "recue", label: ["QTÉ", "REÇUE"], width: recue, align: "droite" as const },
-      { key: "refusee", label: ["QTÉ", "REFUSÉE"], width: refusee, align: "droite" as const },
-    ];
-  }
-
-  private drawEnteteTableau(y: number): number {
-    const cols = this.colonnes();
-    const h = 26;
-    this.page.drawRectangle({
-      x: MARGINS.x,
-      y: y - h,
-      width: CONTENT_W,
-      height: h,
-      color: CHARTE.enTete,
-      borderColor: CHARTE.contour,
-      borderWidth: 0.8,
-    });
-    let x = MARGINS.x;
-    cols.forEach((c, idx) => {
-      if (idx > 0) {
-        this.page.drawLine({
-          start: { x, y },
-          end: { x, y: y - h },
-          color: COLORS.blanc,
-          thickness: 0.5,
-          opacity: 0.5,
-        });
+  /** Retour à la ligne par mots ; un mot plus large que la colonne est coupé. */
+  private wrap(textIn: string, maxW: number, size: number, font: PDFFont): string[] {
+    const lines: string[] = [];
+    for (const para of textIn.split(/\r?\n/)) {
+      const words = this.safe(para).split(/\s+/).filter(Boolean);
+      let cur = "";
+      for (let word of words) {
+        while (font.widthOfTextAtSize(word, size) > maxW && word.length > 1) {
+          let n = word.length - 1;
+          while (n > 1 && font.widthOfTextAtSize(word.slice(0, n), size) > maxW) n--;
+          if (cur) { lines.push(cur); cur = ""; }
+          lines.push(word.slice(0, n));
+          word = word.slice(n);
+        }
+        const test = cur ? `${cur} ${word}` : word;
+        if (font.widthOfTextAtSize(test, size) <= maxW) cur = test;
+        else { lines.push(cur); cur = word; }
       }
-      const nbL = c.label.length;
-      c.label.forEach((l, i) => {
-        const w = this.largeur(l, 8, true);
-        const lx =
-          c.align === "gauche" ? x + 5 : c.align === "centre" ? x + (c.width - w) / 2 : x + c.width - w - 6;
-        const ly = nbL === 1 ? y - 15.5 : y - 10.5 - i * 9.5;
-        this.page.drawText(l, { x: lx, y: ly, size: 8, font: this.fonts.bold, color: CHARTE.enTeteTexte });
-      });
-      x += c.width;
-    });
-    return y - h;
-  }
-
-  private drawTableau(y: number): number {
-    const cols = this.colonnes();
-    const taille = 9.5;
-    const interligne = 11.5;
-    const pad = 5;
-
-    this.reserver(26 + 24, y);
-    y = this.yCourant;
-    let cy = this.drawEnteteTableau(y);
-
-    const lignes = this.br.lignes;
-    lignes.forEach((l, i) => {
-      const cellules: Record<string, string[]> = {
-        num: [String(i + 1)],
-        code: this.lignesTexte(l.codeArticle ?? "", cols[1].width - pad * 2, taille, true),
-        designation: this.lignesTexte(l.designation ?? "", cols[2].width - pad * 2, taille),
-        cmd: [formatQte(l.qteCommandee)],
-        recue: [formatQte(l.qteRecue)],
-        refusee: [formatQte(l.qteRefusee)],
-      };
-      const nbLignes = Math.max(...Object.values(cellules).map((c) => c.length));
-      const hLigne = Math.max(22, nbLignes * interligne + 9);
-
-      // Une ligne d'article n'est jamais coupée : elle passe entière à la page suivante.
-      if (cy - hLigne < BAS_PAGE) {
-        this.nouvellePage();
-        cy = this.drawEnteteTableau(HAUT_PAGE_SUITE);
-      }
-
-      if (isZebraRow(i)) {
-        this.page.drawRectangle({
-          x: MARGINS.x,
-          y: cy - hLigne,
-          width: CONTENT_W,
-          height: hLigne,
-          color: CHARTE.zebra,
-        });
-      }
-
-      let x = MARGINS.x;
-      [0, ...cols.map((c) => c.width)].forEach((cw, idx) => {
-        x += cw;
-        const bord = idx === 0 || idx === cols.length;
-        this.page.drawLine({
-          start: { x, y: cy },
-          end: { x, y: cy - hLigne },
-          color: bord ? CHARTE.contour : CHARTE.traitInterne,
-          thickness: bord ? 0.8 : 0.5,
-        });
-      });
-
-      x = MARGINS.x;
-      cols.forEach((c) => {
-        const gras = c.key !== "designation";
-        (cellules[c.key] ?? []).forEach((txt, j) => {
-          const w = this.largeur(txt, taille, gras);
-          const tx =
-            c.align === "gauche" ? x + pad : c.align === "centre" ? x + (c.width - w) / 2 : x + c.width - w - 6;
-          this.texte(txt, tx, cy - 14.5 - j * interligne, taille, gras);
-        });
-        x += c.width;
-      });
-
-      const derniere = i === lignes.length - 1;
-      this.page.drawLine({
-        start: { x: MARGINS.x, y: cy - hLigne },
-        end: { x: MARGINS.x + CONTENT_W, y: cy - hLigne },
-        color: derniere ? CHARTE.contour : CHARTE.traitInterne,
-        thickness: derniere ? 0.8 : 0.5,
-      });
-      cy -= hLigne;
-    });
-
-    return cy - 14;
-  }
-
-  // ── D. Récapitulatif de réception ──────────────────────────────────────────
-
-  private drawRecap(y: number): number {
-    const t = totauxReception(this.br.lignes);
-    const etat = etatReception(this.br.lignes);
-    const h = 66;
-    this.reserver(h + 12, y, BAS_AVEC_PIED);
-    y = this.yCourant;
-
-    roundedRect(this.page, MARGINS.x, y - h, CONTENT_W, h, 6, {
-      color: CHARTE.zebra,
-      borderColor: CHARTE.traitInterne,
-      borderWidth: 0.6,
-    });
-    this.texte("RÉCAPITULATIF DE RÉCEPTION", MARGINS.x + 10, y - 15, 8.5, true, CHARTE.enTete);
-
-    const stats: Array<[string, string]> = [
-      ["Nombre de références", formatQte(t.references)],
-      ["Qté totale commandée", t.commandee === null ? "—" : formatQte(t.commandee)],
-      ["Qté totale réceptionnée", formatQte(t.recue)],
-      ["Qté totale refusée", t.refusee === null ? "—" : formatQte(t.refusee)],
-    ];
-    const cw = (CONTENT_W - 20) / 4;
-    stats.forEach(([lib, val], i) => {
-      const x = MARGINS.x + 10 + i * cw;
-      this.texte(lib, x, y - 29, 7.5, false, BODY.ardoise);
-      this.texte(val, x, y - 43, 12, true);
-    });
-
-    // État : badge plein si les quantités permettent de le déterminer ; sinon trois
-    // cases à cocher par le réceptionnaire (aucune valeur supposée).
-    const yEtat = y - 58;
-    this.texte("État de réception :", MARGINS.x + 10, yEtat, 8.5, true);
-    let x = MARGINS.x + 10 + this.largeur("État de réception :", 8.5, true) + 10;
-    if (etat) {
-      const lib = ETAT_RECEPTION_LABEL[etat];
-      const w = this.largeur(lib, 8.5, true) + 16;
-      roundedRect(this.page, x, yEtat - 4, w, 15, 7, { color: CHARTE.enTete });
-      this.page.drawText(lib, {
-        x: x + 8,
-        y: yEtat,
-        size: 8.5,
-        font: this.fonts.bold,
-        color: CHARTE.enTeteTexte,
-      });
-    } else {
-      (["complete", "partielle", "reserves"] as const).forEach((k) => {
-        this.page.drawRectangle({
-          x,
-          y: yEtat - 1,
-          width: 8,
-          height: 8,
-          borderColor: CHARTE.contour,
-          borderWidth: 0.8,
-          color: COLORS.blanc,
-        });
-        const lib = ETAT_RECEPTION_LABEL[k];
-        this.texte(lib, x + 12, yEtat, 8, true);
-        x += 12 + this.largeur(lib, 8, true) + 14;
-      });
+      lines.push(cur);
     }
-    return y - h - 14;
+    return lines.length ? lines : [""];
   }
 
-  // ── E. Observations / réserves ─────────────────────────────────────────────
-
-  private drawObservations(y: number): number {
-    const notes = (this.br.observations ?? "").trim();
-    const pad = 10;
-    const lignes = notes ? this.lignesTexte(notes, CONTENT_W - pad * 2, 9.5) : [];
-    // Au plus une page de texte : au-delà, la suite reste consultable dans l'ERP.
-    const MAX_LIGNES = 38;
-    const affichees =
-      lignes.length > MAX_LIGNES
-        ? [...lignes.slice(0, MAX_LIGNES - 1), "… (suite dans l'ERP)"]
-        : lignes;
-    const hMin = 92;
-    const h = Math.max(hMin, 28 + affichees.length * 12.5 + 10);
-    this.reserver(h + 12, y, BAS_AVEC_PIED);
-    y = this.yCourant;
-
-    roundedRect(this.page, MARGINS.x, y - h, CONTENT_W, h, 6, {
-      color: COLORS.blanc,
-      borderColor: CHARTE.traitInterne,
-      borderWidth: 0.8,
-    });
-    this.texte("OBSERVATIONS / RÉSERVES", MARGINS.x + pad, y - 15, 8.5, true, CHARTE.enTete);
-    this.texte(
-      "Produits endommagés · produits manquants · écarts constatés · anomalies de livraison",
-      MARGINS.x + pad + this.largeur("OBSERVATIONS / RÉSERVES", 8.5, true) + 8,
-      y - 15,
-      7,
-      false,
-      BODY.ardoise,
-    );
-
-    if (affichees.length > 0) {
-      affichees.forEach((l, i) => this.texte(l, MARGINS.x + pad, y - 32 - i * 12.5, 9.5));
-    } else {
-      // Zone libre à remplir à la main : traits discrets.
-      for (let yy = y - 36; yy > y - h + 8; yy -= 16) {
-        this.page.drawLine({
-          start: { x: MARGINS.x + pad, y: yy },
-          end: { x: MARGINS.x + CONTENT_W - pad, y: yy },
-          color: CHARTE.traitInterne,
-          thickness: 0.4,
-        });
-      }
-    }
-    return y - h - 14;
-  }
-
-  // ── F. Signatures ──────────────────────────────────────────────────────────
-
-  private drawZoneSignatures(y: number): number {
-    const h = 112;
-    this.reserver(h, y, BAS_AVEC_PIED);
-    y = this.yCourant;
-
-    const gap = 18;
-    const w = (CONTENT_W - gap * 2) / 3;
-    const blocs = ["FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ"];
-    blocs.forEach((titre, i) => {
-      const x = MARGINS.x + i * (w + gap);
-      this.page.drawLine({
-        start: { x, y: y - 14 },
-        end: { x: x + w, y: y - 14 },
-        color: CHARTE.enTete,
-        thickness: 1,
-      });
-      this.texte(titre, x, y - 10, 9, true, CHARTE.contour);
-
-      this.texte("Nom et prénom :", x, y - 32, 8, false, BODY.ardoise);
-      this.page.drawLine({
-        start: { x: x + this.largeur("Nom et prénom :", 8) + 4, y: y - 33 },
-        end: { x: x + w, y: y - 33 },
-        color: CHARTE.traitInterne,
-        thickness: 0.5,
-      });
-      this.texte("Date :", x, y - 50, 8, false, BODY.ardoise);
-      this.page.drawLine({
-        start: { x: x + this.largeur("Date :", 8) + 4, y: y - 51 },
-        end: { x: x + w, y: y - 51 },
-        color: CHARTE.traitInterne,
-        thickness: 0.5,
-      });
-      this.texte("Signature et cachet", x, y - 68, 8, false, BODY.ardoise);
-    });
-    return y - h;
-  }
-
-  // ── Mise en page ───────────────────────────────────────────────────────────
-
-  /** Ordonnée courante après un éventuel saut de page (lue par les blocs). */
-  private yCourant = HAUT_PAGE_1;
-
-  private nouvellePage() {
+  /** Place libre demandée : ouvre une nouvelle page si le bloc ne tient pas. */
+  private ensure(y: number, height: number, bas: number): number {
+    if (y - height >= bas) return y;
     this.addNewPage();
-    this.yCourant = HAUT_PAGE_SUITE;
-  }
-
-  /**
-   * Vérifie qu'un bloc de hauteur h tient à partir de y (sans descendre sous `bas`) ;
-   * sinon ouvre une nouvelle page. Le résultat est lu dans `yCourant`.
-   */
-  private reserver(h: number, y: number, bas = BAS_PAGE) {
-    if (y - h < bas) this.nouvellePage();
-    else this.yCourant = y;
+    return TOP_SUITE;
   }
 
   async drawContent() {
-    let y = HAUT_PAGE_1;
+    this.drawEnTete();
+    let y = TOP_PAGE_1;
     y = this.drawFournisseur(y);
-    y = this.drawTableau(y);
-    y = this.drawRecap(y);
-    y = this.drawObservations(y);
-    y = this.drawZoneSignatures(y);
-    // Le pied de page n'existe que sur la dernière page : celle où l'on se trouve.
-    this.drawFooter();
+    y = this.drawTableau(y - 14);
+    y = this.drawRecapitulatif(y - 16);
+    y = this.drawObservations(y - 16);
+    this.drawSignatures(y - 18);
+    this.drawPied();
+  }
+
+  /** En-tête : première page uniquement. */
+  private drawEnTete() {
+    const { bold, regular } = this.fonts;
+    const yTop = PAGE.h - 25;
+    let logoRight = MARGINS.x;
+    if (this.logoImg) {
+      const h = 45;
+      const w = (this.logoImg.width / this.logoImg.height) * h;
+      this.page.drawImage(this.logoImg, { x: MARGINS.x, y: yTop - h, width: w, height: h });
+      logoRight = MARGINS.x + w;
+    }
+    this.text(COMPANY.slogan, MARGINS.x, yTop - 57, 8, bold, COLORS.noir);
+
+    const cartW = 122;
+    const cartX = PAGE.w - MARGINS.x - cartW;
+
+    // Titre centré, réduit si besoin pour ne toucher ni le logo ni le cartouche.
+    const libre = 2 * Math.min(PAGE.w / 2 - logoRight, cartX - PAGE.w / 2) - 16;
+    let size = 24;
+    while (size > 14 && this.width(BR_TITRE, size, bold) > libre) size -= 0.5;
+    this.text(BR_TITRE, (PAGE.w - this.width(BR_TITRE, size, bold)) / 2, yTop - 30, size, bold, CHARTE.titre);
+
+    // Cartouche : numéro, date et heure de réception.
+    this.page.drawRectangle({ x: cartX, y: yTop - 18, width: cartW, height: 18, borderColor: CHARTE.contour, borderWidth: 0.8 });
+    const ref = `N° ${this.model.referenceAffichee}`;
+    let refSize = 9;
+    while (refSize > 6 && this.width(ref, refSize, bold) > cartW - 8) refSize -= 0.5;
+    this.text(ref, cartX + (cartW - this.width(ref, refSize, bold)) / 2, yTop - 12, refSize, bold, COLORS.noir);
+    const infos: Array<[string, string]> = [
+      ["Date de réception :", this.model.dateReception],
+      ["Heure de réception :", this.model.heureReception],
+    ];
+    infos.forEach(([l, v], i) => {
+      const y = yTop - 32 - i * 14;
+      this.text(l, cartX, y, 7.5, regular, COLORS.noir);
+      this.text(v, PAGE.w - MARGINS.x - this.width(v, 9.5, bold), y, 9.5, bold, COLORS.noir);
+    });
+
+    this.page.drawLine({
+      start: { x: MARGINS.x, y: yTop - 68 },
+      end: { x: PAGE.w - MARGINS.x, y: yTop - 68 },
+      color: CHARTE.contour,
+      thickness: 0.8,
+    });
+  }
+
+  private drawFournisseur(y: number): number {
+    const { bold } = this.fonts;
+    const f = this.model.fournisseur;
+    const nomLignes = this.wrap(f.nom.toUpperCase(), CONTENT_W - 24, 13, bold).slice(0, 2);
+    const colW = (CONTENT_W - 24) / 2;
+    const labelW = 78;
+    const champs: Array<[string, string]> = [
+      ["Ville", f.ville],
+      ["Représentant", f.representant],
+      ["Téléphone", f.telephone],
+    ];
+    if (f.adresse) champs.push(["Adresse", f.adresse]);
+    if (f.referenceDocument) champs.push(["Réf. document", f.referenceDocument]);
+    const cellules = champs.map(([l, v]) => ({ l, lignes: this.wrap(v, colW - labelW - 8, 9.5, bold).slice(0, 3) }));
+    const rangees: Array<typeof cellules> = [];
+    for (let i = 0; i < cellules.length; i += 2) rangees.push(cellules.slice(i, i + 2));
+    const hRangee = (r: typeof cellules) => Math.max(...r.map((c) => c.lignes.length)) * 11.5 + 3;
+    const boxH = 24 + nomLignes.length * 15 + 6 + rangees.reduce((s, r) => s + hRangee(r), 0) + 6;
+
+    roundedRect(this.page, MARGINS.x, y - boxH, CONTENT_W, boxH, 6, { color: CHARTE.zebra, borderColor: CHARTE.contour, borderWidth: 0.8 });
+    this.text("FOURNISSEUR", MARGINS.x + 12, y - 15, 8, bold, CHARTE.contour);
+    let cy = y - 32;
+    nomLignes.forEach((l) => { this.text(l, MARGINS.x + 12, cy, 13, bold); cy -= 15; });
+    cy -= 4;
+    for (const r of rangees) {
+      r.forEach((c, i) => {
+        const x = MARGINS.x + 12 + i * colW;
+        this.text(`${c.l} :`, x, cy, 8.5, bold, BODY.ardoise);
+        c.lignes.forEach((l, j) => this.text(l, x + labelW, cy - j * 11.5, 9.5, bold));
+      });
+      cy -= hRangee(r);
+    }
+    return y - boxH;
+  }
+
+  private drawEnTeteTableau(y: number) {
+    const { bold } = this.fonts;
+    this.page.drawRectangle({ x: MARGINS.x, y: y - HEADER_H, width: CONTENT_W, height: HEADER_H, color: CHARTE.enTete, borderColor: CHARTE.contour, borderWidth: 0.8 });
+    let x = MARGINS.x;
+    COLONNES.forEach((col, idx) => {
+      if (idx > 0) this.page.drawLine({ start: { x, y }, end: { x, y: y - HEADER_H }, color: CHARTE.enTeteTexte, thickness: 0.5, opacity: 0.5 });
+      const n = col.lignes.length;
+      col.lignes.forEach((t, j) => {
+        const w = this.width(t, 8, bold);
+        const tx = col.align === "center" ? x + (col.width - w) / 2 : x + PAD;
+        const ty = y - HEADER_H / 2 - 3 + ((n - 1) / 2 - j) * 9.5;
+        this.text(t, tx, ty, 8, bold, CHARTE.enTeteTexte);
+      });
+      x += col.width;
+    });
+  }
+
+  /** Tableau : en-tête répété sur chaque page, une ligne n'est jamais coupée. */
+  private drawTableau(yStart: number): number {
+    const { bold } = this.fonts;
+    const lignes = this.model.lignes;
+    let y = this.ensure(yStart, HEADER_H + 22, BAS_TABLEAU);
+    this.drawEnTeteTableau(y);
+    y -= HEADER_H;
+
+    lignes.forEach((ligne, i) => {
+      const cellules = COLONNES.map((col) => this.wrap(col.valeur(ligne), col.width - PAD * 2, CELL_SIZE, bold));
+      const rowH = Math.max(22, Math.max(...cellules.map((c) => c.length)) * CELL_LH + 8);
+      if (y - rowH < BAS_TABLEAU) {
+        this.addNewPage();
+        y = TOP_SUITE;
+        this.drawEnTeteTableau(y);
+        y -= HEADER_H;
+      }
+      if (isZebraRow(i)) this.page.drawRectangle({ x: MARGINS.x, y: y - rowH, width: CONTENT_W, height: rowH, color: CHARTE.zebra });
+
+      let x = MARGINS.x;
+      COLONNES.forEach((col, c) => {
+        (cellules[c] ?? []).forEach((t, j) => {
+          const w = bold.widthOfTextAtSize(t, CELL_SIZE);
+          const tx = col.align === "center" ? x + (col.width - w) / 2 : x + PAD;
+          this.text(t, tx, y - 14 - j * CELL_LH, CELL_SIZE, bold);
+        });
+        x += col.width;
+      });
+
+      // Traits verticaux et trait bas de la ligne.
+      let vx = MARGINS.x;
+      for (let c = 0; c <= COLONNES.length; c++) {
+        const bord = c === 0 || c === COLONNES.length;
+        this.page.drawLine({ start: { x: vx, y }, end: { x: vx, y: y - rowH }, color: bord ? CHARTE.contour : CHARTE.traitInterne, thickness: bord ? 0.8 : 0.5 });
+        vx += COLONNES[c]?.width ?? 0;
+      }
+      const dernier = i === lignes.length - 1;
+      this.page.drawLine({
+        start: { x: MARGINS.x, y: y - rowH },
+        end: { x: MARGINS.x + CONTENT_W, y: y - rowH },
+        color: dernier ? CHARTE.contour : CHARTE.traitInterne,
+        thickness: dernier ? 0.8 : 0.5,
+      });
+      y -= rowH;
+    });
+    return y;
+  }
+
+  private drawRecapitulatif(yStart: number): number {
+    const { bold } = this.fonts;
+    const t = this.model.totaux;
+    const rows: Array<[string, string]> = [
+      ["Nombre de références", formatQuantite(t.nbReferences)],
+      ["Quantité totale commandée", formatQuantiteRecap(t.totalCommandee)],
+      ["Quantité totale reçue", formatQuantite(t.totalRecue)],
+      ["Quantité totale refusée", formatQuantiteRecap(t.totalRefusee)],
+    ];
+    const TITRE_H = 20, ROW_H = 17;
+    const boxH = TITRE_H + rows.length * ROW_H + 8;
+    const y = this.ensure(yStart, boxH, BAS_BLOCS);
+    const gaucheW = CONTENT_W * 0.56;
+
+    roundedRect(this.page, MARGINS.x, y - boxH, CONTENT_W, boxH, 6, { color: BODY.blanc, borderColor: CHARTE.contour, borderWidth: 0.8 });
+    roundedRect(this.page, MARGINS.x, y - TITRE_H, CONTENT_W, TITRE_H, { tl: 6, tr: 6 }, { color: CHARTE.zebra });
+    this.page.drawLine({ start: { x: MARGINS.x, y: y - TITRE_H }, end: { x: MARGINS.x + CONTENT_W, y: y - TITRE_H }, color: CHARTE.contour, thickness: 0.6 });
+    this.text("RÉCAPITULATIF DE RÉCEPTION", MARGINS.x + 12, y - 13.5, 9, bold, CHARTE.contour);
+
+    rows.forEach(([l, v], i) => {
+      const ry = y - TITRE_H - 4 - i * ROW_H;
+      if (i > 0) this.page.drawLine({ start: { x: MARGINS.x + 12, y: ry }, end: { x: MARGINS.x + gaucheW - 12, y: ry }, color: CHARTE.traitInterne, thickness: 0.4 });
+      this.text(l, MARGINS.x + 12, ry - 12, 9, bold, BODY.ardoise);
+      this.text(v, MARGINS.x + gaucheW - 12 - this.width(v, 10.5, bold), ry - 12, 10.5, bold);
+    });
+
+    // État de réception : valeur calculée, ou trois cases à cocher à la main.
+    const sx = MARGINS.x + gaucheW;
+    this.page.drawLine({ start: { x: sx, y: y - TITRE_H - 6 }, end: { x: sx, y: y - boxH + 6 }, color: CHARTE.traitInterne, thickness: 0.6 });
+    this.text("ÉTAT DE RÉCEPTION", sx + 14, y - TITRE_H - 16, 8.5, bold, BODY.ardoise);
+    if (this.model.etat) {
+      this.text(this.model.etat, sx + 14, y - TITRE_H - 40, 15, bold, CHARTE.contour);
+    } else {
+      ETATS_RECEPTION.forEach((etat, i) => {
+        const cy = y - TITRE_H - 34 - i * 16;
+        this.page.drawRectangle({ x: sx + 14, y: cy - 1.5, width: 9, height: 9, color: BODY.blanc, borderColor: COLORS.noir, borderWidth: 0.8 });
+        this.text(etat, sx + 30, cy, 9.5, bold);
+      });
+    }
+    return y - boxH;
+  }
+
+  private drawObservations(yStart: number): number {
+    const { bold, regular } = this.fonts;
+    const notes = this.model.observations;
+    const lignes = notes ? this.wrap(notes, CONTENT_W - 20, 9.5, regular).slice(0, 30) : [];
+    const corpsH = notes ? Math.max(40, lignes.length * 12 + 12) : 58;
+    const y = this.ensure(yStart, 14 + corpsH, BAS_BLOCS);
+
+    this.text("OBSERVATIONS / RÉSERVES", MARGINS.x, y - 9, 9, bold, CHARTE.contour);
+    const top = y - 14;
+    roundedRect(this.page, MARGINS.x, top - corpsH, CONTENT_W, corpsH, 4, { borderColor: CHARTE.traitInterne, borderWidth: 0.6 });
+    if (notes) {
+      lignes.forEach((l, i) => this.text(l, MARGINS.x + 10, top - 14 - i * 12, 9.5, regular));
+    } else {
+      // Lignes d'écriture pour une saisie à la main.
+      for (let i = 1; i <= 3; i++) {
+        const ly = top - i * 15 - 2;
+        this.page.drawLine({ start: { x: MARGINS.x + 10, y: ly }, end: { x: MARGINS.x + CONTENT_W - 10, y: ly }, color: CHARTE.traitInterne, thickness: 0.4, dashArray: [1.5, 2.5] });
+      }
+    }
+    return top - corpsH;
+  }
+
+  /** Trois zones de signature, sans cadre. */
+  private drawSignatures(yStart: number): number {
+    const { bold, regular } = this.fonts;
+    const H = 104;
+    const y = this.ensure(yStart, H, BAS_BLOCS);
+    const zones = ["FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ"];
+    const gap = 16;
+    const w = (CONTENT_W - gap * 2) / 3;
+    zones.forEach((titre, i) => {
+      const x = MARGINS.x + i * (w + gap);
+      this.text(titre, x, y - 9, 9, bold, CHARTE.contour);
+      this.page.drawLine({ start: { x, y: y - 14 }, end: { x: x + w, y: y - 14 }, color: CHARTE.contour, thickness: 0.6 });
+      const pointilles = (label: string, ly: number) => {
+        this.text(label, x, ly, 8, regular, BODY.ardoise);
+        const lx = x + this.width(label, 8, regular) + 4;
+        this.page.drawLine({ start: { x: lx, y: ly - 1 }, end: { x: x + w, y: ly - 1 }, color: BODY.ardoise, thickness: 0.4, dashArray: [1, 2] });
+      };
+      pointilles("Nom et prénom :", y - 30);
+      pointilles("Date :", y - 46);
+      this.text("Signature et cachet :", x, y - 62, 8, regular, BODY.ardoise);
+    });
+    return y - H;
+  }
+
+  /** Pied compact, sans coordonnées bancaires : dernière page uniquement. */
+  private drawPied() {
+    const { bold, regular } = this.fonts;
+    const pages = this.doc.getPages();
+    const derniere = pages[pages.length - 1];
+    if (!derniere) return;
+    this.page = derniere;
+    this.page.drawLine({ start: { x: MARGINS.x, y: 70 }, end: { x: PAGE.w - MARGINS.x, y: 70 }, color: CHARTE.contour, thickness: 0.8 });
+    const y = 57;
+    const s = 8;
+    this.text("ÉDITIONS FABS-CI", MARGINS.x, y, s + 1, bold, COLORS.noir);
+    this.text("BP 693 Bingerville - Côte d'Ivoire", MARGINS.x, y - 10, s, regular, COLORS.noir);
+    this.text(`RCCM : ${COMPANY.rccm}`, MARGINS.x, y - 19, s, regular, COLORS.noir);
+    this.text(`NCC : ${COMPANY.ncc}`, MARGINS.x, y - 28, s, regular, COLORS.noir);
+
+    const cx = MARGINS.x + CONTENT_W / 2;
+    this.text("CONTACT", cx, y, s + 1, bold, COLORS.noir);
+    this.text("Tél : +225 07 59 73 71 23 / 01 50 48 51 88", cx, y - 10, s, regular, COLORS.noir);
+    const label = "Email : ";
+    const lw = this.width(label, s, regular);
+    const mails = ["edition693fabs@gmail.com", "info@editions-fabsci.net"];
+    this.text(label, cx, y - 19, s, regular, COLORS.noir);
+    mails.forEach((m, i) => {
+      this.text(m, cx + lw, y - 19 - i * 9, s, regular, COLORS.noir);
+      this.addMailtoLink(m, cx + lw, y - 19 - i * 9, s);
+    });
   }
 }
-
-export type { BonReceptionData, BonReceptionLigne };

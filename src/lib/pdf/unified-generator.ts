@@ -2,11 +2,11 @@ import { CommercialDocument } from "./commercial-document";
 import { StatementDocument } from "./statement-document";
 import { ReceiptDocument, type ReceiptData } from "./receipt-document";
 import { RetourDocument } from "./retour-document";
+import { BonReceptionDocument } from "./bon-reception-document";
+import { buildBonReceptionModel, type BonReceptionInput } from "./bon-reception-model";
 import { resolveDiscountMode, type DocTotals as DataTotals } from "./enrich-lignes";
 import type { DocBase as DataBase } from "./fabsTemplates";
 import { numberToLetters } from "./number-to-letters";
-import { BonReceptionDocument } from "./bon-reception-document";
-import type { BonReceptionData } from "./bon-reception-model";
 import {
   calculateInvoicePaymentStatus,
   computeInvoicePaymentStatus,
@@ -149,41 +149,13 @@ export async function generateUnifiedCommercialPDF(
 }
 
 /**
- * Adaptateur pour le Bon de Réception (Approvisionnement).
- * Modèle logistique dédié (bon-reception-document.ts) : aucun montant n'est transmis,
- * seules les quantités et les informations de réception sont reprises.
- * Aperçu, impression et téléchargement passent tous par cette même fonction.
+ * Bon de Réception (approvisionnement) : document de contrôle des quantités,
+ * sans aucun montant. Mise en page propre dans BonReceptionDocument.
  */
 export async function generateUnifiedAchatPDF(
-  input: DataBase
+  data: DataBase
 ): Promise<Blob> {
-  // Champs propres au bon de réception, absents du type commun des documents.
-  const data = input as DataBase & { heure?: string; refDocumentFournisseur?: string };
-  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-  const br: BonReceptionData = {
-    id: data.br_id || data.id || "achat-id",
-    reference: data.reference,
-    date: data.date,
-    heure: data.heure || undefined,
-    fournisseur: {
-      nom: data.clientNom || "",
-      ville: data.villeClient || undefined,
-      representant: data.representant || undefined,
-      telephone: data.clientTel || undefined,
-      adresse: data.adresseClient || undefined,
-      refDocument: data.refDocumentFournisseur || undefined,
-    },
-    lignes: (data.lignes ?? []).map((l) => ({
-      codeArticle: l.codeArticle ?? l.code ?? undefined,
-      designation: l.designation ?? l.reference ?? "",
-      qteCommandee: num(l.qteCommandee),
-      qteRecue: num(l.qte) ?? 0,
-      qteRefusee: num((l as { qteRefusee?: number }).qteRefusee),
-    })),
-    observations: data.notes || data.observations || undefined,
-  };
-
-  const doc = new BonReceptionDocument(br);
+  const doc = new BonReceptionDocument(buildBonReceptionModel(data as BonReceptionInput));
   await doc.init();
   await doc.drawContent();
   return await doc.getBlob();
