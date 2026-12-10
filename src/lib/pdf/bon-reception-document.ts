@@ -10,7 +10,6 @@ import {
   ETATS_RECEPTION,
   formatQuantite,
   formatQuantiteCellule,
-  formatQuantiteRecap,
   type BonReceptionLigne,
   type BonReceptionModel,
 } from "./bon-reception-model";
@@ -22,10 +21,9 @@ const QTE_W = 68;
 const COLONNES: Colonne[] = [
   { lignes: ["N°"], width: 30, align: "center", valeur: (l) => String(l.num) },
   { lignes: ["CODE"], width: 82, align: "left", valeur: (l) => l.code },
-  { lignes: ["DÉSIGNATION"], width: CONTENT_W - 30 - 82 - QTE_W * 3, align: "left", valeur: (l) => l.designation },
+  { lignes: ["DÉSIGNATION"], width: CONTENT_W - 30 - 82 - QTE_W * 2, align: "left", valeur: (l) => l.designation },
   { lignes: ["QTÉ", "COMMANDÉE"], width: QTE_W, align: "center", valeur: (l) => formatQuantiteCellule(l.qteCommandee) },
   { lignes: ["QTÉ", "REÇUE"], width: QTE_W, align: "center", valeur: (l) => formatQuantite(l.qteRecue) },
-  { lignes: ["QTÉ", "REFUSÉE"], width: QTE_W, align: "center", valeur: (l) => formatQuantiteCellule(l.qteRefusee) },
 ];
 
 /** Haut du contenu : sous l'en-tête (page 1) ou près du bord (pages suivantes). */
@@ -114,7 +112,6 @@ export class BonReceptionDocument extends BaseDocument {
     y = this.drawFournisseur(y);
     y = this.drawTableau(y - 14);
     y = this.drawRecapitulatif(y - 16);
-    y = this.drawObservations(y - 16);
     this.drawSignatures(y - 18);
     this.drawPied();
   }
@@ -268,12 +265,10 @@ export class BonReceptionDocument extends BaseDocument {
   private drawRecapitulatif(yStart: number): number {
     const { bold } = this.fonts;
     const t = this.model.totaux;
-    const rows: Array<[string, string]> = [
-      ["Nombre de références", formatQuantite(t.nbReferences)],
-      ["Quantité totale commandée", formatQuantiteRecap(t.totalCommandee)],
-      ["Quantité totale reçue", formatQuantite(t.totalRecue)],
-      ["Quantité totale refusée", formatQuantiteRecap(t.totalRefusee)],
-    ];
+    const rows: Array<[string, string]> = [["Nombre de références", formatQuantite(t.nbReferences)]];
+    // Total commandé : seulement s'il est réellement connu (jamais de tiret).
+    if (t.totalCommandee !== null) rows.push(["Quantité totale commandée", formatQuantite(t.totalCommandee)]);
+    rows.push(["Quantité totale reçue", formatQuantite(t.totalRecue)]);
     const TITRE_H = 20, ROW_H = 17;
     const boxH = TITRE_H + rows.length * ROW_H + 8;
     const y = this.ensure(yStart, boxH, BAS_BLOCS);
@@ -291,14 +286,14 @@ export class BonReceptionDocument extends BaseDocument {
       this.text(v, MARGINS.x + gaucheW - 12 - this.width(v, 10.5, bold), ry - 12, 10.5, bold);
     });
 
-    // État de réception : valeur calculée, ou trois cases à cocher à la main.
+    // État de réception : valeur calculée, ou deux cases à cocher à la main.
     const sx = MARGINS.x + gaucheW;
     this.page.drawLine({ start: { x: sx, y: y - TITRE_H - 6 }, end: { x: sx, y: y - boxH + 6 }, color: CHARTE.traitInterne, thickness: 0.6 });
     this.text("ÉTAT DE RÉCEPTION", sx + 14, y - TITRE_H - 16, 8.5, bold, BODY.ardoise);
-    if (this.model.etat) {
+    if (this.model.etat && this.model.etat !== "AVEC RÉSERVES") {
       this.text(this.model.etat, sx + 14, y - TITRE_H - 40, 15, bold, CHARTE.contour);
     } else {
-      ETATS_RECEPTION.forEach((etat, i) => {
+      ETATS_RECEPTION.filter((e) => e !== "AVEC RÉSERVES").forEach((etat, i) => {
         const cy = y - TITRE_H - 34 - i * 16;
         this.page.drawRectangle({ x: sx + 14, y: cy - 1.5, width: 9, height: 9, color: BODY.blanc, borderColor: COLORS.noir, borderWidth: 0.8 });
         this.text(etat, sx + 30, cy, 9.5, bold);
@@ -307,38 +302,15 @@ export class BonReceptionDocument extends BaseDocument {
     return y - boxH;
   }
 
-  private drawObservations(yStart: number): number {
-    const { bold, regular } = this.fonts;
-    const notes = this.model.observations;
-    const lignes = notes ? this.wrap(notes, CONTENT_W - 20, 9.5, regular).slice(0, 30) : [];
-    const corpsH = notes ? Math.max(40, lignes.length * 12 + 12) : 58;
-    const y = this.ensure(yStart, 14 + corpsH, BAS_BLOCS);
-
-    this.text("OBSERVATIONS / RÉSERVES", MARGINS.x, y - 9, 9, bold, CHARTE.contour);
-    const top = y - 14;
-    roundedRect(this.page, MARGINS.x, top - corpsH, CONTENT_W, corpsH, 4, { borderColor: CHARTE.traitInterne, borderWidth: 0.6 });
-    if (notes) {
-      lignes.forEach((l, i) => this.text(l, MARGINS.x + 10, top - 14 - i * 12, 9.5, regular));
-    } else {
-      // Lignes d'écriture pour une saisie à la main.
-      for (let i = 1; i <= 3; i++) {
-        const ly = top - i * 15 - 2;
-        this.page.drawLine({ start: { x: MARGINS.x + 10, y: ly }, end: { x: MARGINS.x + CONTENT_W - 10, y: ly }, color: CHARTE.traitInterne, thickness: 0.4, dashArray: [1.5, 2.5] });
-      }
-    }
-    return top - corpsH;
-  }
-
-  /** Trois zones de signature, sans cadre. */
+  /** Une seule zone de signature : le gestionnaire de stock. */
   private drawSignatures(yStart: number): number {
     const { bold, regular } = this.fonts;
     const H = 104;
     const y = this.ensure(yStart, H, BAS_BLOCS);
-    const zones = ["FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ"];
-    const gap = 16;
-    const w = (CONTENT_W - gap * 2) / 3;
-    zones.forEach((titre, i) => {
-      const x = MARGINS.x + i * (w + gap);
+    const zones = ["LE GESTIONNAIRE DE STOCK"];
+    const w = (CONTENT_W - 16 * 2) / 3;
+    zones.forEach((titre) => {
+      const x = MARGINS.x + CONTENT_W - w;
       this.text(titre, x, y - 9, 9, bold, CHARTE.contour);
       this.page.drawLine({ start: { x, y: y - 14 }, end: { x: x + w, y: y - 14 }, color: CHARTE.contour, thickness: 0.6 });
       const pointilles = (label: string, ly: number) => {

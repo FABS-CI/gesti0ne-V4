@@ -113,9 +113,11 @@ describe("Bon de réception : PDF", () => {
     // 5 005 : une fois dans la colonne QTÉ REÇUE, une fois dans le récapitulatif.
     expect(compte(pages, "5 005")).toBe(2);
     // Aucun état calculable : les trois cases à cocher sont proposées.
-    for (const etat of ["COMPLÈTE", "PARTIELLE", "AVEC RÉSERVES"]) expect(compte(pages, etat)).toBe(1);
-    for (const zone of ["FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ", "OBSERVATIONS / RÉSERVES"]) {
-      expect(compte(pages, zone)).toBe(1);
+    for (const etat of ["COMPLÈTE", "PARTIELLE"]) expect(compte(pages, etat)).toBe(1);
+    expect(compte(pages, "LE GESTIONNAIRE DE STOCK")).toBe(1);
+    // Supprimés à la demande : réserves, observations, autres signatures, colonne refusée, tirets.
+    for (const absent of ["AVEC RÉSERVES", "OBSERVATIONS", "FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ", "REFUSÉE", "refusée", "commandée —"]) {
+      expect(tout.includes(absent), `le BR contient « ${absent} »`).toBe(false);
     }
     expect(compte(pages, "Page 1 / 1")).toBe(1);
   });
