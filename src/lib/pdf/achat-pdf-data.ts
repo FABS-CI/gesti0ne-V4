@@ -2,6 +2,10 @@
 // des approvisionnements : les deux boutons produisent exactement le même PDF.
 import type { Achat, AchatLigne } from "@/lib/achats-api";
 import type { DocBase } from "@/lib/pdf/fabsTemplates";
+import { heureReception } from "@/lib/pdf/bon-reception-model";
+
+/** Données du bon de réception : le type commun, plus les champs propres au BR. */
+export type AchatPdfData = DocBase & { heure?: string; refDocumentFournisseur?: string };
 
 type LignePdf = Pick<
   AchatLigne,
@@ -12,7 +16,7 @@ type LignePdf = Pick<
 const codeProduit = (produits: unknown) =>
   (produits as { reference?: string | null } | null | undefined)?.reference || undefined;
 
-export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): DocBase {
+export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): AchatPdfData {
   // Totaux recalculés depuis les lignes (Audit points 7 et 10) : sous-total brut, puis
   // remise sur lignes, pour que la remise apparaisse en colonne et dans le récapitulatif.
   const totalBrut = lignes.reduce((s, l) => s + Number(l.quantite) * Number(l.prix_unitaire), 0);
@@ -28,6 +32,9 @@ export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): DocBase {
     br_id: achat.achat_id,
     reference: achat.reference,
     date: achat.date_achat,
+    // Heure réelle de l'enregistrement de la réception (jamais l'heure de l'impression).
+    heure: heureReception(achat.created_at) || undefined,
+    refDocumentFournisseur: achat.reference_fournisseur ?? undefined,
     clientNom: achat.fournisseurs?.raison_sociale ?? "—",
     codeClient: achat.fournisseurs?.reference ?? achat.reference_fournisseur ?? undefined,
     clientTel: achat.fournisseurs?.telephone ?? undefined,
