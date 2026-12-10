@@ -1,5 +1,9 @@
 # Audit ERP — module par module
 
+## Notifications d’approbation — 10 décembre 2026
+- [x] Vérifier la fonction en service et corriger la sélection des approbateurs sans changer les demandes existantes
+- [x] Huit tests du vrai déclencheur SQL réussis dans une base en mémoire ; fonction appliquée confirmée par lecture en base, sans créer de demande réelle
+
 ## Modification commande — 4 décembre 2026
 - [x] Corriger le contrôle écran : stock du dépôt + quantités initiales après validation, sans modifier le stock enregistré
 - [x] Vérifier les chemins création/modification, affichages ordinateur/mobile, API et règles SQL par lecture ; tests ciblés
