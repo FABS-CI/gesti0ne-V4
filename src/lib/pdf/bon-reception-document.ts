@@ -7,7 +7,6 @@ import { CHARTE, isZebraRow } from "./charte-documents";
 import { BaseDocument, BODY, COLORS, CONTENT_W, MARGINS, PAGE, roundedRect } from "./base-document";
 import {
   BR_TITRE,
-  ETATS_RECEPTION,
   formatQuantite,
   formatQuantiteCellule,
   formatQuantiteRecap,
@@ -18,14 +17,13 @@ import {
 type Align = "left" | "center";
 type Colonne = { lignes: string[]; width: number; align: Align; valeur: (l: BonReceptionLigne) => string };
 
-const QTE_W = 68;
+const QTE_W = 80;
 const COLONNES: Colonne[] = [
   { lignes: ["N°"], width: 30, align: "center", valeur: (l) => String(l.num) },
   { lignes: ["CODE"], width: 82, align: "left", valeur: (l) => l.code },
-  { lignes: ["DÉSIGNATION"], width: CONTENT_W - 30 - 82 - QTE_W * 3, align: "left", valeur: (l) => l.designation },
+  { lignes: ["DÉSIGNATION"], width: CONTENT_W - 30 - 82 - QTE_W * 2, align: "left", valeur: (l) => l.designation },
   { lignes: ["QTÉ", "COMMANDÉE"], width: QTE_W, align: "center", valeur: (l) => formatQuantiteCellule(l.qteCommandee) },
   { lignes: ["QTÉ", "REÇUE"], width: QTE_W, align: "center", valeur: (l) => formatQuantite(l.qteRecue) },
-  { lignes: ["QTÉ", "REFUSÉE"], width: QTE_W, align: "center", valeur: (l) => formatQuantiteCellule(l.qteRefusee) },
 ];
 
 /** Haut du contenu : sous l'en-tête (page 1) ou près du bord (pages suivantes). */
@@ -39,6 +37,9 @@ const HEADER_H = 26;
 const CELL_SIZE = 10;
 const CELL_LH = 12;
 const PAD = 5;
+/** Zone de signature unique : assez haute pour une signature et un cachet. */
+const SIGNATURE_H = 170;
+const SIGNATURE_W = 300;
 
 export class BonReceptionDocument extends BaseDocument {
   model: BonReceptionModel;
@@ -114,8 +115,7 @@ export class BonReceptionDocument extends BaseDocument {
     y = this.drawFournisseur(y);
     y = this.drawTableau(y - 14);
     y = this.drawRecapitulatif(y - 16);
-    y = this.drawObservations(y - 16);
-    this.drawZonesSignature(y - 18);
+    this.drawZoneSignature(y - 18);
     this.drawPied();
   }
 
@@ -265,18 +265,18 @@ export class BonReceptionDocument extends BaseDocument {
     return y;
   }
 
+  /** Encadré compact : deux totaux à gauche, état (COMPLÈTE ou PARTIELLE) à droite. */
   private drawRecapitulatif(yStart: number): number {
     const { bold } = this.fonts;
     const t = this.model.totaux;
     const rows: Array<[string, string]> = [
-      ["Nombre de références", formatQuantite(t.nbReferences)],
       ["Quantité totale commandée", formatQuantiteRecap(t.totalCommandee)],
       ["Quantité totale reçue", formatQuantite(t.totalRecue)],
-      ["Quantité totale refusée", formatQuantiteRecap(t.totalRefusee)],
     ];
-    const TITRE_H = 20, ROW_H = 17;
+    const TITRE_H = 20, ROW_H = 20;
     const boxH = TITRE_H + rows.length * ROW_H + 8;
-    const y = this.ensure(yStart, boxH, BAS_BLOCS);
+    // Le récapitulatif et la signature restent ensemble sur la même page.
+    const y = this.ensure(yStart, boxH + 18 + SIGNATURE_H, BAS_BLOCS);
     const gaucheW = CONTENT_W * 0.56;
 
     roundedRect(this.page, MARGINS.x, y - boxH, CONTENT_W, boxH, 6, { color: BODY.blanc, borderColor: CHARTE.contour, borderWidth: 0.8 });
@@ -287,70 +287,50 @@ export class BonReceptionDocument extends BaseDocument {
     rows.forEach(([l, v], i) => {
       const ry = y - TITRE_H - 4 - i * ROW_H;
       if (i > 0) this.page.drawLine({ start: { x: MARGINS.x + 12, y: ry }, end: { x: MARGINS.x + gaucheW - 12, y: ry }, color: CHARTE.traitInterne, thickness: 0.4 });
-      this.text(l, MARGINS.x + 12, ry - 12, 9, bold, BODY.ardoise);
-      this.text(v, MARGINS.x + gaucheW - 12 - this.width(v, 10.5, bold), ry - 12, 10.5, bold);
+      this.text(l, MARGINS.x + 12, ry - 14, 9, bold, BODY.ardoise);
+      this.text(v, MARGINS.x + gaucheW - 12 - this.width(v, 11, bold), ry - 14, 11, bold);
     });
 
-    // État de réception : valeur calculée, ou trois cases à cocher à la main.
+    // État de réception : valeur calculée, sinon une ligne à remplir à la main (aucune case).
     const sx = MARGINS.x + gaucheW;
+    const droiteW = CONTENT_W - gaucheW;
     this.page.drawLine({ start: { x: sx, y: y - TITRE_H - 6 }, end: { x: sx, y: y - boxH + 6 }, color: CHARTE.traitInterne, thickness: 0.6 });
-    this.text("ÉTAT DE RÉCEPTION", sx + 14, y - TITRE_H - 16, 8.5, bold, BODY.ardoise);
+    const titre = "ÉTAT DE RÉCEPTION";
+    this.text(titre, sx + (droiteW - this.width(titre, 8.5, bold)) / 2, y - TITRE_H - 16, 8.5, bold, BODY.ardoise);
     if (this.model.etat) {
-      this.text(this.model.etat, sx + 14, y - TITRE_H - 40, 15, bold, CHARTE.contour);
+      const e = this.model.etat;
+      this.text(e, sx + (droiteW - this.width(e, 15, bold)) / 2, y - TITRE_H - 37, 15, bold, CHARTE.contour);
     } else {
-      ETATS_RECEPTION.forEach((etat, i) => {
-        const cy = y - TITRE_H - 34 - i * 16;
-        this.page.drawRectangle({ x: sx + 14, y: cy - 1.5, width: 9, height: 9, color: BODY.blanc, borderColor: COLORS.noir, borderWidth: 0.8 });
-        this.text(etat, sx + 30, cy, 9.5, bold);
-      });
+      const ly = y - TITRE_H - 36;
+      this.page.drawLine({ start: { x: sx + 24, y: ly }, end: { x: sx + droiteW - 24, y: ly }, color: BODY.ardoise, thickness: 0.4, dashArray: [1, 2] });
     }
     return y - boxH;
   }
 
-  private drawObservations(yStart: number): number {
+  /** Une seule zone de signature, sous le récapitulatif : LE RESPONSABLE STOCK. */
+  private drawZoneSignature(yStart: number): number {
     const { bold, regular } = this.fonts;
-    const notes = this.model.observations;
-    const lignes = notes ? this.wrap(notes, CONTENT_W - 20, 9.5, regular).slice(0, 30) : [];
-    const corpsH = notes ? Math.max(40, lignes.length * 12 + 12) : 58;
-    const y = this.ensure(yStart, 14 + corpsH, BAS_BLOCS);
+    const TITRE_H = 20;
+    const y = this.ensure(yStart, SIGNATURE_H, BAS_BLOCS);
+    const w = SIGNATURE_W;
+    const x = MARGINS.x + CONTENT_W - w;
 
-    this.text("OBSERVATIONS / RÉSERVES", MARGINS.x, y - 9, 9, bold, CHARTE.contour);
-    const top = y - 14;
-    roundedRect(this.page, MARGINS.x, top - corpsH, CONTENT_W, corpsH, 4, { borderColor: CHARTE.traitInterne, borderWidth: 0.6 });
-    if (notes) {
-      lignes.forEach((l, i) => this.text(l, MARGINS.x + 10, top - 14 - i * 12, 9.5, regular));
-    } else {
-      // Lignes d'écriture pour une saisie à la main.
-      for (let i = 1; i <= 3; i++) {
-        const ly = top - i * 15 - 2;
-        this.page.drawLine({ start: { x: MARGINS.x + 10, y: ly }, end: { x: MARGINS.x + CONTENT_W - 10, y: ly }, color: CHARTE.traitInterne, thickness: 0.4, dashArray: [1.5, 2.5] });
-      }
-    }
-    return top - corpsH;
-  }
+    roundedRect(this.page, x, y - SIGNATURE_H, w, SIGNATURE_H, 6, { color: BODY.blanc, borderColor: CHARTE.contour, borderWidth: 0.8 });
+    roundedRect(this.page, x, y - TITRE_H, w, TITRE_H, { tl: 6, tr: 6 }, { color: CHARTE.zebra });
+    this.page.drawLine({ start: { x, y: y - TITRE_H }, end: { x: x + w, y: y - TITRE_H }, color: CHARTE.contour, thickness: 0.6 });
+    const titre = "LE RESPONSABLE STOCK";
+    this.text(titre, x + (w - this.width(titre, 9.5, bold)) / 2, y - 13.5, 9.5, bold, CHARTE.contour);
 
-  /** Trois zones de signature, sans cadre. */
-  private drawZonesSignature(yStart: number): number {
-    const { bold, regular } = this.fonts;
-    const H = 104;
-    const y = this.ensure(yStart, H, BAS_BLOCS);
-    const zones = ["FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ"];
-    const gap = 16;
-    const w = (CONTENT_W - gap * 2) / 3;
-    zones.forEach((titre, i) => {
-      const x = MARGINS.x + i * (w + gap);
-      this.text(titre, x, y - 9, 9, bold, CHARTE.contour);
-      this.page.drawLine({ start: { x, y: y - 14 }, end: { x: x + w, y: y - 14 }, color: CHARTE.contour, thickness: 0.6 });
-      const pointilles = (label: string, ly: number) => {
-        this.text(label, x, ly, 8, regular, BODY.ardoise);
-        const lx = x + this.width(label, 8, regular) + 4;
-        this.page.drawLine({ start: { x: lx, y: ly - 1 }, end: { x: x + w, y: ly - 1 }, color: BODY.ardoise, thickness: 0.4, dashArray: [1, 2] });
-      };
-      pointilles("Nom et prénom :", y - 30);
-      pointilles("Date :", y - 46);
-      this.text("Signature et cachet :", x, y - 62, 8, regular, BODY.ardoise);
-    });
-    return y - H;
+    const pointilles = (label: string, ly: number) => {
+      this.text(label, x + 14, ly, 9, regular, BODY.ardoise);
+      const lx = x + 14 + this.width(label, 9, regular) + 5;
+      this.page.drawLine({ start: { x: lx, y: ly - 1 }, end: { x: x + w - 14, y: ly - 1 }, color: BODY.ardoise, thickness: 0.4, dashArray: [1, 2] });
+    };
+    pointilles("Nom et prénom :", y - TITRE_H - 20);
+    pointilles("Date :", y - TITRE_H - 40);
+    // Le reste de l'encadré est laissé libre pour la signature manuscrite et le cachet.
+    this.text("Signature et cachet :", x + 14, y - TITRE_H - 60, 9, regular, BODY.ardoise);
+    return y - SIGNATURE_H;
   }
 
   /** Pied compact, sans coordonnées bancaires : dernière page uniquement. */

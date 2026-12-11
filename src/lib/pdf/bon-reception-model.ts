@@ -7,8 +7,7 @@ export const BR_TITRE = "BON DE RÉCEPTION";
 export const BR_INCONNU = "—";
 export const BR_FUSEAU = "Africa/Abidjan";
 
-export type EtatReception = "COMPLÈTE" | "PARTIELLE" | "AVEC RÉSERVES";
-export const ETATS_RECEPTION: readonly EtatReception[] = ["COMPLÈTE", "PARTIELLE", "AVEC RÉSERVES"];
+export type EtatReception = "COMPLÈTE" | "PARTIELLE";
 
 /** Données acceptées en entrée (sous-ensemble des données d'approvisionnement). */
 export type BonReceptionInput = {
@@ -31,9 +30,8 @@ export type BonReceptionInput = {
         codeArticle?: string | null | undefined;
         reference?: string | null | undefined;
         qte?: number | null | undefined;
-        /** Absentes du système aujourd'hui : jamais déduites ni inventées. */
+        /** Absente du système aujourd'hui : jamais déduite ni inventée. */
         qteCommandee?: number | null | undefined;
-        qteRefusee?: number | null | undefined;
       }>
     | undefined;
 };
@@ -44,14 +42,11 @@ export type BonReceptionLigne = {
   designation: string;
   qteCommandee: number | null;
   qteRecue: number;
-  qteRefusee: number | null;
 };
 
 export type BonReceptionTotaux = {
-  nbReferences: number;
   totalCommandee: number | null;
   totalRecue: number;
-  totalRefusee: number | null;
 };
 
 export type BonReceptionModel = {
@@ -71,7 +66,6 @@ export type BonReceptionModel = {
   lignes: BonReceptionLigne[];
   totaux: BonReceptionTotaux;
   etat: EtatReception | null;
-  observations: string | null;
 };
 
 const nombreConnu = (v: unknown): number | null => {
@@ -133,20 +127,17 @@ export function computeTotaux(lignes: BonReceptionLigne[]): BonReceptionTotaux {
     return total;
   };
   return {
-    nbReferences: lignes.length,
     totalCommandee: somme((l) => l.qteCommandee),
     totalRecue: lignes.reduce((s, l) => s + l.qteRecue, 0),
-    totalRefusee: somme((l) => l.qteRefusee),
   };
 }
 
 /**
- * État de réception : affiché seulement quand les quantités commandées ET
- * refusées sont réellement connues ; sinon null (cases à cocher à la main).
+ * État de réception : COMPLÈTE ou PARTIELLE, calculé seulement quand les
+ * quantités commandées sont réellement connues ; sinon null (à écrire à la main).
  */
 export function computeEtat(totaux: BonReceptionTotaux): EtatReception | null {
-  if (totaux.totalCommandee === null || totaux.totalRefusee === null) return null;
-  if (totaux.totalRefusee > 0) return "AVEC RÉSERVES";
+  if (totaux.totalCommandee === null) return null;
   if (totaux.totalRecue < totaux.totalCommandee) return "PARTIELLE";
   return "COMPLÈTE";
 }
@@ -158,7 +149,6 @@ export function buildBonReceptionModel(data: BonReceptionInput): BonReceptionMod
     designation: texte(l.reference) ?? "",
     qteCommandee: nombreConnu(l.qteCommandee),
     qteRecue: nombreConnu(l.qte) ?? 0,
-    qteRefusee: nombreConnu(l.qteRefusee),
   }));
   const totaux = computeTotaux(lignes);
   return {
@@ -178,6 +168,5 @@ export function buildBonReceptionModel(data: BonReceptionInput): BonReceptionMod
     lignes,
     totaux,
     etat: computeEtat(totaux),
-    observations: texte(data.notes),
   };
 }
