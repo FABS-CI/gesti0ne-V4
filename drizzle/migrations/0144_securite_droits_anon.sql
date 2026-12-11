@@ -1,4 +1,4 @@
--- 0141_securite_droits_anon
+-- 0144_securite_droits_anon
 -- Retire au rôle anon (visiteur non connecté) les droits dont aucune page publique n'a besoin.
 -- Aucune donnée modifiée, aucune table ni colonne supprimée : uniquement des droits.
 -- Les droits de authenticated et de service_role ne sont PAS modifiés.

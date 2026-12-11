@@ -1,5 +1,5 @@
--- 0142_securite_fonctions_definer_anon
--- Complète 0141 : 0141 ne traitait que les 7 fonctions signalées par le contrôle du 30/11.
+-- 0145_securite_fonctions_definer_anon
+-- Complète 0144 (ex-0141) : 0144 ne traitait que les 7 fonctions signalées par le contrôle du 30/11.
 -- Toute fonction SECURITY DEFINER du schéma public s'exécute avec les droits de son
 -- propriétaire et contourne la RLS. Par défaut, PostgreSQL en donne l'exécution à PUBLIC
 -- (donc à anon). Exemples trouvés dans le code : solde_client_calcule(uuid) renvoie le
