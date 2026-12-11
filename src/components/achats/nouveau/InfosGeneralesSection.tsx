@@ -23,6 +23,10 @@ type Props = {
   onReferenceFournisseurChange: (v: string) => void;
   notes: string;
   onNotesChange: (v: string) => void;
+  /** Fournisseur imposé (réception d'une commande) : affiché en lecture seule. */
+  fournisseurVerrouille?: string | null;
+  /** Référence de la commande fournisseur associée, affichée si présente. */
+  commandeAssociee?: string | null;
 };
 
 export function InfosGeneralesSection({
@@ -37,6 +41,8 @@ export function InfosGeneralesSection({
   onReferenceFournisseurChange,
   notes,
   onNotesChange,
+  fournisseurVerrouille,
+  commandeAssociee,
 }: Props) {
   return (
     <section className="rounded-md border bg-card p-5 space-y-4">
@@ -57,10 +63,14 @@ export function InfosGeneralesSection({
         </div>
         <div>
           <Label>Fournisseur *</Label>
-          <SupplierSearchSelect
-            value={fournisseurId}
-            onChange={(id) => onFournisseurChange(id ?? "")}
-          />
+          {fournisseurVerrouille != null ? (
+            <Input value={fournisseurVerrouille} readOnly disabled title="Fournisseur de la commande" />
+          ) : (
+            <SupplierSearchSelect
+              value={fournisseurId}
+              onChange={(id) => onFournisseurChange(id ?? "")}
+            />
+          )}
         </div>
         <div>
           <Label>Dépôt de destination *</Label>
@@ -77,6 +87,12 @@ export function InfosGeneralesSection({
             </SelectContent>
           </Select>
         </div>
+        {commandeAssociee ? (
+          <div>
+            <Label>Commande fournisseur associée</Label>
+            <Input value={commandeAssociee} readOnly disabled />
+          </div>
+        ) : null}
         <div>
           <Label>Référence fournisseur</Label>
           <Input

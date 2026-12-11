@@ -23,7 +23,7 @@ describe("Quantité commandée d'un approvisionnement", () => {
   it("donne l'état du bon : COMPLÈTE si tout est reçu, PARTIELLE sinon", () => {
     expect(etat(ligne(5005, 5005)).etat).toBe("COMPLÈTE");
     expect(etat(ligne(5005, 6000)).etat).toBe("PARTIELLE");
-    expect(etat(ligne(5005, 6000)).totaux).toEqual({ totalCommandee: 6000, totalRecue: 5005 });
+    expect(etat(ligne(5005, 6000)).totaux).toEqual({ totalCommandee: 6000, totalRecue: 5005, totalDejaRecue: 0 });
   });
 
   it("non renseignée sur une ligne : aucun état ni total inventé", () => {

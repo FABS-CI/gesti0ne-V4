@@ -29,6 +29,8 @@ export type DocLigne = {
   unite?: string;
   qte?: number;
   qteCommandee?: number;
+  /** Bon de réception : quantité déjà reçue avant ce bon (réceptions précédentes). */
+  qteDejaRecue?: number;
   qteLivree?: number;
   qteRetournee?: number;
   motif?: string;
