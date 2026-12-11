@@ -187,10 +187,9 @@ describe("Bon de réception : PDF", () => {
 
 describe("Bon de réception : état calculé", () => {
   it("affiche COMPLÈTE ou PARTIELLE quand la quantité commandée existe", async () => {
-    const rendu = async (qteCommandee: number) => {
-      const data = buildAchatPdfData(achat, [ligne]);
-      const lignes = (data.lignes ?? []).map((l) => ({ ...l, qteCommandee }));
-      const doc = new BonReceptionDocument(buildBonReceptionModel({ ...data, lignes }));
+    const rendu = async (quantite_commandee: number) => {
+      const data = buildAchatPdfData(achat, [{ ...ligne, quantite_commandee }]);
+      const doc = new BonReceptionDocument(buildBonReceptionModel(data));
       await doc.init();
       await doc.drawContent();
       return (await textesParPage(await doc.getBytes())).flat();

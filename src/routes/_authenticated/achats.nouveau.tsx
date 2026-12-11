@@ -24,6 +24,7 @@ import {
   getAchat,
   getAchatLignes,
 } from "@/lib/achats-api";
+import { erreurQuantiteCommandee } from "@/lib/achats-quantite-commandee";
 import { invalidateAchat } from "@/lib/cache-invalidation";
 import { usePermissions } from "@/hooks/use-permissions";
 import { InfosGeneralesSection } from "@/components/achats/nouveau/InfosGeneralesSection";
@@ -93,6 +94,7 @@ function NouvelApprovisionnementPage() {
             reference_produit: l.reference_produit ?? "",
             designation: l.designation,
             quantite: Number(l.quantite),
+            quantite_commandee: l.quantite_commandee ?? null,
             prix_unitaire: Number(l.prix_unitaire),
             remise_pct: Number(l.remise_pct ?? 0),
             cover_path: l.produits?.cover_path,
@@ -156,6 +158,7 @@ function NouvelApprovisionnementPage() {
           reference_produit: l.reference_produit || null,
           designation: l.designation,
           quantite: l.quantite,
+          quantite_commandee: l.quantite_commandee ?? null,
           prix_unitaire: l.prix_unitaire,
           remise_pct: l.remise_pct ?? 0,
         })),
@@ -225,6 +228,8 @@ function NouvelApprovisionnementPage() {
     for (const [i, l] of lignes.entries()) {
       if (!l.produit_id) return `Ligne ${i + 1} : sélectionnez un produit`;
       if (!l.quantite || l.quantite <= 0) return `Ligne ${i + 1} : quantité invalide`;
+      const erreurCommandee = erreurQuantiteCommandee(l.quantite_commandee);
+      if (erreurCommandee) return `Ligne ${i + 1} : ${erreurCommandee}`;
       if (l.prix_unitaire < 0) return `Ligne ${i + 1} : prix d'achat invalide`;
     }
     return null;
@@ -369,7 +374,8 @@ function NouvelApprovisionnementPage() {
                 <thead className="bg-muted/50 border-b">
                   <tr>
                     <th className="text-left p-2">Produit</th>
-                    <th className="text-right p-2">Qté</th>
+                    <th className="text-right p-2">Qté commandée</th>
+                    <th className="text-right p-2">Qté reçue</th>
                     <th className="text-right p-2">P.U.</th>
                     <th className="text-right p-2">Total</th>
                   </tr>
@@ -395,6 +401,7 @@ function NouvelApprovisionnementPage() {
                           ) : null}
                         </div>
                       </td>
+                      <td className="p-2 text-right">{l.quantite_commandee ?? "—"}</td>
                       <td className="p-2 text-right">{l.quantite}</td>
                       <td className="p-2 text-right">{formatFCFA(l.prix_unitaire)}</td>
                       <td className="p-2 text-right font-medium">

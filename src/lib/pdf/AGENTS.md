@@ -6,3 +6,4 @@
 - jsPDF headers are page-idempotent in `pdfChrome.drawHeader`; generators with a body-owned main title pass `titleInBody`, while other generators let the shared header center it. Why: multiple table callbacks must not duplicate titles or company identity.
 
 - Reception PDFs use `BonReceptionDocument` and the pure `bon-reception-model` only; `generateUnifiedAchatPDF` is their sole adapter and charter colours stay centralized. Why: quantity-only layout must not alter commercial documents or stored financial and stock data.
+- The reception PDF's ordered quantity comes only from `achat_lignes.quantite_commandee` (optional, entered on the supply form, validated by `erreurQuantiteCommandee`); null stays unknown and is never derived from the received quantity. Why: the reception state must reflect real ERP data and never affect stock or amounts.
