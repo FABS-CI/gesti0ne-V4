@@ -1,5 +1,10 @@
 # Audit ERP — module par module
 
+## Bon de réception PDF — 11 décembre 2026
+- [x] Contrôle visuel avec logo : exemple à une ligne et 70 lignes sur quatre pages, aucune superposition ni coupure de ligne constatée ; pied final et pagination conformes
+- [x] 64 tests PDF réussis ; changements du document déjà enregistrés dans Git
+- [ ] Vérifier le bouton depuis un compte ERP connecté : aucun compte ne correspond à la personne dans la session de contrôle ; aucun compte fictif créé dans les données réelles
+
 ## Notifications d’approbation — 10 décembre 2026
 - [x] Vérifier la fonction en service et corriger la sélection des approbateurs sans changer les demandes existantes
 - [x] Huit tests initiaux du vrai déclencheur SQL réussis dans une base en mémoire ; fonction appliquée confirmée par lecture en base

@@ -4,3 +4,5 @@
 
 - Commercial PDF colours (title, table header, zebra, borders) come only from `charte-documents.ts`, applied in `base-document.ts`; `charte-documents.test.ts` fails if another PDF file repeats a charte colour. The amounts recap is excluded: it follows the theme chosen in « Apparence des documents ». Why: one fixed company charter, independent of the app UI palette.
 - jsPDF headers are page-idempotent in `pdfChrome.drawHeader`; generators with a body-owned main title pass `titleInBody`, while other generators let the shared header center it. Why: multiple table callbacks must not duplicate titles or company identity.
+
+- Reception PDFs use `BonReceptionDocument` and the pure `bon-reception-model` only; `generateUnifiedAchatPDF` is their sole adapter and charter colours stay centralized. Why: quantity-only layout must not alter commercial documents or stored financial and stock data.
