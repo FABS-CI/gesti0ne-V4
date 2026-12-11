@@ -5,7 +5,7 @@ import { callRpc } from "@/lib/rpc";
 
 export const STATUTS_ACHAT = [
   { value: "brouillon", label: "Brouillon", color: "#94A3B8" },
-  { value: "commande", label: "Commandé", color: "#3B82F6" },
+  { value: "commande", label: "Commande ouverte", color: "#3B82F6" },
   { value: "recu", label: "Reçu", color: "#F97316" },
   { value: "paye", label: "Payé", color: "#10B981" },
   { value: "annule", label: "Annulé", color: "#EF4444" },
@@ -28,6 +28,11 @@ export type Achat = {
   created_by_nom: string | null;
   created_at: string;
   updated_at: string;
+  depot_id?: string | null;
+  /** 0147 : vrai pour une commande fournisseur (aucun stock, aucune écriture). */
+  est_commande?: boolean | null;
+  /** 0147 : commande d'origine d'une réception ; null pour un approvisionnement direct. */
+  commande_achat_id?: string | null;
   fournisseurs?: {
     raison_sociale: string;
     reference?: string | null;
@@ -50,6 +55,10 @@ export type AchatLigne = {
   /** Remise appliquée à la ligne, en pourcentage (0-100). */
   remise_pct: number;
   total_ligne: number;
+  /** 0147 : quantité commandée (commande, réception) ou prévue (direct) ; null avant 0147. */
+  quantite_commandee?: number | null;
+  /** 0147 : quantité déjà reçue avant cette réception, figée à la validation. */
+  quantite_deja_recue?: number | null;
   created_at: string;
   produits?: {
     cover_path: string | null;
@@ -65,6 +74,8 @@ export type ApprovisionnementLigneInput = {
   prix_unitaire: number;
   /** Remise en pourcentage (0-100). */
   remise_pct?: number;
+  /** Approvisionnement direct : quantité prévue (par défaut, la quantité reçue). */
+  quantite_commandee?: number | null;
 };
 
 export type ApprovisionnementInput = {
@@ -271,4 +282,156 @@ export async function modifierApprovisionnement(id: string, input: Approvisionne
   } as never);
   if (error) throw error;
   return data as Achat;
+}
+
+// ---------------------------------------------------------------------------
+// 0147 : commandes fournisseurs et réceptions (multiples, partielles).
+// Les vues et RPC ne sont pas encore dans les types générés : appels typés ici.
+// ---------------------------------------------------------------------------
+
+export type EtatReceptionCommande = "en_attente" | "partielle" | "complete";
+
+/** Ligne de v_commandes_fournisseurs_suivi : seules les réceptions validées comptent. */
+export type CommandeFournisseurSuivi = {
+  achat_id: string;
+  reference: string;
+  date_achat: string;
+  fournisseur_id: string | null;
+  fournisseur_nom: string | null;
+  depot_id: string | null;
+  statut: string;
+  montant: number;
+  reference_fournisseur: string | null;
+  quantite_commandee: number;
+  quantite_recue: number;
+  reste_a_recevoir: number;
+  etat_reception: EtatReceptionCommande;
+  nb_receptions: number;
+};
+
+/** Ligne de v_commande_fournisseur_lignes. */
+export type CommandeFournisseurLigne = {
+  commande_achat_id: string;
+  ligne_id: string;
+  produit_id: string;
+  reference_produit: string | null;
+  designation: string;
+  prix_unitaire: number;
+  remise_pct: number;
+  quantite_commandee: number;
+  quantite_recue: number;
+  reste_a_recevoir: number;
+};
+
+export type ReceptionInput = ApprovisionnementInput & {
+  /** Brouillon déjà enregistré à remplacer. */
+  achat_id?: string | null;
+  commande_achat_id?: string | null;
+  /** true : entrée en stock immédiate ; false : brouillon (aucun stock). */
+  valider: boolean;
+};
+
+const lignesPayload = (lignes: ApprovisionnementLigneInput[]) =>
+  lignes.map((l) => ({
+    produit_id: l.produit_id,
+    reference_produit: l.reference_produit ?? null,
+    designation: l.designation,
+    quantite: l.quantite,
+    quantite_commandee: l.quantite_commandee ?? null,
+    prix_unitaire: l.prix_unitaire,
+    remise_pct: l.remise_pct ?? 0,
+  }));
+
+export async function creerCommandeFournisseur(input: ApprovisionnementInput) {
+  const { data, error } = await callRpc("creer_commande_fournisseur", {
+    _payload: {
+      fournisseur_id: input.fournisseur_id,
+      depot_id: input.depot_id,
+      date_achat: input.date_achat,
+      reference_fournisseur: input.reference_fournisseur ?? null,
+      notes: input.notes ?? null,
+      idempotency_key: input.idempotency_key ?? null,
+      lignes: lignesPayload(input.lignes),
+    },
+  });
+  if (error) throw error;
+  return data as Achat;
+}
+
+export async function enregistrerReception(input: ReceptionInput) {
+  const { data, error } = await callRpc("enregistrer_reception", {
+    _payload: {
+      achat_id: input.achat_id ?? null,
+      commande_achat_id: input.commande_achat_id ?? null,
+      fournisseur_id: input.fournisseur_id || null,
+      depot_id: input.depot_id || null,
+      date_achat: input.date_achat,
+      reference_fournisseur: input.reference_fournisseur ?? null,
+      notes: input.notes ?? null,
+      idempotency_key: input.achat_id ? null : (input.idempotency_key ?? null),
+      valider: input.valider,
+      lignes: lignesPayload(input.lignes),
+    },
+  });
+  if (error) throw error;
+  return data as Achat;
+}
+
+export async function validerReception(achatId: string) {
+  const { data, error } = await callRpc("valider_reception", { _achat_id: achatId }, { recordId: achatId });
+  if (error) throw error;
+  return data as Achat;
+}
+
+export async function annulerCommandeFournisseur(achatId: string) {
+  const { data, error } = await callRpc("annuler_commande_fournisseur", { _achat_id: achatId }, { recordId: achatId });
+  if (error) throw error;
+  return data as Achat;
+}
+
+/** Suivi des commandes fournisseurs ; `ouvertes` : seulement celles qui restent à recevoir. */
+export async function listCommandesFournisseursSuivi(opts: { ouvertes?: boolean; ids?: string[] } = {}) {
+  if (opts.ids && opts.ids.length === 0) return [] as CommandeFournisseurSuivi[];
+  let query = supabase.from("v_commandes_fournisseurs_suivi" as never).select("*");
+  if (opts.ouvertes) query = query.eq("statut" as never, "commande" as never).neq("etat_reception" as never, "complete" as never);
+  if (opts.ids) query = query.in("achat_id" as never, opts.ids as never);
+  const { data, error } = await query.order("date_achat" as never, { ascending: false }).limit(5000);
+  if (error) throw error;
+  return (data ?? []) as unknown as CommandeFournisseurSuivi[];
+}
+
+export async function getCommandeFournisseurLignes(commandeId: string) {
+  const { data, error } = await supabase
+    .from("v_commande_fournisseur_lignes" as never)
+    .select("*")
+    .eq("commande_achat_id" as never, commandeId as never);
+  if (error) throw error;
+  return (data ?? []) as unknown as CommandeFournisseurLigne[];
+}
+
+/** Toutes les réceptions (brouillons, validées, annulées) d'une commande, les plus anciennes d'abord. */
+export async function listReceptionsDeCommande(commandeId: string) {
+  const { data, error } = await supabase
+    .from("achats")
+    .select("*")
+    .eq("commande_achat_id" as never, commandeId as never)
+    .order("date_achat", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as unknown as Achat[];
+}
+
+/** Données du bon de réception qui ne sont pas sur l'achat : dépôt et commande d'origine. */
+export async function loadBonReceptionContexte(achat: Achat): Promise<{ depotNom?: string; commandeReference?: string }> {
+  const [depot, commande] = await Promise.all([
+    achat.depot_id
+      ? supabase.from("depots").select("nom").eq("depot_id", achat.depot_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    achat.commande_achat_id
+      ? supabase.from("achats").select("reference").eq("achat_id", achat.commande_achat_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const depotNom = (depot.data as { nom?: string } | null)?.nom;
+  const commandeReference = (commande.data as { reference?: string } | null)?.reference;
+  return { ...(depotNom ? { depotNom } : {}), ...(commandeReference ? { commandeReference } : {}) };
 }

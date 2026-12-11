@@ -181,6 +181,8 @@ export class BonReceptionDocument extends BaseDocument {
     ];
     if (f.adresse) champs.push(["Adresse", f.adresse]);
     if (f.referenceDocument) champs.push(["Réf. document", f.referenceDocument]);
+    if (f.commandeReference) champs.push(["Commande", f.commandeReference]);
+    if (f.depotNom) champs.push(["Dépôt", f.depotNom]);
     const cellules = champs.map(([l, v]) => ({ l, lignes: this.wrap(v, colW - labelW - 8, 9.5, bold).slice(0, 3) }));
     const rangees: Array<typeof cellules> = [];
     for (let i = 0; i < cellules.length; i += 2) rangees.push(cellules.slice(i, i + 2));
@@ -272,10 +274,16 @@ export class BonReceptionDocument extends BaseDocument {
   private drawRecapitulatif(yStart: number): number {
     const { bold } = this.fonts;
     const t = this.model.totaux;
-    const rows: Array<[string, string]> = [
-      ["Quantité totale commandée", formatQuantiteRecap(t.totalCommandee)],
-      ["Quantité totale reçue", formatQuantite(t.totalRecue)],
-    ];
+    const rows: Array<[string, string]> = [["Quantité totale commandée", formatQuantiteRecap(t.totalCommandee)]];
+    // Réception d'une commande : on rappelle ce qui était déjà reçu et ce qui reste,
+    // sinon « COMPLÈTE » avec moins que le commandé serait incompréhensible.
+    const suiviCommande = !!this.model.fournisseur.commandeReference;
+    if (suiviCommande) rows.push(["Quantité déjà reçue", formatQuantiteRecap(t.totalDejaRecue)]);
+    rows.push([suiviCommande ? "Quantité reçue (ce bon)" : "Quantité totale reçue", formatQuantite(t.totalRecue)]);
+    if (suiviCommande) {
+      const reste = t.totalCommandee === null || t.totalDejaRecue === null ? null : Math.max(t.totalCommandee - t.totalDejaRecue - t.totalRecue, 0);
+      rows.push(["Reste à recevoir", formatQuantiteRecap(reste)]);
+    }
     const TITRE_H = 20, ROW_H = 18;
     const boxH = TITRE_H + rows.length * ROW_H + 10;
     const y = this.ensure(yStart, boxH, BAS_BLOCS);

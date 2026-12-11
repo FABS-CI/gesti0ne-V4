@@ -80,15 +80,18 @@ describe("Bon de réception : règles", () => {
 
   it("n'invente pas de quantité commandée", () => {
     const m = buildBonReceptionModel(buildAchatPdfData(achat, [ligne]));
-    expect(m.lignes[0]).toEqual({ num: 1, code: "FABS-CI30", designation: "Manuel FABS-CI Supernova", qteCommandee: null, qteRecue: 5005 });
-    expect(m.totaux).toEqual({ totalCommandee: null, totalRecue: 5005 });
+    expect(m.lignes[0]).toEqual({ num: 1, code: "FABS-CI30", designation: "Manuel FABS-CI Supernova", qteCommandee: null, qteRecue: 5005, qteDejaRecue: null });
+    expect(m.totaux).toEqual({ totalCommandee: null, totalRecue: 5005, totalDejaRecue: 0 });
     expect(m.etat).toBeNull();
   });
 
   it("ne donne un état que lorsque les quantités réelles le permettent", () => {
-    const l = (c: number | null, r: number): BonReceptionLigne => ({
-      num: 1, code: "A", designation: "A", qteCommandee: c, qteRecue: r,
+    const l = (c: number | null, r: number, d: number | null = 0): BonReceptionLigne => ({
+      num: 1, code: "A", designation: "A", qteCommandee: c, qteRecue: r, qteDejaRecue: d,
     });
+    // 2e réception : 2 005 reçus après 3 000 sur 5 005 → COMPLÈTE (cumul).
+    expect(computeEtat(computeTotaux([l(5005, 2005, 3000)]))).toBe("COMPLÈTE");
+    expect(computeEtat(computeTotaux([l(5005, 1000, 3000)]))).toBe("PARTIELLE");
     expect(computeEtat(computeTotaux([l(5005, 5005)]))).toBe("COMPLÈTE");
     expect(computeEtat(computeTotaux([l(5005, 3000)]))).toBe("PARTIELLE");
     expect(computeEtat(computeTotaux([l(10, 10), l(null, 5)]))).toBeNull();
@@ -190,5 +193,34 @@ describe("Autres documents inchangés", () => {
     const pages = await textesParPage(await doc.getBytes());
     expect(pages.flat()).toContain("BON DE LIVRAISON");
     expect(pages.flat()).toContain("BANQUES");
+  });
+});
+
+describe("Bon de réception : commandes fournisseurs (0147)", () => {
+  it("2e réception d'une commande : commande, dépôt, déjà reçu, reste et état COMPLÈTE", async () => {
+    const l2 = { ...ligne, quantite: 2005, quantite_commandee: 5005, quantite_deja_recue: 3000 };
+    const doc = new BonReceptionDocument(
+      buildBonReceptionModel(
+        buildAchatPdfData(achat, [l2], { commandeReference: "CF-2026-00001", depotNom: "Magasin central" }),
+      ),
+    );
+    await doc.init();
+    await doc.drawContent();
+    const pages = await textesParPage(await doc.getBytes());
+    const tout = pages.flat();
+    for (const t of ["Commande :", "|CF|26|1", "Dépôt :", "Magasin central", "Quantité déjà reçue", "Quantité reçue (ce bon)", "Reste à recevoir", "COMPLÈTE"]) {
+      expect(tout, t).toContain(t);
+    }
+    expect(compte(pages, "5 005")).toBe(2); // colonne commandée + récapitulatif
+    expect(compte(pages, "3 000")).toBe(1);
+    for (const terme of TERMES_FINANCIERS) expect(tout.join(" | ").includes(terme), terme).toBe(false);
+  });
+
+  it("approvisionnement direct validé : prévu contre reçu → PARTIELLE, sans lignes de suivi de commande", async () => {
+    const m = buildBonReceptionModel(
+      buildAchatPdfData(achat, [{ ...ligne, quantite: 800, quantite_commandee: 1000, quantite_deja_recue: 0 }]),
+    );
+    expect(m.etat).toBe("PARTIELLE");
+    expect(m.fournisseur.commandeReference).toBeNull();
   });
 });

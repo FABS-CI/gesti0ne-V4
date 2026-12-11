@@ -14,6 +14,8 @@ import {
   Pencil,
   RotateCcw,
   X,
+  Truck,
+  ClipboardList,
 } from "lucide-react";
 import { Can } from "@/components/rbac/Can";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -27,10 +29,21 @@ import {
   getAchatLignes,
   STATUTS_ACHAT,
   STATUT_ACHAT_LABEL,
+  listCommandesFournisseursSuivi,
+  loadBonReceptionContexte,
   type AchatLigne,
 } from "@/lib/achats-api";
+import { listDepots } from "@/lib/depots-api";
+import {
+  ETAT_RECEPTION_LABEL,
+  FILTRES_SUIVI,
+  NATURE_APPRO_LABEL,
+  correspondAuFiltre,
+  suiviAppro,
+  type FiltreSuivi,
+} from "@/lib/appro-suivi";
 import { listFournisseurs } from "@/lib/fournisseurs-api";
-import { formatFCFA, formatDate } from "@/lib/format";
+import { formatFCFA, formatDate, formatNumber } from "@/lib/format";
 import { CATEGORIES_PRODUIT, CATEGORIE_LABEL } from "@/lib/company";
 import { exportCsv } from "@/lib/export-csv";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -81,6 +94,7 @@ function ApprovisionnementsPage() {
 
   const [search, setSearch] = useState("");
   const [statutFilter, setStatutFilter] = useState("all");
+  const [suiviFilter, setSuiviFilter] = useState<FiltreSuivi>("tous");
   const [fournisseurFilter, setFournisseurFilter] = useState("all");
   const [articleSearch, setArticleSearch] = useState("");
   const [refArticleSearch, setRefArticleSearch] = useState("");
@@ -116,6 +130,37 @@ function ApprovisionnementsPage() {
     queryFn: () => listAchatLignesByAchats(achats.map((a) => a.achat_id)),
   });
 
+  // 0147 : suivi des commandes (cumul des réceptions validées), références des commandes
+  // d'origine et noms des dépôts.
+  const commandeIds = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          achats.flatMap((a) => (a.est_commande ? [a.achat_id] : a.commande_achat_id ? [a.commande_achat_id] : [])),
+        ),
+      ).sort(),
+    [achats],
+  );
+  const { data: commandesSuivi = [] } = useQuery({
+    queryKey: ["commandes-fournisseurs", "suivi-liste", commandeIds.join(",")],
+    enabled: commandeIds.length > 0,
+    queryFn: () => listCommandesFournisseursSuivi({ ids: commandeIds }),
+  });
+  const suiviCommandes = useMemo(
+    () => Object.fromEntries(commandesSuivi.map((c) => [c.achat_id, c])),
+    [commandesSuivi],
+  );
+  const { data: depots = [] } = useQuery({ queryKey: ["depots", "liste-achats"], queryFn: () => listDepots() });
+  const depotNom = useMemo(() => Object.fromEntries(depots.map((d) => [d.depot_id, d.nom])), [depots]);
+  const suivis = useMemo(
+    () =>
+      Object.fromEntries(
+        achats.map((a) => [a.achat_id, suiviAppro(a, lignesMap[a.achat_id] ?? [], suiviCommandes[a.achat_id])]),
+      ),
+    [achats, lignesMap, suiviCommandes],
+  );
+  const nf = (n: number | null) => formatNumber(n);
+
   const deleteMutation = useMutation({
     mutationFn: ({ id, motif }: { id: string; motif: string | null }) => deleteAchat(id, motif),
     onSuccess: () => {
@@ -136,9 +181,11 @@ function ApprovisionnementsPage() {
       if (fournisseurFilter !== "all" && a.fournisseur_id !== fournisseurFilter) return false;
       if (dateDebut && a.date_achat < dateDebut) return false;
       if (dateFin && a.date_achat > dateFin) return false;
+      const s = suivis[a.achat_id];
+      if (suiviFilter !== "tous" && (!s || !correspondAuFiltre(s, a.statut, suiviFilter))) return false;
       return true;
     });
-  }, [achats, fournisseurFilter, dateDebut, dateFin]);
+  }, [achats, fournisseurFilter, dateDebut, dateFin, suiviFilter, suivis]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -146,6 +193,7 @@ function ApprovisionnementsPage() {
   const hasActiveFilters =
     !!q ||
     statutFilter !== "all" ||
+    suiviFilter !== "tous" ||
     fournisseurFilter !== "all" ||
     !!article ||
     !!refArticle ||
@@ -158,6 +206,7 @@ function ApprovisionnementsPage() {
   const resetAllFilters = () => {
     setSearch("");
     setStatutFilter("all");
+    setSuiviFilter("tous");
     setFournisseurFilter("all");
     setArticleSearch("");
     setRefArticleSearch("");
@@ -173,22 +222,35 @@ function ApprovisionnementsPage() {
       [
         "Numéro",
         "Date",
+        "Type",
         "Fournisseur",
+        "Commande associée",
+        "Dépôt",
         "Nb articles",
-        "Qté totale",
+        "Qté commandée",
+        "Qté reçue",
+        "Reste à recevoir",
+        "État",
         "Montant",
         "Utilisateur",
         "Statut",
       ],
       filtered.map((a) => {
         const ls = lignesMap[a.achat_id] ?? [];
-        const qte = ls.reduce((s, l) => s + l.quantite, 0);
+        const s = suivis[a.achat_id];
+        const cmd = a.commande_achat_id ? suiviCommandes[a.commande_achat_id] : undefined;
         return [
           a.reference,
           a.date_achat,
+          s ? NATURE_APPRO_LABEL[s.nature] : "",
           a.fournisseurs?.raison_sociale ?? "",
+          cmd?.reference ?? "",
+          a.depot_id ? (depotNom[a.depot_id] ?? "") : "",
           String(ls.length),
-          String(qte),
+          s?.commandee == null ? "" : String(s.commandee),
+          String(s?.recue ?? 0),
+          s?.reste == null ? "" : String(s.reste),
+          s?.etat ? ETAT_RECEPTION_LABEL[s.etat] : "",
           String(a.montant),
           a.created_by_nom ?? "",
           STATUT_ACHAT_LABEL[a.statut]?.label ?? a.statut,
@@ -219,12 +281,13 @@ function ApprovisionnementsPage() {
   }
 
   async function handlePrint(id: string) {
-    const tid = toast.loading("Génération du reçu…");
+    const tid = toast.loading("Génération du bon de réception…");
     try {
       const [achat, lignes] = await Promise.all([getAchat(id), getAchatLignes(id)]);
       if (!achat) throw new Error("Approvisionnement introuvable");
-      // Même construction que la fiche : sous-total brut, remise sur lignes, net.
-      const blobPromise = generateApprovisionnementPDF(buildAchatPdfData(achat, lignes));
+      // Même construction que la fiche (commande d'origine et dépôt compris).
+      const contexte = await loadBonReceptionContexte(achat);
+      const blobPromise = generateApprovisionnementPDF(buildAchatPdfData(achat, lignes, contexte));
       await viewBlobAsync(Promise.resolve(blobPromise), {
         title: `Reçu ${formatDocumentReference(achat.reference)}`,
         filename: `approvisionnement_${achat.reference}.pdf`,
@@ -246,6 +309,13 @@ function ApprovisionnementsPage() {
           <Button variant="outline" onClick={handleExport} disabled={!filtered.length}>
             <Download className="mr-2 h-4 w-4" /> Exporter
           </Button>
+          {canCreate && (
+            <Button variant="outline" asChild>
+              <Link to="/achats/nouveau" search={{ mode: "commande" }}>
+                <ClipboardList className="mr-2 h-4 w-4" /> Nouvelle commande fournisseur
+              </Link>
+            </Button>
+          )}
           {canCreate && (
             <Button asChild>
               <Link to="/achats/nouveau" search={{ edit: undefined }}>
@@ -278,6 +348,24 @@ function ApprovisionnementsPage() {
             {STATUTS_ACHAT.map((s) => (
               <SelectItem key={s.value} value={s.value}>
                 {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={suiviFilter}
+          onValueChange={(v) => {
+            setSuiviFilter(v as FiltreSuivi);
+            setPage(1);
+          }}
+        >
+          <SelectTrigger aria-label="Suivi des réceptions">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FILTRES_SUIVI.map((f) => (
+              <SelectItem key={f.value} value={f.value}>
+                {f.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -352,6 +440,9 @@ function ApprovisionnementsPage() {
           ...(statutFilter !== "all"
             ? [{ key: "statut", label: `Statut : ${STATUT_ACHAT_LABEL[statutFilter]?.label ?? statutFilter}`, onClear: () => setStatutFilter("all") } as FilterBadge]
             : []),
+          ...(suiviFilter !== "tous"
+            ? [{ key: "suivi", label: `Suivi : ${FILTRES_SUIVI.find((f) => f.value === suiviFilter)?.label ?? suiviFilter}`, onClear: () => setSuiviFilter("tous") } as FilterBadge]
+            : []),
           ...(fournisseurFilter !== "all"
             ? [{ key: "fourn", label: `Fournisseur : ${fournisseurLabel}`, onClear: () => setFournisseurFilter("all") } as FilterBadge]
             : []),
@@ -380,9 +471,14 @@ function ApprovisionnementsPage() {
                 <TableHead className="w-12"></TableHead>
                 <TableHead>Numéro</TableHead>
                 <TableHead>Date</TableHead>
+                <TableHead>Type</TableHead>
                 <TableHead>Fournisseur</TableHead>
-                <TableHead className="text-right">Articles</TableHead>
-                <TableHead className="text-right">Qté</TableHead>
+                <TableHead>Commande</TableHead>
+                <TableHead>Dépôt</TableHead>
+                <TableHead className="text-right">Qté commandée</TableHead>
+                <TableHead className="text-right">Qté reçue</TableHead>
+                <TableHead className="text-right">Reste</TableHead>
+                <TableHead>État</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead>Utilisateur</TableHead>
                 <TableHead>Statut</TableHead>
@@ -392,13 +488,13 @@ function ApprovisionnementsPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={15} className="py-8 text-center text-muted-foreground">
                     Chargement...
                   </TableCell>
                 </TableRow>
               ) : pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="py-6">
+                  <TableCell colSpan={15} className="py-6">
                     <EmptyState
                       variant={hasActiveFilters ? "compact" : "rich"}
                       icon={ShoppingBag}
@@ -430,7 +526,17 @@ function ApprovisionnementsPage() {
                 pageItems.map((a) => {
                   const statutMeta = STATUT_ACHAT_LABEL[a.statut];
                   const ls = lignesMap[a.achat_id] ?? [];
-                  const qte = ls.reduce((s, l) => s + l.quantite, 0);
+                  const s = suivis[a.achat_id];
+                  const cmd = a.commande_achat_id ? suiviCommandes[a.commande_achat_id] : undefined;
+                  const suiviCmd = a.est_commande ? suiviCommandes[a.achat_id] : undefined;
+                  // Une réception validée est figée ; une commande déjà réceptionnée aussi.
+                  const modifiable =
+                    s?.nature === "reception"
+                      ? a.statut === "brouillon"
+                      : s?.nature === "commande"
+                        ? a.statut === "commande" && (suiviCmd?.nb_receptions ?? 0) === 0
+                        : true;
+                  const aReceptionner = s?.nature === "commande" && a.statut === "commande" && s.etat !== "complete";
                   return (
                     <TableRow key={a.achat_id}>
                       <TableCell className="py-1">
@@ -452,9 +558,34 @@ function ApprovisionnementsPage() {
                       </TableCell>
                       <TableCell className="font-mono text-xs">{formatDocumentReference(a.reference)}</TableCell>
                       <TableCell className="whitespace-nowrap">{formatDate(a.date_achat)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">{s ? NATURE_APPRO_LABEL[s.nature] : "—"}</TableCell>
                       <TableCell>{a.fournisseurs?.raison_sociale ?? "—"}</TableCell>
-                      <TableCell className="text-right">{ls.length}</TableCell>
-                      <TableCell className="text-right">{qte}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {cmd ? (
+                          <Link to="/achats/$achatId" params={{ achatId: cmd.achat_id }} className="hover:underline">
+                            {formatDocumentReference(cmd.reference)}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">{a.depot_id ? (depotNom[a.depot_id] ?? "—") : "—"}</TableCell>
+                      <TableCell className="text-right tabular-nums">{nf(s?.commandee ?? null)}</TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">{nf(s?.recue ?? 0)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{nf(s?.reste ?? null)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">
+                        {s?.etat ? (
+                          <span
+                            className={
+                              s.etat === "complete" ? "font-semibold text-success" : s.etat === "partielle" ? "font-semibold text-warning" : "text-muted-foreground"
+                            }
+                          >
+                            {ETAT_RECEPTION_LABEL[s.etat]}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
                       <TableCell className="text-right font-semibold">
                         {formatFCFA(Number(a.montant))}
                       </TableCell>
@@ -475,6 +606,14 @@ function ApprovisionnementsPage() {
                             <Eye className="h-4 w-4" />
                           </Link>
                         </Button>
+                        {aReceptionner && canCreate ? (
+                          <Button aria-label="Réceptionner" variant="ghost" size="icon" asChild title="Réceptionner cette commande">
+                            <Link to="/achats/nouveau" search={{ mode: "reception", commande: a.achat_id }}>
+                              <Truck className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                        ) : null}
+                        {modifiable ? (
                         <Can permission="achats.modifier">
                           <Button aria-label={
                               ["recu", "paye", "annule"].includes(a.statut)
@@ -498,14 +637,17 @@ function ApprovisionnementsPage() {
                             </Link>
                           </Button>
                         </Can>
+                        ) : null}
+                        {s?.nature !== "commande" ? (
                         <Button aria-label="Imprimer"
                           variant="ghost"
                           size="icon"
-                          title="Imprimer"
+                          title="Imprimer le bon de réception"
                           onClick={() => handlePrint(a.achat_id)}
                         >
                           <Printer className="h-4 w-4" />
                         </Button>
+                        ) : null}
                         <Can permission="achats.supprimer">
                           <Button aria-label={
                               ["recu", "paye"].includes(a.statut)

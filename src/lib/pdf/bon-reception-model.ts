@@ -26,6 +26,10 @@ export type BonReceptionInput = {
   adresseClient?: string | null | undefined;
   /** Référence du document remis par le fournisseur (achat.reference_fournisseur). */
   referenceFournisseur?: string | null | undefined;
+  /** Commande fournisseur d'origine (réception d'une commande). */
+  commandeReference?: string | null | undefined;
+  /** Dépôt de destination. */
+  depotNom?: string | null | undefined;
   notes?: string | null | undefined;
   lignes?:
     | Array<{
@@ -34,6 +38,8 @@ export type BonReceptionInput = {
         qte?: number | null | undefined;
         /** Quantité commandée : affichée seulement si elle est connue, jamais déduite. */
         qteCommandee?: number | null | undefined;
+        /** Quantité déjà reçue avant ce bon (réceptions précédentes de la commande). */
+        qteDejaRecue?: number | null | undefined;
       }>
     | undefined;
 };
@@ -44,11 +50,14 @@ export type BonReceptionLigne = {
   designation: string;
   qteCommandee: number | null;
   qteRecue: number;
+  qteDejaRecue: number | null;
 };
 
 export type BonReceptionTotaux = {
   totalCommandee: number | null;
   totalRecue: number;
+  /** Reçu avant ce bon ; 0 sans réception précédente, null si inconnu. */
+  totalDejaRecue: number | null;
 };
 
 export type BonReceptionModel = {
@@ -64,6 +73,8 @@ export type BonReceptionModel = {
     telephone: string;
     adresse: string | null;
     referenceDocument: string | null;
+    commandeReference: string | null;
+    depotNom: string | null;
   };
   lignes: BonReceptionLigne[];
   totaux: BonReceptionTotaux;
@@ -131,6 +142,7 @@ export function computeTotaux(lignes: BonReceptionLigne[]): BonReceptionTotaux {
   return {
     totalCommandee: somme((l) => l.qteCommandee),
     totalRecue: lignes.reduce((s, l) => s + l.qteRecue, 0),
+    totalDejaRecue: somme((l) => l.qteDejaRecue ?? 0),
   };
 }
 
@@ -139,8 +151,9 @@ export function computeTotaux(lignes: BonReceptionLigne[]): BonReceptionTotaux {
  * réellement connues ; sinon null (le PDF affiche « — », jamais un état inventé).
  */
 export function computeEtat(totaux: BonReceptionTotaux): EtatReception | null {
-  if (totaux.totalCommandee === null) return null;
-  if (totaux.totalRecue < totaux.totalCommandee) return "PARTIELLE";
+  if (totaux.totalCommandee === null || totaux.totalDejaRecue === null) return null;
+  // Cumul : une 2e réception qui solde la commande est COMPLÈTE.
+  if (totaux.totalDejaRecue + totaux.totalRecue < totaux.totalCommandee) return "PARTIELLE";
   return "COMPLÈTE";
 }
 
@@ -151,6 +164,7 @@ export function buildBonReceptionModel(data: BonReceptionInput): BonReceptionMod
     designation: texte(l.reference) ?? "",
     qteCommandee: nombreConnu(l.qteCommandee),
     qteRecue: nombreConnu(l.qte) ?? 0,
+    qteDejaRecue: nombreConnu(l.qteDejaRecue),
   }));
   const totaux = computeTotaux(lignes);
   return {
@@ -166,6 +180,8 @@ export function buildBonReceptionModel(data: BonReceptionInput): BonReceptionMod
       telephone: texte(data.clientTel) ?? BR_INCONNU,
       adresse: texte(data.adresseClient),
       referenceDocument: texte(data.referenceFournisseur),
+      commandeReference: texte(data.commandeReference) ? formatDocumentReference(texte(data.commandeReference)!) : null,
+      depotNom: texte(data.depotNom),
     },
     lignes,
     totaux,

@@ -55,7 +55,11 @@ function FournisseurDetailPage() {
       </div>
     );
 
-  const totalAchats = achats.reduce((s, a) => s + (a.montant ?? 0), 0);
+  // 0147 : une commande fournisseur et un brouillon ne sont pas des achats reçus ; les
+  // compter doublerait le montant des réceptions de la commande.
+  const totalAchats = achats
+    .filter((a) => !(a as { est_commande?: boolean | null }).est_commande && a.statut !== "brouillon")
+    .reduce((s, a) => s + (a.montant ?? 0), 0);
 
   return (
     <div className="space-y-6">
