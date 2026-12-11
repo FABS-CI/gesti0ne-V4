@@ -22,6 +22,8 @@ export type LigneUI = {
   prix_unitaire: number;
   /** Remise en pourcentage (0-100). */
   remise_pct: number;
+  /** Approvisionnement direct : quantité prévue (vide = quantité reçue). */
+  quantite_prevue?: number | null;
   cover_path?: string | null;
   cover_thumb_path?: string | null;
 };
@@ -51,6 +53,12 @@ type Props = {
   onOpenQuickCreate: (i: number) => void;
   qteTotale: number;
   montantTotal: number;
+  /** Titre de la section (par défaut « 2. Produits livrés »). */
+  titre?: string;
+  /** Libellé de la colonne quantité (par défaut « Qté »). */
+  libelleQte?: string;
+  /** Affiche la colonne « Qté prévue » (approvisionnement direct). */
+  avecQtePrevue?: boolean;
 };
 
 export function LignesProduitsSection({
@@ -62,11 +70,14 @@ export function LignesProduitsSection({
   onOpenQuickCreate,
   qteTotale,
   montantTotal,
+  titre = "2. Produits livrés",
+  libelleQte = "Qté",
+  avecQtePrevue = false,
 }: Props) {
   return (
     <section className="rounded-md border bg-card p-5 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">2. Produits livrés</h2>
+        <h2 className="text-lg font-semibold">{titre}</h2>
         <Button type="button" variant="outline" size="sm" onClick={onAdd}>
           <Plus className="h-4 w-4 mr-2" />
           Ajouter une ligne
@@ -80,7 +91,8 @@ export function LignesProduitsSection({
               <TableHead className="w-14"></TableHead>
               <TableHead className="w-[30%]">Produit</TableHead>
               <TableHead className="w-32">Référence</TableHead>
-              <TableHead className="text-right w-24">Qté *</TableHead>
+              {avecQtePrevue ? <TableHead className="text-right w-24">Qté prévue</TableHead> : null}
+              <TableHead className="text-right w-24">{libelleQte} *</TableHead>
               <TableHead className="text-right w-36">Prix achat</TableHead>
               <TableHead className="text-right w-28">Remise (%)</TableHead>
               <TableHead className="text-right w-40">Total</TableHead>
@@ -123,6 +135,22 @@ export function LignesProduitsSection({
                 <TableCell className="font-mono text-xs select-all whitespace-nowrap overflow-hidden text-ellipsis" title={l.reference_produit || "—"}>
                   {l.reference_produit || "—"}
                 </TableCell>
+                {avecQtePrevue ? (
+                  <TableCell className="text-right">
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      aria-label="Quantité prévue"
+                      placeholder={l.quantite ? String(l.quantite) : ""}
+                      value={l.quantite_prevue ?? ""}
+                      onChange={(e) =>
+                        onUpdate(i, { quantite_prevue: e.target.value === "" ? null : Number(e.target.value) })
+                      }
+                      className="text-right h-10 w-full min-w-[70px] text-base"
+                    />
+                  </TableCell>
+                ) : null}
                 <TableCell className="text-right">
                   <Input
                     type="number"

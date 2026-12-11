@@ -78,22 +78,24 @@ describe("Bon de réception : règles", () => {
     expect(formatHeureReception(null)).toBe("—");
   });
 
-  it("n'invente ni quantité commandée ni quantité refusée", () => {
+  it("n'invente pas de quantité commandée", () => {
     const m = buildBonReceptionModel(buildAchatPdfData(achat, [ligne]));
-    expect(m.lignes[0]).toMatchObject({ code: "FABS-CI30", qteRecue: 5005, qteCommandee: null, qteRefusee: null });
-    expect(m.totaux).toEqual({ nbReferences: 1, totalCommandee: null, totalRecue: 5005, totalRefusee: null });
+    expect(m.lignes[0]).toEqual({ num: 1, code: "FABS-CI30", designation: "Manuel FABS-CI Supernova", qteCommandee: null, qteRecue: 5005, qteDejaRecue: null });
+    expect(m.totaux).toEqual({ totalCommandee: null, totalRecue: 5005, totalDejaRecue: 0 });
     expect(m.etat).toBeNull();
   });
 
   it("ne donne un état que lorsque les quantités réelles le permettent", () => {
-    const l = (c: number | null, r: number, x: number | null): BonReceptionLigne => ({
-      num: 1, code: "A", designation: "A", qteCommandee: c, qteRecue: r, qteRefusee: x,
+    const l = (c: number | null, r: number, d: number | null = 0): BonReceptionLigne => ({
+      num: 1, code: "A", designation: "A", qteCommandee: c, qteRecue: r, qteDejaRecue: d,
     });
-    expect(computeEtat(computeTotaux([l(10, 10, 0)]))).toBe("COMPLÈTE");
-    expect(computeEtat(computeTotaux([l(10, 6, 0)]))).toBe("PARTIELLE");
-    expect(computeEtat(computeTotaux([l(10, 8, 2)]))).toBe("AVEC RÉSERVES");
-    expect(computeEtat(computeTotaux([l(10, 10, null)]))).toBeNull();
-    expect(computeEtat(computeTotaux([l(10, 10, 0), l(null, 5, 0)]))).toBeNull();
+    // 2e réception : 2 005 reçus après 3 000 sur 5 005 → COMPLÈTE (cumul).
+    expect(computeEtat(computeTotaux([l(5005, 2005, 3000)]))).toBe("COMPLÈTE");
+    expect(computeEtat(computeTotaux([l(5005, 1000, 3000)]))).toBe("PARTIELLE");
+    expect(computeEtat(computeTotaux([l(5005, 5005)]))).toBe("COMPLÈTE");
+    expect(computeEtat(computeTotaux([l(5005, 3000)]))).toBe("PARTIELLE");
+    expect(computeEtat(computeTotaux([l(10, 10), l(null, 5)]))).toBeNull();
+    expect(computeEtat(computeTotaux([]))).toBeNull();
   });
 });
 
@@ -112,10 +114,15 @@ describe("Bon de réception : PDF", () => {
     expect(tout).toContain("09:07");
     // 5 005 : une fois dans la colonne QTÉ REÇUE, une fois dans le récapitulatif.
     expect(compte(pages, "5 005")).toBe(2);
-    // Aucun état calculable : les trois cases à cocher sont proposées.
-    for (const etat of ["COMPLÈTE", "PARTIELLE", "AVEC RÉSERVES"]) expect(compte(pages, etat)).toBe(1);
-    for (const zone of ["FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ", "OBSERVATIONS / RÉSERVES"]) {
-      expect(compte(pages, zone)).toBe(1);
+    // Quantité commandée inconnue : aucun état inventé, aucune case à cocher.
+    for (const etat of ["COMPLÈTE", "PARTIELLE", "AVEC RÉSERVES"]) expect(compte(pages, etat)).toBe(0);
+    // Éléments supprimés du modèle (demande du 11/12/2026).
+    for (const ancien of ["REFUSÉE", "Nombre de références", "Quantité totale refusée", "OBSERVATIONS / RÉSERVES", "FOURNISSEUR / LIVREUR", "RÉCEPTIONNAIRE", "LA COMPTABILITÉ"]) {
+      expect(compte(pages, ancien), ancien).toBe(0);
+    }
+    // Colonnes, récapitulatif et zone de signature unique.
+    for (const t of ["N°", "CODE", "DÉSIGNATION", "COMMANDÉE", "REÇUE", "RÉCAPITULATIF DE RÉCEPTION", "Quantité totale commandée", "Quantité totale reçue", "ÉTAT DE RÉCEPTION", "LE RESPONSABLE STOCK", "Nom et prénom :", "Date :", "Signature et cachet :"]) {
+      expect(compte(pages, t), t).toBe(1);
     }
     expect(compte(pages, "Page 1 / 1")).toBe(1);
   });
@@ -138,7 +145,8 @@ describe("Bon de réception : PDF", () => {
     expect(avec).toContain("Adresse :");
     expect(avec).toContain("Cocody Riviera");
     expect(avec).toContain("BL-SN-778");
-    expect(avec).toContain("Deux cartons abîmés");
+    // Les notes internes ne sont plus imprimées : la zone Observations a été supprimée.
+    expect(avec.join(" ")).not.toContain("Deux cartons abîmés");
   });
 
   it("70 lignes : plusieurs pages, en-tête et pied une seule fois, tableau rappelé", async () => {
@@ -185,5 +193,34 @@ describe("Autres documents inchangés", () => {
     const pages = await textesParPage(await doc.getBytes());
     expect(pages.flat()).toContain("BON DE LIVRAISON");
     expect(pages.flat()).toContain("BANQUES");
+  });
+});
+
+describe("Bon de réception : commandes fournisseurs (0147)", () => {
+  it("2e réception d'une commande : commande, dépôt, déjà reçu, reste et état COMPLÈTE", async () => {
+    const l2 = { ...ligne, quantite: 2005, quantite_commandee: 5005, quantite_deja_recue: 3000 };
+    const doc = new BonReceptionDocument(
+      buildBonReceptionModel(
+        buildAchatPdfData(achat, [l2], { commandeReference: "CF-2026-00001", depotNom: "Magasin central" }),
+      ),
+    );
+    await doc.init();
+    await doc.drawContent();
+    const pages = await textesParPage(await doc.getBytes());
+    const tout = pages.flat();
+    for (const t of ["Commande :", "|CF|26|1", "Dépôt :", "Magasin central", "Quantité déjà reçue", "Quantité reçue (ce bon)", "Reste à recevoir", "COMPLÈTE"]) {
+      expect(tout, t).toContain(t);
+    }
+    expect(compte(pages, "5 005")).toBe(2); // colonne commandée + récapitulatif
+    expect(compte(pages, "3 000")).toBe(1);
+    for (const terme of TERMES_FINANCIERS) expect(tout.join(" | ").includes(terme), terme).toBe(false);
+  });
+
+  it("approvisionnement direct validé : prévu contre reçu → PARTIELLE, sans lignes de suivi de commande", async () => {
+    const m = buildBonReceptionModel(
+      buildAchatPdfData(achat, [{ ...ligne, quantite: 800, quantite_commandee: 1000, quantite_deja_recue: 0 }]),
+    );
+    expect(m.etat).toBe("PARTIELLE");
+    expect(m.fournisseur.commandeReference).toBeNull();
   });
 });
