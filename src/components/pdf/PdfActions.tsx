@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { Button } from "@/components/ui/button";
 import { Eye, Download, Printer } from "lucide-react";
 import { PdfPreviewModal } from "./PdfPreviewModal";
@@ -62,7 +63,7 @@ export function PdfActions({
       <PdfPreviewModal
         open={open}
         onOpenChange={setOpen}
-        title={`${type} ${reference}`}
+        title={`${type} ${formatDocumentReference(reference)}`}
         filename={filename}
         load={load}
       />

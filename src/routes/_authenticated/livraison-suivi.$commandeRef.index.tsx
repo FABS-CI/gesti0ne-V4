@@ -294,8 +294,8 @@ function SuiviDetail() {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-md border bg-card p-4 space-y-2 text-sm">
           <h3 className="font-semibold mb-2">Informations</h3>
-          <InfoRow label="N° Bon de livraison" value={colis?.bl_reference} />
-          <InfoRow label="N° Colis" value={colis?.reference} />
+          <InfoRow label="N° Bon de livraison" value={formatDocumentReference(colis?.bl_reference)} />
+          <InfoRow label="N° Colis" value={formatDocumentReference(colis?.reference)} />
           <InfoRow
             label="Carton"
             value={

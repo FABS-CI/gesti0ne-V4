@@ -1,5 +1,5 @@
 import { Ban, Pencil, Trash2, Wallet } from "lucide-react";
-import { formatDocumentReference } from "@/lib/document-reference";
+import { formatDocumentReference, formatDocumentReferencesInText } from "@/lib/document-reference";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,7 +77,7 @@ export function TransactionsTable({ transactions, isLoading, onEdit, onDelete, o
                   <TableCell className="whitespace-nowrap">
                     {formatDate(t.date_transaction)}
                   </TableCell>
-                  <TableCell className="font-medium">{t.libelle}</TableCell>
+                  <TableCell className="font-medium">{formatDocumentReferencesInText(t.libelle)}</TableCell>
                   <TableCell>{CATEGORIE_TRANSACTION_LABEL[t.categorie] ?? t.categorie}</TableCell>
                   <TableCell>
                     <Badge

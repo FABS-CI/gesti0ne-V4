@@ -10,7 +10,7 @@ import {
   Printer,
   Download,
 } from "lucide-react";
-import { format } from "date-fns";
+import { formatDateTime } from "@/lib/format";
 import { toast } from "sonner";
 import { generateBonTransfertPDF } from "@/lib/pdf/fabsTemplates";
 import { printCached, viewCached } from "@/lib/pdf/actions";
@@ -209,13 +209,13 @@ function TransfertDetailPage() {
         <Info label="Destination" value={transfert.destination?.nom ?? "—"} />
         <Info
           label="Créé le"
-          value={format(new Date(transfert.date_creation), "dd/MM/yyyy HH:mm")}
+          value={formatDateTime(transfert.date_creation)}
         />
         <Info
           label="Expédié le"
           value={
             transfert.date_expedition
-              ? format(new Date(transfert.date_expedition), "dd/MM/yyyy HH:mm")
+              ? formatDateTime(transfert.date_expedition)
               : "—"
           }
         />

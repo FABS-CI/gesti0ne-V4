@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate } from "@/lib/format";
 import { COMMANDE_REF_SEARCH_DEFAULTS } from "@/lib/route-schemas";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -162,7 +163,7 @@ function RemisePage() {
           <div>
             <h1 className="ds-page-title">{title}</h1>
             <p className="text-sm text-muted-foreground">
-              Commande {cmd?.reference ?? commandeRef} — vérifiez puis validez l'étape.
+              Commande {formatDocumentReference(cmd?.reference ?? commandeRef)} — vérifiez puis validez l'étape.
             </p>
           </div>
         </div>
@@ -174,7 +175,7 @@ function RemisePage() {
       </div>
 
       <Section title="Informations de la commande">
-        <InfoRow label="N° Commande" value={cmd?.reference} />
+        <InfoRow label="N° Commande" value={formatDocumentReference(cmd?.reference)} />
         <InfoRow
           label="Client"
           value={cmd?.client_nom}
@@ -197,7 +198,7 @@ function RemisePage() {
 
       <Section title="Informations des colis">
         <InfoRow label="Nombre de colis" value={colis ? String(colis.nb_colis) : null} />
-        <InfoRow label="Référence colis" value={colis?.reference} />
+        <InfoRow label="Référence colis" value={formatDocumentReference(colis?.reference)} />
         <InfoRow
           label="Carton"
           value={
@@ -210,7 +211,7 @@ function RemisePage() {
         />
         <InfoRow label="Poids" value={colis?.poids != null ? `${colis.poids} kg` : null} />
         <InfoRow label="Contenu / Observations" value={colis?.contenu} />
-        <InfoRow label="N° Bon de livraison" value={colis?.bl_reference} />
+        <InfoRow label="N° Bon de livraison" value={formatDocumentReference(colis?.bl_reference)} />
       </Section>
 
       <Section title={isTransporteur ? "Informations du transporteur" : "Informations du livreur"}>

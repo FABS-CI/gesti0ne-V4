@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { formatFCFA } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 import type { FraisTransport } from "@/lib/cycle-vente";
 
 type TypeFrais = "aucun" | "livraison" | "expedition";
@@ -80,7 +81,7 @@ export function FraisTransportDialog({
         <DialogHeader>
           <DialogTitle>Frais de transport</DialogTitle>
           <DialogDescription>
-            {reference ? `Commande ${reference}. ` : ""}
+            {reference ? `Commande ${formatDocumentReference(reference)}. ` : ""}
             Cette étape est facultative : vous pouvez valider sans frais de transport.
           </DialogDescription>
         </DialogHeader>

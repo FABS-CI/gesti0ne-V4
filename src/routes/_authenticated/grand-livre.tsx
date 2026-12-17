@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { formatDocumentReference } from "@/lib/document-reference";
+import { formatDocumentReference, formatDocumentReferencesInText } from "@/lib/document-reference";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Download, FileDown } from "lucide-react";
@@ -210,7 +210,7 @@ function GrandLivrePage() {
                     <TableCell>{l.date_ecriture ? formatDate(l.date_ecriture) : "—"}</TableCell>
                     <TableCell>{l.journal}</TableCell>
                     <TableCell className="font-mono text-xs">{formatDocumentReference(l.reference)}</TableCell>
-                    <TableCell className="max-w-[280px] truncate">{l.libelle}</TableCell>
+                    <TableCell className="max-w-[280px] truncate">{formatDocumentReferencesInText(l.libelle)}</TableCell>
                     <TableCell className="text-right">
                       {l.debit ? formatFCFA(l.debit) : "—"}
                     </TableCell>

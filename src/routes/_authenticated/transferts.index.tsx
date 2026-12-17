@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRightLeft, Plus, Eye, Send, PackageCheck, Ban } from "lucide-react";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import { toast } from "sonner";
 
 import {
@@ -165,7 +165,7 @@ function TransfertsPage() {
                 transferts.map((t) => (
                   <TableRow key={t.transfert_id}>
                     <TableCell className="font-mono text-sm font-medium">{formatDocumentReference(t.numero)}</TableCell>
-                    <TableCell>{format(new Date(t.date_creation), "dd/MM/yyyy")}</TableCell>
+                    <TableCell>{formatDate(t.date_creation)}</TableCell>
                     <TableCell>{t.source?.nom ?? "—"}</TableCell>
                     <TableCell>{t.destination?.nom ?? "—"}</TableCell>
                     <TableCell>{t.transporteur ?? "—"}</TableCell>

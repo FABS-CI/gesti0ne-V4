@@ -1,6 +1,6 @@
 import type { CellDef } from "jspdf-autotable";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { formatDocumentReference } from "@/lib/document-reference";
+import { formatDocumentReference, formatDocumentReferencesInText } from "@/lib/document-reference";
 
 /**
  * Filet commun à tous les exports (PDF de liste, Excel, CSV) : aucune valeur
@@ -17,7 +17,7 @@ export function normaliserTexteExport(v: string): string {
   if (DATE_ISO.test(t)) return formatDate(t);
   if (HORODATAGE_ISO.test(t)) return formatDateTime(t);
   const ref = formatDocumentReference(t);
-  return ref.startsWith("|") ? ref : v;
+  return ref.startsWith("|") ? ref : formatDocumentReferencesInText(v);
 }
 
 export function normaliserCelluleExport<T>(v: T): T {

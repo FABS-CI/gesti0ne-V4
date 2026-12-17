@@ -1,4 +1,4 @@
-import { formatDateLong } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { Lock, LockOpen, Pencil } from "lucide-react";
 import { StatusPill, type StatusTone } from "@/components/common/StatusPill";
 import { ListCard } from "@/components/common/list/ListParts";
@@ -65,7 +65,7 @@ export function ExercicesTable({
             <TableRow key={ex.exercice_id}>
               <TableCell className="font-semibold">{ex.code}</TableCell>
               <TableCell className="text-sm">
-                {formatDateLong(ex.date_debut)} → {formatDateLong(ex.date_fin)}
+                {formatDate(ex.date_debut)} → {formatDate(ex.date_fin)}
               </TableCell>
               <TableCell>
                 <StatusPill tone={ex.is_actif ? "success" : STATUT_TONE[ex.statut]}>
