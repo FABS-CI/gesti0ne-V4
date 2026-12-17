@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 import { buildEtatCompteClientPDF, loadReleveClient } from "@/lib/pdf/etat-compte-builder";
 import { downloadBlob, fileNameFor } from "@/lib/pdf/fabsTemplates";
 import { friendlyError } from "@/lib/friendly-error";
@@ -21,7 +21,7 @@ type Props = {
 };
 
 const fmtDate = (d: string) =>
-  /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10).split("-").reverse().join("/") : d;
+  /^\d{4}-\d{2}-\d{2}/.test(d) ? formatDate(d.slice(0, 10)) : d;
 
 /** Relevé de compte du client consulté : mêmes données que le PDF. */
 export function ClientReleveDialog({ open, onOpenChange, client }: Props) {

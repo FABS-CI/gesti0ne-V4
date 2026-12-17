@@ -1,4 +1,5 @@
 import { displayColisReference } from "@/lib/colis-reference";
+import { formatDate } from "@/lib/format";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -63,10 +64,7 @@ type CartonPublic = {
 };
 
 function formatDateFr(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return Number.isNaN(new Date(iso).getTime()) ? "—" : formatDate(iso);
 }
 
 function statutLabel(s: string | null): string {

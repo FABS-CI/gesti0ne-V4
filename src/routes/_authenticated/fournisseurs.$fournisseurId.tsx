@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Building2, Mail, MapPin, Phone, User } from "lucide-react";
 
@@ -176,7 +177,7 @@ function FournisseurDetailPage() {
                       const st = STATUT_ACHAT_LABEL[a.statut];
                       return (
                         <TableRow key={a.achat_id}>
-                          <TableCell>{a.reference}</TableCell>
+                          <TableCell>{formatDocumentReference(a.reference)}</TableCell>
                           <TableCell>{a.libelle}</TableCell>
                           <TableCell>{frDate(a.date_achat)}</TableCell>
                           <TableCell>

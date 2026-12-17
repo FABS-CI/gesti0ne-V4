@@ -1,13 +1,14 @@
 import type { ClientRelations } from "@/lib/clients-api";
+import { formatDate, formatDateTime } from "@/lib/format";
 import type { EtatCompteLigne } from "@/lib/pdf/fabsTemplates";
 
 export function frDate(d: string | null | undefined): string {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("fr-FR");
+  return formatDate(d);
 }
 
 export function frDateTime(d: string): string {
-  return new Date(d).toLocaleString("fr-FR");
+  return formatDateTime(d);
 }
 
 export const ACTION_LABEL: Record<string, string> = {

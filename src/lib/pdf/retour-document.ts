@@ -2,7 +2,7 @@
 import { CHARTE } from "./charte-documents";
 import { BaseDocument, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W } from "./base-document";
 import { retourOriginReference } from "@/lib/retour-document-data";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 
 export class RetourDocument extends BaseDocument {
   async drawContent() {
@@ -111,10 +111,7 @@ export class RetourDocument extends BaseDocument {
   }
 
   formatDate(d: string | null | undefined): string {
-    if (!d) return "—";
-    const date = new Date(d);
-    if (isNaN(date.getTime())) return d;
-    return date.toLocaleDateString("fr-FR");
+    return formatDate(d);
   }
 
   drawSectionTitle(y: number, title: string): number {

@@ -14,6 +14,7 @@
 // classeur liste ce qui a été mis à jour et ce qui reste à compléter.
 
 import JSZip from "jszip";
+import { formatDate } from "@/lib/format";
 import * as XLSX from "xlsx";
 
 import {
@@ -288,7 +289,7 @@ const NOMS_IDENTITE: Record<string, (p: ParametresExport) => Valeur> = {
   ADRESSE: (p) => p.identite.adresse ?? "",
   NCC: (p) => p.identite.ncc ?? "",
   NTD: (p) => p.identite.ntd ?? "",
-  CLOTURE: (p) => p.exercice.date_fin.slice(0, 10).split("-").reverse().join("/"),
+  CLOTURE: (p) => formatDate(p.exercice.date_fin.slice(0, 10)),
   DUREE: (p) => dureeMois(p.exercice.date_debut, p.exercice.date_fin),
 };
 
@@ -613,7 +614,7 @@ export async function remplirModele(
 }
 
 function lignesRapport(p: ParametresExport, r: RapportExport): string[][] {
-  const fin = p.exercice.date_fin.slice(0, 10).split("-").reverse().join("/");
+  const fin = formatDate(p.exercice.date_fin.slice(0, 10));
   return [
     ["États financiers générés par l'ERP FABS-CI", ""],
     ["Exercice clos le", fin],

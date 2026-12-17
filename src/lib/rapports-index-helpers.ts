@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { exportPdf } from "@/lib/export-csv";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 import type { LucideIcon } from "lucide-react";
 
 export type Col = { key: string; label: string; money?: boolean; date?: boolean };
@@ -28,7 +28,7 @@ export type ReportDef = {
   permission?: string;
 };
 
-const fmtDate = (v: unknown) => (v ? new Date(String(v)).toLocaleDateString("fr-FR") : "");
+const fmtDate = (v: unknown) => (v ? formatDate(String(v)) : "");
 export const fmtVal = (v: unknown, c: Col) => {
   if (v == null || v === "") return "";
   if (c.money) return formatFCFA(Number(v));

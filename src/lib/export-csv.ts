@@ -7,6 +7,8 @@ import {
   getPdfChromeBodyTop,
   ensurePdfLogo,
 } from "@/lib/pdf/pdfChrome";
+import { formatDate, formatTime } from "@/lib/format";
+import { normaliserCelluleExport } from "@/lib/export-normalisation";
 
 export type PdfCell = string | number | null | CellDef;
 
@@ -58,7 +60,7 @@ export async function exportPdf(
     : filename.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
   const body: RowInput[] = rows.map((r) =>
-    r.map((v) => (v == null ? "" : typeof v === "object" ? v : String(v))),
+    r.map((v) => (v == null ? "" : typeof v === "object" ? normaliserCelluleExport(v) : normaliserCelluleExport(String(v)))),
   );
 
   // En-têtes de tableau en orange soutenu (charte FABS-CI) par défaut,
@@ -81,8 +83,8 @@ export async function exportPdf(
     doc.setTextColor(204, 78, 0);
     doc.text(options.pageTitle, pageW / 2, bodyTop + 2, { align: "center" });
     const now = new Date();
-    const d = now.toLocaleDateString("fr-FR");
-    const h = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const d = formatDate(now);
+    const h = formatTime(now);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(60, 60, 60);

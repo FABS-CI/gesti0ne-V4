@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { normaliserLignesExport } from "@/lib/export-normalisation";
 import { formatDate } from "@/lib/format";
 
 import { useMemo, useState } from "react";
@@ -139,7 +140,7 @@ function CongesEnCoursPage() {
 
   async function handleExportExcel() {
     const XLSX = await import("xlsx");
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rowsForExport(sorted)]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...normaliserLignesExport(rowsForExport(sorted))]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Congés en cours");
     XLSX.writeFile(wb, "employes_en_conge.xlsx");

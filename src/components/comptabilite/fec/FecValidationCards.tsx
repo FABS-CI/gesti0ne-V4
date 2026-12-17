@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ResponsiveTable } from "@/components/layout/ResponsiveTable";
 import {
@@ -27,7 +28,7 @@ function IssueTable({ issues }: { issues: Issue[] }) {
           {issues.map((it, i) => (
             <TableRow key={i}>
               <TableCell className="font-mono text-xs">{it.line ?? "—"}</TableCell>
-              <TableCell className="font-mono text-xs">{it.reference}</TableCell>
+              <TableCell className="font-mono text-xs">{formatDocumentReference(it.reference)}</TableCell>
               <TableCell className="text-xs">{it.field}</TableCell>
               <TableCell className="text-xs">{it.message}</TableCell>
             </TableRow>

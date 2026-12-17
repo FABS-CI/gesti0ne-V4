@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDocumentReference } from "@/lib/document-reference";
 import {
   Table,
   TableBody,
@@ -42,7 +43,7 @@ export function HistoriqueTab({ historique }: { historique: ProduitHistorique[] 
                 <TableRow key={`${h.type}-${h.id}`}>
                   <TableCell>{frDate(h.date)}</TableCell>
                   <TableCell className="capitalize">{h.type}</TableCell>
-                  <TableCell className="font-mono text-xs">{h.reference}</TableCell>
+                  <TableCell className="font-mono text-xs">{formatDocumentReference(h.reference)}</TableCell>
                   <TableCell>{h.libelle}</TableCell>
                   <TableCell className="text-right">{h.quantite ?? "—"}</TableCell>
                   <TableCell className="text-right">

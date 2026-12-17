@@ -1,5 +1,5 @@
 import { exportCsv } from "@/lib/export-csv";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 
 import { TYPES_INVENTAIRE, type InventaireLigne } from "@/lib/inventaires-api";
 
@@ -56,7 +56,7 @@ export function exportInventaireCsv(
     formatFCFA(n);
   const typeLabel =
     TYPES_INVENTAIRE.find((t) => t.value === inv.type_inventaire)?.label ?? inv.type_inventaire;
-  const dateFr = new Date(inv.date_inventaire).toLocaleDateString("fr-FR");
+  const dateFr = formatDate(inv.date_inventaire);
   const dateSlug = inv.date_inventaire.slice(0, 10);
   const depotSlug = inv.depots?.nom
     ? "_" + inv.depots.nom.toLowerCase().replace(/[^a-z0-9]+/gi, "-")

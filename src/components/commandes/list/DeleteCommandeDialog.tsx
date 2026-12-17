@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +42,7 @@ export function DeleteCommandeDialog({
   }, [commande]);
 
   const label = commande?.client_nom
-    ? `${commande.reference} — ${commande.client_nom}`
+    ? `${formatDocumentReference(commande.reference)} — ${commande.client_nom}`
     : (commande?.reference ?? "");
 
   const canConfirm =

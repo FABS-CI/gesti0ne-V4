@@ -1,11 +1,8 @@
 import { BaseDocument, COLORS, MARGINS, PAGE, CONTENT_W, type DocBase } from "./base-document";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 
 function fmtDate(v?: string | null): string {
-  if (!v) return "—";
-  const d = new Date(v);
-  if (isNaN(d.getTime())) return String(v);
-  return d.toLocaleDateString("fr-FR");
+  return formatDate(v);
 }
 
 export type IncidentDocPayload = {

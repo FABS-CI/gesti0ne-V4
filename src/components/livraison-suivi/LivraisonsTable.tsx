@@ -1,4 +1,5 @@
 import { ClientLink } from "@/components/common/ClientLink";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { COMMANDE_REF_SEARCH_DEFAULTS } from "@/lib/route-schemas";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -141,7 +142,7 @@ export function LivraisonsTable({ rows, isLoading, onAdvance }: Props) {
                           params={{ tourneeId: r.tournee.tournee_id }}
                           className="font-mono hover:underline"
                         >
-                          {r.tournee.reference}
+                          {formatDocumentReference(r.tournee.reference)}
                         </Link>
                       ) : (
                         "—"

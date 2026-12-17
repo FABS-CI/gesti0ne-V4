@@ -22,7 +22,7 @@ import { ResponsiveTable } from "@/components/layout/ResponsiveTable";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { useExercice } from "@/contexts/ExerciceContext";
 import { getBalance } from "@/lib/compta-api";
-import { formatFCFA, formatPercent } from "@/lib/format";
+import { formatFCFA, formatPercent, formatDate } from "@/lib/format";
 import {
   anneePrecedente,
   libelleMois,
@@ -358,7 +358,7 @@ function Mensuel({ lignes }: { lignes: { cle: string; s: Synthese }[] }) {
 }
 
 function Comparatif({ s, p, debut, fin }: { s: Synthese; p: Synthese; debut: string; fin: string }) {
-  const fmtD = (d: string) => d.split("-").reverse().join("/");
+  const fmtD = (d: string) => formatDate(d);
   const lignes = [
     { libelle: "Chiffre d'affaires", a: s.chiffreAffaires, b: p.chiffreAffaires },
     { libelle: "Total produits", a: s.produits, b: p.produits },

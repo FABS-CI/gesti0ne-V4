@@ -18,25 +18,41 @@ export function formatFCFACompact(amount: number | null | undefined): string {
 }
 
 /**
- * Formate une date au format standard ERP : JJ/MM/AAAA
+ * STANDARD OFFICIEL FABS-CI — source unique des dates affichées, imprimées et exportées :
+ * date JJ/MM/AAAA, date et heure JJ/MM/AAAA HH:mm, heure HH:mm.
+ * Affichage uniquement : la valeur enregistrée n'est jamais modifiée.
  */
+const DATE_SEULE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]00:00:00(?:\.0+)?(?:Z|\+00(?::?00)?)?)?$/;
+
+/** Une date sans heure (2026-12-17) est lue telle quelle : aucun décalage de fuseau possible. */
+function partiesDateSeule(date: string | Date | null | undefined): [string, string, string] | null {
+  if (typeof date !== "string") return null;
+  const m = DATE_SEULE.exec(date.trim());
+  return m ? [m[1]!, m[2]!, m[3]!] : null;
+}
+
+function versDate(date: string | Date): Date {
+  return typeof date === "string" ? new Date(date) : date;
+}
+
+/** JJ/MM/AAAA. */
 export function formatDate(date: string | Date | null | undefined): string {
   if (!date) return "—";
-  const d = typeof date === "string" ? new Date(date) : date;
+  const seule = partiesDateSeule(date);
+  if (seule) return `${seule[2]}/${seule[1]}/${seule[0]}`;
+  const d = versDate(date);
   if (isNaN(d.getTime())) return String(date);
   return dateFnsFormat(d, "dd/MM/yyyy");
 }
 
-/**
- * Formate une date et heure au format standard ERP : JJ/MM/AAAA HH:mm
- */
+/** JJ/MM/AAAA HH:mm (JJ/MM/AAAA seul quand la valeur ne porte pas d'heure). */
 export function formatDateTime(date: string | Date | null | undefined): string {
   if (!date) return "—";
-  const d = typeof date === "string" ? new Date(date) : date;
+  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date.trim())) return formatDate(date);
+  const d = versDate(date);
   if (isNaN(d.getTime())) return String(date);
-  return dateFnsFormat(d, "dd/MM/yyyy HH'h'mm");
+  return dateFnsFormat(d, "dd/MM/yyyy HH:mm");
 }
-
 
 const NNBSP = "\u00a0";
 
@@ -80,12 +96,12 @@ export function formatRelative(date: string | Date | null | undefined, now: Date
   return formatDate(d);
 }
 
-/** « 14h32 ». */
+/** HH:mm. */
 export function formatTime(date: string | Date | null | undefined): string {
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;
   if (isNaN(d.getTime())) return String(date);
-  return dateFnsFormat(d, "HH'h'mm");
+  return dateFnsFormat(d, "HH:mm");
 }
 
 /** « 08/10 » (axes de graphiques). */

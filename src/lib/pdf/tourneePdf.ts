@@ -525,7 +525,7 @@ export async function generateBonSortieCaissePDF(tourneeId: string): Promise<Blo
       ["Statut", t.validation_statut ?? "En attente"],
       [
         "Date validation",
-        t.validation_at ? new Date(t.validation_at).toLocaleDateString("fr-FR") : "—",
+        formatDate(t.validation_at),
       ],
       ["Comptable", comptableNom],
       ["Mode règlement", t.mode_reglement ?? "—"],

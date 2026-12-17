@@ -1,4 +1,5 @@
 import { COMPANY } from "@/lib/company";
+import { formatDate } from "@/lib/format";
 
 /**
  * En-tête et pied de page uniformisés pour tous les documents imprimables
@@ -40,7 +41,7 @@ export function BonDocumentFooter({ documentType }: { documentType: string }) {
         {COMPANY.nom} — {COMPANY.adresse}
       </span>
       <span>
-        {documentType} · Édité le {new Date().toLocaleDateString("fr-FR")}
+        {documentType} · Édité le {formatDate(new Date())}
       </span>
     </div>
   );

@@ -7,6 +7,7 @@ import {
   getPdfChromeFooterTop,
 } from "@/lib/pdf/pdfChrome";
 import { PDF_TABLE, getActiveTemplate } from "@/lib/pdf/pdfConfig";
+import { normaliserTexteExport } from "@/lib/export-normalisation";
 
 export type ExportListeOptions = {
   titre: string;
@@ -55,7 +56,7 @@ export async function exportListePDF(opts: ExportListeOptions): Promise<void> {
   // Tableau — styles unifiés (PDF_TABLE) + marges bornées par le chrome commun.
   autoTable(doc, {
     head: [opts.colonnes],
-    body: opts.lignes.map((r) => r.map((c) => (c === null || c === undefined ? "" : String(c)))),
+    body: opts.lignes.map((r) => r.map((c) => (c === null || c === undefined ? "" : normaliserTexteExport(String(c))))),
     startY: cursorY + 2,
     margin: {
       left: marginX,

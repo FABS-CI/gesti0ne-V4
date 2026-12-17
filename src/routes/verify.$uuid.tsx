@@ -1,6 +1,6 @@
 import { COMPANY } from "@/lib/company";
 import { formatDocumentReference } from "@/lib/document-reference";
-import { formatDateTime, formatTime } from "@/lib/format";
+import { formatDateTime, formatTime, formatDate } from "@/lib/format";
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -558,8 +558,7 @@ const RC_RCCM = COMPANY.rccm;
 const RC_NCC = COMPANY.ncc;
 
 function fmtDay(d: string) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : d || "—";
+  return /^\d{4}-\d{2}-\d{2}/.test(d) ? formatDate(d.slice(0, 10)) : d || "—";
 }
 
 function ReleveDetail({ releve }: { releve: NonNullable<VerifyResponse["releve"]> }) {

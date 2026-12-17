@@ -1,3 +1,4 @@
+import { normaliserCelluleExport } from "@/lib/export-normalisation";
 /**
  * Export CSV / Excel en streaming pour de très grandes listes.
  *
@@ -83,7 +84,7 @@ async function streamCsv<Row>(opts: StreamExportOptions<Row>) {
           const raw = c.accessor
             ? c.accessor(row)
             : (row as Record<string, unknown>)[c.key];
-          return csvEscape(raw);
+          return csvEscape(normaliserCelluleExport(raw));
         })
         .join(";");
       chunks.push(line + "\r\n");
@@ -113,7 +114,9 @@ async function streamXlsx<Row>(opts: StreamExportOptions<Row>) {
     for (const row of rows) {
       aoa.push(
         columns.map((c) =>
-          c.accessor ? c.accessor(row) : (row as Record<string, unknown>)[c.key],
+          normaliserCelluleExport(
+            c.accessor ? c.accessor(row) : (row as Record<string, unknown>)[c.key],
+          ),
         ),
       );
     }

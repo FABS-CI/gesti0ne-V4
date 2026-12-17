@@ -1,5 +1,5 @@
 import type jsPDF from "jspdf";
-import { formatFCFA, formatDateTime } from "@/lib/format";
+import { formatFCFA, formatDateTime, formatDate } from "@/lib/format";
 import { PDF_COLORS, PDF_TABLE, getActiveTemplate } from "@/lib/pdf/pdfConfig";
 import {
   drawHeader,
@@ -24,8 +24,7 @@ function fmt(v: unknown): string {
 }
 function dateFr(v: unknown): string {
   const s = fmt(v);
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : s;
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? formatDate(s.slice(0, 10)) : s;
 }
 function tel(v: unknown): string {
   const d = fmt(v).replace(/\s+/g, "");
