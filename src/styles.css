@@ -80,6 +80,8 @@
   --color-danger-soft-foreground: var(--danger-soft-foreground);
   --color-info-soft: var(--info-soft);
   --color-info-soft-foreground: var(--info-soft-foreground);
+  --color-echeance-orange: var(--echeance-orange);
+  --color-echeance-jaune: var(--echeance-jaune);
   --color-neutral-soft: var(--neutral-soft);
   --color-neutral-soft-foreground: var(--neutral-soft-foreground);
   --color-surface-subtle: var(--surface-subtle);
@@ -159,6 +161,8 @@
   --danger-soft-foreground: oklch(0.5138 0.1918 27.6);
   --info-soft: oklch(0.9500 0.0170 254.0);
   --info-soft-foreground: oklch(0.4158 0.1015 254.4);
+  --echeance-orange: oklch(0.58 0.17 45);
+  --echeance-jaune: oklch(0.80 0.15 92);
   --neutral-soft: #eeedea;
   --neutral-soft-foreground: oklch(0.4461 0.0263 256.8);
   --surface-subtle: #fafaf9;
@@ -217,6 +221,8 @@
   --danger-soft-foreground: oklch(0.85 0.1 25);
   --info-soft: oklch(0.3 0.05 254);
   --info-soft-foreground: oklch(0.86 0.08 254);
+  --echeance-orange: oklch(0.76 0.15 50);
+  --echeance-jaune: oklch(0.86 0.15 95);
   --neutral-soft: oklch(0.28 0.015 245);
   --neutral-soft-foreground: oklch(0.85 0.01 245);
   --surface-subtle: oklch(0.235 0.022 245);
