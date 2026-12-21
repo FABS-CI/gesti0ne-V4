@@ -24,6 +24,7 @@ export type LogoSource = {
 const DEPARTS = ["translate(-7%, 0)", "translate(0, -7%)", "translate(0, 7%)", "translate(4%, -6%)", "translate(4%, 6%)"];
 const DELAIS_CARRES = [500, 800, 1100, 1450, 1700];
 const DELAIS_TEXTES = [2300, 2800];
+const SLOGAN = "L’excellence au service de l’éducation";
 const DOUX = "cubic-bezier(.16, 1, .3, 1)";
 const REVELE = "cubic-bezier(.65, 0, .35, 1)";
 const TOUR = "cubic-bezier(.45, 0, .55, 1)"; // départ et arrivée en douceur, vitesse régulière au milieu
@@ -133,10 +134,25 @@ export function LogoAnimation({
       { opacity: 0.55, offset: 0.8 },
       { opacity: 0, backgroundPosition: "-30% 0" },
     ], { duration: 1300 * k, delay: 4300 * k, easing: "cubic-bezier(.4, 0, .6, 1)" });
-    anime(signatureRef.current, [
-      { opacity: 0, transform: "translateY(8px)", letterSpacing: ".06em" },
-      { opacity: 1, transform: "none", letterSpacing: ".015em" },
-    ], { duration: 1400 * k, delay: 5000 * k, easing: DOUX });
+    // Slogan tapé au clavier : les lettres apparaissent une à une, suivies d'un curseur.
+    const sig = signatureRef.current;
+    if (sig) {
+      const debut = 5000 * k + 200, pas = 60;
+      const lettres = [...sig.querySelectorAll<HTMLElement>(".fla-lettre")];
+      const curseur = sig.querySelector<HTMLElement>(".fla-curseur");
+      anime(sig, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: debut - 200, easing: "ease-out" });
+      lettres.forEach((l, i) => anime(l, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: debut + i * pas }));
+      if (curseur && lettres.length) {
+        const n = lettres.length, frappe = n * pas, base = lettres[0].offsetLeft;
+        anime(curseur, lettres.map((l, i) => ({
+          transform: `translateX(${l.offsetLeft + l.offsetWidth - base}px)`, offset: i / n, easing: "step-end",
+        })).concat({ transform: `translateX(${lettres[n - 1].offsetLeft + lettres[n - 1].offsetWidth - base}px)`, offset: 1, easing: "linear" }),
+        { duration: frappe, delay: debut });
+        anime(curseur, [{ opacity: 1 }, { opacity: 1 }], { duration: frappe, delay: debut, fill: "forwards" });
+        anime(curseur, [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.51 }, { opacity: 0, offset: 1 }],
+          { duration: 1000, iterations: 3, delay: debut + frappe, fill: "forwards" });
+      }
+    }
     // Logo complet : un tour sur lui-même vers la gauche, puis un tour vers la droite.
     // Tours lents : 2,4 s chacun (1,9 s pour les petits logos), pause de 0,5 s entre les deux.
     const tour = rapide ? 1900 : 2400, entre = 500, debutTours = 4500 * k, finTours = Math.max(finTotale, debutTours + 2 * tour + entre);
@@ -217,7 +233,13 @@ export function LogoAnimation({
       </div>
       {signature && (
         <p ref={signatureRef} className="fla-signature">
-          L’excellence au service de l’éducation
+          <span className="fla-sr">{SLOGAN}</span>
+          <span className="fla-texte" aria-hidden="true">
+            {[...SLOGAN].map((c, i) => (
+              <span key={i} className="fla-lettre">{c}</span>
+            ))}
+            <span className="fla-curseur" />
+          </span>
         </p>
       )}
       {boutonRejouer && (
@@ -249,6 +271,9 @@ const STYLES = `
   font-style: italic; font-weight: 400; font-size: clamp(12px, 4.4cqi, 22px); letter-spacing: .015em; text-align: center;
 }
 .dark .fla-signature { color: #d4d4d4; }
+.fla-texte { position: relative; white-space: pre; }
+.fla-curseur { position: absolute; left: 0; top: .12em; bottom: .08em; width: 1.5px; background: currentColor; opacity: 0; }
+.fla-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fla-signature::before, .fla-signature::after { content: ""; width: clamp(10px, 3cqi, 40px); height: 1px; background: #cfcfcf; }
 .fla-rejouer {
   font: 500 11px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .14em;
