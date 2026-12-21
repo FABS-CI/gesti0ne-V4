@@ -26,6 +26,7 @@ const DELAIS_CARRES = [500, 800, 1100, 1450, 1700];
 const DELAIS_TEXTES = [2300, 2800];
 const DOUX = "cubic-bezier(.16, 1, .3, 1)";
 const REVELE = "cubic-bezier(.65, 0, .35, 1)";
+const TOUR = "cubic-bezier(.45, 0, .55, 1)"; // départ et arrivée en douceur, vitesse régulière au milieu
 
 type Props = {
   logo: LogoSource;
@@ -137,12 +138,13 @@ export function LogoAnimation({
       { opacity: 1, transform: "none", letterSpacing: ".015em" },
     ], { duration: 1400 * k, delay: 5000 * k, easing: DOUX });
     // Logo complet : un tour sur lui-même vers la gauche, puis un tour vers la droite.
-    const tour = 1100 * k, debutTours = finTotale + 300 * k, finTours = debutTours + 2 * tour + 250 * k;
+    // Tours lents : 2,4 s chacun (1,9 s pour les petits logos), pause de 0,5 s entre les deux.
+    const tour = rapide ? 1900 : 2400, entre = 500, debutTours = finTotale + 300 * k, finTours = debutTours + 2 * tour + entre;
     const PERSP = "perspective(1200px) ";
     anime(el, [{ transform: PERSP + "rotateY(0deg)" }, { transform: PERSP + "rotateY(-360deg)" }],
-      { duration: tour, delay: debutTours, easing: REVELE, fill: "none" });
+      { duration: tour, delay: debutTours, easing: TOUR, fill: "none" });
     anime(el, [{ transform: PERSP + "rotateY(0deg)" }, { transform: PERSP + "rotateY(360deg)" }],
-      { duration: tour, delay: debutTours + tour + 250 * k, easing: REVELE, fill: "none" });
+      { duration: tour, delay: debutTours + tour + entre, easing: TOUR, fill: "none" });
     plusTard(() => {
       boutonRef.current?.classList.add("fla-visible");
       onFinRef.current?.();
