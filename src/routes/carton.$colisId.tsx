@@ -113,7 +113,7 @@ function CartonPublicPage() {
       {/* En-tête premium */}
       <header className="bg-card px-4 pb-6 pt-7 shadow-sm">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <LogoAnimation logo={LOGO_FABS} alt="Éditions FABS-CI" rapide className="w-[77px]" />
+          <LogoAnimation logo={LOGO_FABS} alt="Éditions FABS-CI" rapide className="w-[150px]" />
           <div>
             <h1 className="ds-page-title text-foreground">SUIVI DU CARTON</h1>
             <p className="text-sm text-muted-foreground">Consultation logistique</p>

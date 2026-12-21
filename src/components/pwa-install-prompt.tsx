@@ -101,7 +101,7 @@ export function PWAInstallPrompt() {
       <DialogContent className="sm:max-w-md border-warning/20">
         <DialogHeader>
           <div className="flex justify-center mb-4">
-            <LogoAnimation logo={LOGO_FABS} alt="GESTI-ONE" rapide className="w-[102px]" />
+            <LogoAnimation logo={LOGO_FABS} alt="GESTI-ONE" rapide className="w-[170px]" />
           </div>
           <DialogTitle className="text-2xl font-bold text-center text-warning">
             Installer GESTI-ONE

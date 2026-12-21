@@ -261,7 +261,7 @@ function AuthPage() {
         aria-busy="true"
         aria-label="Vérification de la session"
       >
-        <LogoAnimation logo={LOGO_FABS_WEBP} rapide className="w-12" />
+        <LogoAnimation logo={LOGO_FABS_WEBP} rapide className="w-40" />
       </div>
     );
   }
@@ -274,7 +274,7 @@ function AuthPage() {
       <LoginStyles />
       <LoginPattern />
       <div className="relative mb-6 flex flex-col items-center gap-3 text-center">
-        <LogoAnimation logo={LOGO_ORIGINAL} signature className="fla-plaque w-[min(86vw,340px)]" />
+        <LogoAnimation logo={LOGO_ORIGINAL} signature className="fla-plaque w-[min(92vw,480px)]" />
         <p className="text-xl font-semibold leading-tight text-foreground">GESTI-one</p>
       </div>
       <div

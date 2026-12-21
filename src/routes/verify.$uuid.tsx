@@ -310,7 +310,7 @@ function VerificationPage() {
       <div className={`w-full ${data?.releve ? "max-w-4xl" : "max-w-md"} space-y-4`}>
         {/* En-tête */}
         <header className="text-center space-y-2">
-          <LogoAnimation logo={LOGO_FABS} alt="EDITIONS FABS-CI" rapide className="mx-auto w-[102px]" />
+          <LogoAnimation logo={LOGO_FABS} alt="EDITIONS FABS-CI" rapide className="mx-auto w-[170px]" />
           <div>
             <p className="text-lg font-black tracking-tight text-foreground">GESTI-ONE</p>
             <p className="text-xs text-muted-foreground font-medium">

@@ -16,7 +16,7 @@ export function SidebarBrandHeader({ compact = false }: { compact?: boolean }) {
       )}
     >
       <div className={cn("flex items-center gap-3", !compact && "pr-10")}>
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white p-1">
+        <div className={cn("flex shrink-0 items-center justify-center rounded-md bg-white p-1", compact ? "h-11 w-11" : "h-12 w-[78px]")}>
           <LogoAnimation logo={LOGO_FABS} rapide className="w-full" />
         </div>
         {!compact && (
