@@ -8,6 +8,7 @@ import fabsLogo from "@/assets/fabs-logo.webp";
 import { LoginStyles } from "@/components/auth/LoginStyles";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginPattern } from "@/components/auth/LoginPattern";
+import { LogoAnimation } from "@/components/auth/LogoAnimation";
 
 const APP_VERSION = "1.0.0";
 import { applyRememberPolicy, initRememberPolicyFromStorage } from "@/lib/auth/remember";
@@ -280,20 +281,8 @@ function AuthPage() {
       <LoginStyles />
       <LoginPattern />
       <div className="relative mb-6 flex flex-col items-center gap-3 text-center">
-        <img
-          src={fabsLogo}
-          alt="Logo Éditions FABS-CI"
-          width={56}
-          height={56}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-          className="h-14 w-14 object-contain"
-        />
-        <div>
-          <p className="text-xl font-semibold leading-tight text-foreground">GESTI-one</p>
-          <p className="text-sm text-muted-foreground">Éditions FABS-CI</p>
-        </div>
+        <LogoAnimation className="fla-plaque w-[min(86vw,340px)]" />
+        <p className="text-xl font-semibold leading-tight text-foreground">GESTI-one</p>
       </div>
       <div
         data-testid="login-card"
