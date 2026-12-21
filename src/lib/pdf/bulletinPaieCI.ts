@@ -11,6 +11,7 @@ import { COMPANY } from "@/lib/company";
 // Interface publique inchangée (types + generateBulletinPaieCIPDF).
 // ---------------------------------------------------------------------------
 import type jsPDFType from "jspdf";
+import { formatDate } from "@/lib/format";
 
 export type BulletinLigne = {
   code?: string;
@@ -139,33 +140,9 @@ const taux = (t?: number | null): string =>
 const nbre = (n?: number | null): string =>
   n == null || Number.isNaN(Number(n)) || Number(n) === 0 ? "" : String(Math.round(Number(n) * 100) / 100).replace(".", ",");
 
-const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
-
-function parseDate(s?: string): { d: number; m: number; y: number } | null {
-  if (!s) return null;
-  let r = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (r) return { y: +r[1], m: +r[2], d: +r[3] };
-  r = /^(\d{2})\/(\d{2})\/(\d{2,4})/.exec(s);
-  if (r) return { d: +r[1], m: +r[2], y: r[3].length === 2 ? 2000 + +r[3] : +r[3] };
-  return null;
-}
-
 const capitaliser = (s?: string | null): string => {
   const t = (s ?? "").trim();
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
-};
-const dateLongue = (s?: string): { jour: string; mois: string; annee: string } => {
-  const d = parseDate(s) ?? (() => {
-    const n = new Date();
-    return { d: n.getDate(), m: n.getMonth() + 1, y: n.getFullYear() };
-  })();
-  return { jour: String(d.d), mois: MOIS[d.m - 1], annee: String(d.y) };
-};
-/** « 1er octobre 2026 », « 20 octobre 2026 » : mois en lettres minuscules. */
-export const dateEnLettres = (s?: string): string => {
-  const d = parseDate(s);
-  if (!d) return s ?? "";
-  return `${d.d === 1 ? "1er" : d.d} ${MOIS[d.m - 1].toLowerCase()} ${d.y}`;
 };
 const partsFmt = (p?: number | string): string => {
   if (p == null || p === "") return "";
@@ -314,7 +291,7 @@ export async function generateBulletinPaieCIPDF(
 
   box(rightX, y0 + h1, rightW, h2);
   text(`Matricule : ${sal.matricule ?? ""}`, rightX + 4, y0 + h1 + 6.5, { size: fs - 0.5, style: "bold" });
-  text(`Date d'embauche : ${dateEnLettres(sal.dateEmbauche)}`, rightX + rightW - 4, y0 + h1 + 6.5, { size: fs - 0.5, style: "bold", align: "right" });
+  text(`Date d'embauche : ${sal.dateEmbauche ? formatDate(sal.dateEmbauche) : ""}`, rightX + rightW - 4, y0 + h1 + 6.5, { size: fs - 0.5, style: "bold", align: "right" });
   text(`N° CNPS : ${sal.numCnps ?? ""}`, rightX + 4, y0 + h1 + 13, { size: fs - 0.5, style: "bold" });
   text(`Parts : ${partsFmt(sal.parts)}`, rightX + rightW - 4, y0 + h1 + 13, { size: fs - 0.5, style: "bold", align: "right" });
 
@@ -328,10 +305,9 @@ export async function generateBulletinPaieCIPDF(
     doc.setFontSize(titleSize);
   }
   text("BULLETIN DE PAIE", X0, y0 + h1 + 19, { size: titleSize, style: "bold" });
-  const dl = dateLongue(per.dateEdition);
   text("Établi le :", X0, y0 + h1 + 25.5, { size: fs - 1 });
-  text(`${dl.jour}   ${dl.mois}   ${dl.annee}`, X0 + 17, y0 + h1 + 25.5, { size: fs - 1, style: "bold" });
-  text(`Période du ${dateEnLettres(per.du)} au ${dateEnLettres(per.au)}`, X0, y0 + h1 + 30.5, { size: fs - 1, style: "bold" });
+  text(formatDate(per.dateEdition ?? new Date()), X0 + 17, y0 + h1 + 25.5, { size: fs - 1, style: "bold" });
+  text(`Période du ${formatDate(per.du)} au ${formatDate(per.au)}`, X0, y0 + h1 + 30.5, { size: fs - 1, style: "bold" });
 
   // ===== Tableau principal ================================================
   const tTop = y0 + h1 + h2 + 20;
@@ -466,7 +442,7 @@ export async function generateBulletinPaieCIPDF(
   text("Signature de l'employé(e)", X0, sy, { size: fs - 0.5 });
   const px = X0 + TW * 0.6;
   text("Salaire payé le :", px, sy, { size: fs - 0.5 });
-  text(dateEnLettres(data.paiement?.date), px + 28, sy, { size: fs - 0.5, style: "bold" });
+  text(data.paiement?.date ? formatDate(data.paiement.date) : "", px + 28, sy, { size: fs - 0.5, style: "bold" });
   text("Mode de paiement :", px - 2, sy + 6, { size: fs - 0.5 });
   text(data.paiement?.mode ?? "", px + 30, sy + 6, { size: fs - 0.5, style: "bold" });
 

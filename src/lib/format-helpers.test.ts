@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatFCFA, formatNumber, formatPercent, formatDate, formatDateLong, formatRelative, formatTelephone } from "./format";
+import { formatFCFA, formatNumber, formatPercent, formatDate, formatDateTime, formatTime, formatDateLong, formatRelative, formatTelephone } from "./format";
 
 describe("formatFCFA", () => {
   it("null → tiret", () => expect(formatFCFA(null)).toBe("—"));
@@ -24,6 +24,10 @@ describe("formatPercent", () => {
 describe("dates", () => {
   it("formatDate JJ/MM/AAAA", () => expect(formatDate(new Date(2026, 9, 8))).toBe("08/10/2026"));
   it("date ISO affichée jour/mois/année", () => expect(formatDate("2026-11-16")).toBe("16/11/2026"));
+  it("date seule sans décalage de fuseau", () => expect(formatDate("2026-01-09T00:00:00Z")).toBe("09/01/2026"));
+  it("date et heure JJ/MM/AAAA HH:mm", () => expect(formatDateTime(new Date(2026, 11, 17, 9, 5))).toBe("17/12/2026 09:05"));
+  it("date seule dans le format date et heure", () => expect(formatDateTime("2026-12-17")).toBe("17/12/2026"));
+  it("heure HH:mm", () => expect(formatTime(new Date(2026, 11, 17, 9, 5))).toBe("09:05"));
   it("formatDateLong", () => expect(formatDateLong(new Date(2026, 9, 8))).toBe("8 octobre 2026"));
   it("formatRelative en jours", () =>
     expect(formatRelative(new Date(2026, 9, 5), new Date(2026, 9, 8))).toBe("il y a 3 jours"));

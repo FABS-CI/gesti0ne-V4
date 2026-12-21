@@ -2,6 +2,13 @@ import { pgSafe } from "@/lib/postgrest-filter";
 import { resteFacture, attachRetoursFactures, facturesCouvertesParRetours } from "@/lib/facture-reste";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import {
+  aujourdhuiIso,
+  bornesEcheance,
+  resumeCreances,
+  type EcheanceFiltre,
+  type ResumeCreances,
+} from "@/lib/factures/echeances";
 
 export const STATUTS_FACTURE = [
   { value: "impayee", label: "Impayée", color: "#EF4444" },
@@ -92,27 +99,36 @@ export async function listFactures(
   return (await withLiveClientNom(data)) as Facture[];
 }
 
+export type TriFactures = "recent" | "echeance_asc" | "echeance_desc";
+
+export type ListFacturesEcheance = { filtre: EcheanceFiltre; du?: string; au?: string };
+
+export type ListFacturesFiltres = {
+  q?: string;
+  statut?: string;
+  exerciceId?: string | null;
+  adv?: ListFacturesAdvanced;
+  echeance?: ListFacturesEcheance;
+};
+
 export type ListFacturesPaginatedResult = {
   items: Facture[];
   totalCount: number;
   sumMontantTotal: number;
   sumMontantPaye: number;
+  /** Créances (restes nets des retours validés) sur les mêmes filtres. */
+  creances: ResumeCreances;
 };
 
+const RESUME_VIDE: ResumeCreances = resumeCreances([], "1970-01-01");
+const STATUTS_OUVERTS = ["impayee", "partielle"];
+
 /**
- * Version paginée server-side via RPC `factures_list_paginated`.
- * Renvoie la page demandée + les totaux (count, montants) calculés côté base.
- * Utilisée par les écrans à gros volumes pour éviter de tout charger côté navigateur.
+ * Prépare les filtres communs à la liste, à ses indicateurs et au rapport des
+ * échéances. Renvoie null quand aucun résultat n'est possible.
  */
-export async function listFacturesPaginated(params: {
-  q?: string;
-  statut?: string;
-  exerciceId?: string | null;
-  adv?: ListFacturesAdvanced;
-  page: number;
-  pageSize: number;
-}): Promise<ListFacturesPaginatedResult> {
-  const { q, statut, exerciceId, adv = {}, page, pageSize } = params;
+async function preparerFiltresFactures(params: ListFacturesFiltres): Promise<((qb: any) => any) | null> {
+  const { q, statut, exerciceId, adv = {}, echeance } = params;
 
   // Résolution client/commande → IDs
   let clientIds: string[] | null = null;
@@ -124,8 +140,7 @@ export async function listFacturesPaginated(params: {
     const { data, error } = await cq.limit(2000);
     if (error) throw error;
     clientIds = (data ?? []).map((r) => r.client_id as string).filter(Boolean);
-    if (clientIds.length === 0)
-      return { items: [], totalCount: 0, sumMontantTotal: 0, sumMontantPaye: 0 };
+    if (clientIds.length === 0) return null;
   }
   let commandeIds: string[] | null = null;
   if (adv.commande) {
@@ -136,19 +151,21 @@ export async function listFacturesPaginated(params: {
       .limit(2000);
     if (error) throw error;
     commandeIds = (data ?? []).map((r) => r.commande_id as string).filter(Boolean);
-    if (commandeIds.length === 0)
-      return { items: [], totalCount: 0, sumMontantTotal: 0, sumMontantPaye: 0 };
+    if (commandeIds.length === 0) return null;
   }
+
+  // Filtre d'échéance : uniquement les factures ayant encore un reste à payer.
+  const bornes = echeance ? bornesEcheance(echeance.filtre, aujourdhuiIso(), echeance) : null;
 
   // Onglets de statut = statut affiché : une facture couverte par paiements + retours
   // validés passe de « Partielle »/« Impayée » à « Payée » (statut enregistré inchangé).
   const couvertes =
-    statut === "payee" || statut === "partielle" || statut === "impayee"
+    bornes || statut === "payee" || statut === "partielle" || statut === "impayee"
       ? await facturesCouvertesParRetours()
       : [];
   const listeCouvertes = `(${couvertes.join(",")})`;
 
-  const applyFilters = (qb: any): any => {
+  return (qb: any): any => {
     let query: any = qb;
     if (exerciceId) query = query.eq("exercice_id", exerciceId);
     if (q) query = query.or(`reference.ilike.%${pgSafe(q)}%,client_nom.ilike.%${pgSafe(q)}%`);
@@ -158,6 +175,14 @@ export async function listFacturesPaginated(params: {
       query = query.eq("statut", statut);
       if ((statut === "partielle" || statut === "impayee") && couvertes.length)
         query = query.not("facture_id", "in", listeCouvertes);
+    }
+    if (bornes) {
+      query = query.in("statut", STATUTS_OUVERTS).not("date_echeance", "is", null);
+      if (couvertes.length) query = query.not("facture_id", "in", listeCouvertes);
+      if (bornes.gte) query = query.gte("date_echeance", bornes.gte);
+      if (bornes.lte) query = query.lte("date_echeance", bornes.lte);
+      if (bornes.lt) query = query.lt("date_echeance", bornes.lt);
+      if (bornes.gt) query = query.gt("date_echeance", bornes.gt);
     }
     if (adv.reference) query = query.ilike("reference", `%${adv.reference}%`);
     if (adv.client) query = query.ilike("client_nom", `%${adv.client}%`);
@@ -169,35 +194,66 @@ export async function listFacturesPaginated(params: {
     if (adv.montantMax !== undefined) query = query.lte("montant_total", adv.montantMax);
     return query;
   };
+}
+
+const ordonner = (query: any, tri: TriFactures): any =>
+  tri === "recent"
+    ? query.order("created_at", { ascending: false }).order("facture_id")
+    : query
+        .order("date_echeance", { ascending: tri === "echeance_asc", nullsFirst: false })
+        .order("facture_id");
+
+/**
+ * Liste paginée côté base, avec les totaux et les créances calculés sur toutes les
+ * factures correspondant aux filtres (pas seulement la page affichée).
+ */
+export async function listFacturesPaginated(
+  params: ListFacturesFiltres & { page: number; pageSize: number; tri?: TriFactures },
+): Promise<ListFacturesPaginatedResult> {
+  const { page, pageSize, tri = "recent" } = params;
+  const vide = { items: [], totalCount: 0, sumMontantTotal: 0, sumMontantPaye: 0, creances: RESUME_VIDE };
+  const applyFilters = await preparerFiltresFactures(params);
+  if (!applyFilters) return vide;
 
   const from = (page - 1) * pageSize;
-  let pageQuery: any = supabase.from("factures").select("*", { count: "estimated" });
-  pageQuery = applyFilters(pageQuery);
-  const { data: items, error: pageErr, count } = await pageQuery
-    .order("created_at", { ascending: false })
-    .range(from, from + pageSize - 1);
+  const { data: items, error: pageErr, count } = await ordonner(
+    applyFilters(supabase.from("factures").select("*", { count: "estimated" })),
+    tri,
+  ).range(from, from + pageSize - 1);
   if (pageErr) throw pageErr;
 
-  // Totaux globaux sur les mêmes filtres
-  let sumQuery: any = supabase.from("factures").select("montant_total, montant_paye");
-  sumQuery = applyFilters(sumQuery);
-  const { data: sumRows, error: sumErr } = await sumQuery;
-  if (sumErr) throw sumErr;
-  const sumMontantTotal = (sumRows ?? []).reduce(
-    (acc: number, r: any) => acc + Number(r.montant_total ?? 0),
-    0,
+  // Totaux globaux sur les mêmes filtres (toutes les pages, sans plafond de lecture).
+  const sumRows = await attachRetoursFactures(
+    await fetchAllPages<any>((a, b) =>
+      applyFilters(
+        supabase.from("factures").select("facture_id, statut, date_echeance, montant_total, montant_paye"),
+      )
+        .order("facture_id")
+        .range(a, b),
+    ),
   );
-  const sumMontantPaye = (sumRows ?? []).reduce(
-    (acc: number, r: any) => acc + Number(r.montant_paye ?? 0),
-    0,
-  );
+  const sumMontantTotal = sumRows.reduce((acc, r) => acc + Number(r.montant_total ?? 0), 0);
+  const sumMontantPaye = sumRows.reduce((acc, r) => acc + Number(r.montant_paye ?? 0), 0);
 
   return {
     items: (await attachRetoursFactures((await withLiveClientNom(items)) as Facture[])) as Facture[],
     totalCount: count ?? (items?.length ?? 0),
     sumMontantTotal,
     sumMontantPaye,
+    creances: resumeCreances(sumRows, aujourdhuiIso()),
   };
+}
+
+/** Toutes les factures correspondant aux filtres (rapport des échéances), retours validés joints. */
+export async function listFacturesSuivi(
+  params: ListFacturesFiltres & { tri?: TriFactures },
+): Promise<(Facture & { montant_retours: number })[]> {
+  const applyFilters = await preparerFiltresFactures(params);
+  if (!applyFilters) return [];
+  const rows = await fetchAllPages<any>((a, b) =>
+    ordonner(applyFilters(supabase.from("factures").select("*")), params.tri ?? "echeance_asc").range(a, b),
+  );
+  return attachRetoursFactures((await withLiveClientNom(rows)) as Facture[]);
 }
 
 // Les écritures directes `createFacture` / `updateFacture` ont été supprimées :

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { friendlyError } from '@/lib/friendly-error';
+import { normaliserCelluleExport } from "@/lib/export-normalisation";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, FileSpreadsheet, FileText, Archive, Loader2 } from "lucide-react";
@@ -133,7 +134,7 @@ function ExportsPage() {
                         (h) => (r as Record<string, unknown>)[h] as string | number | null,
                       ),
                     );
-                    exportPdf(entity.label, headers, data);
+                    return exportPdf(entity.label, headers, data);
                   }, "PDF")
                 }
               >
@@ -222,7 +223,7 @@ function PreviewTable({
             <TableRow key={i}>
               {entity.columns.map((c) => (
                 <TableCell key={c} className="whitespace-nowrap text-xs">
-                  {String(r[c] ?? "")}
+                  {String(normaliserCelluleExport(r[c]) ?? "")}
                 </TableCell>
               ))}
             </TableRow>

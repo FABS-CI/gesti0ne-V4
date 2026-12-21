@@ -1,15 +1,27 @@
 import { describe, it, expect } from "vitest";
 import {
   formatDocumentReference as f,
+  formatDocumentReferencesInText,
   toStoredReferencePattern as back,
   shortenReference as s,
 } from "./document-reference";
+
+describe("formatDocumentReferencesInText", () => {
+  it("convertit chaque référence sans modifier le reste du libellé", () => {
+    expect(formatDocumentReferencesInText("Facture FAC-2026-00118 puis CMD-2026-00082")).toBe(
+      "Facture |FC|26|118 puis |BC|26|82",
+    );
+    expect(formatDocumentReferencesInText("Produit FABS-CI95, texte libre")).toBe("Produit FABS-CI95, texte libre");
+    expect(formatDocumentReferencesInText("Pièce CP-FAC-2026-00114")).toBe("Pièce |CP-FC|26|114");
+  });
+});
 
 describe("formatDocumentReference", () => {
   it.each([
     ["FAC-2026-00001", "|FC|26|1"],
     ["FAC-2026-00051", "|FC|26|51"],
     ["FAC-2026-00125", "|FC|26|125"],
+    ["CP-FAC-2026-00114", "|CP-FC|26|114"],
     ["FAC-2026-01000", "|FC|26|1000"],
     ["PFMA-2025-01013", "|PFMA|25|1013"],
     ["PRO-2026-00025", "|PFMA|26|25"],
@@ -30,6 +42,7 @@ describe("formatDocumentReference", () => {
     expect(f(null)).toBe("");
   });
   it("recherche inverse", () => expect(back("|FC|26|51")).toBe("FAC-2026-00051"));
+  it("recherche inverse d'une contre-passation", () => expect(back("|CP-FC|26|114")).toBe("CP-FAC-2026-00114"));
 });
 
 describe("shortenReference (libellé du relevé)", () => {

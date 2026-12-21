@@ -1,3 +1,5 @@
+import { formatDocumentReference } from "@/lib/document-reference";
+
 /** Display the combined invoice discount without applying it twice. */
 export function retourLineAmounts(input: {
   prix: number;
@@ -21,8 +23,7 @@ export function retourLineAmounts(input: {
   };
 }
 
-/** Origin labels only: invoice numbering and all stored references stay intact. */
+/** Affichage court uniquement : les références enregistrées restent intactes. */
 export function retourOriginReference(ref: string): string {
-  return ref.replace(/^(CMD|BC|BL)-(\d{2}|\d{4})-0*(\d+)$/i,
-    (_match, prefix: string, year: string, number: string) => `${prefix}-${year}-${Number(number)}`);
+  return formatDocumentReference(ref);
 }

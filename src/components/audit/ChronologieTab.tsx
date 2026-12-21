@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate, formatTime } from "@/lib/format";
 import React from "react";
 import {
@@ -74,7 +75,7 @@ const Row = React.memo(function Row({
       </TableCell>
       <TableCell className="capitalize text-xs">{r.table_name}</TableCell>
       <TableCell className="font-mono text-xs text-muted-foreground max-w-[180px] truncate">
-        {r.record_ref ?? r.record_id ?? "—"}
+        {formatDocumentReference(r.record_ref ?? r.record_id) || "—"}
       </TableCell>
       <TableCell>
         <span className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium ${stat.className}`}>

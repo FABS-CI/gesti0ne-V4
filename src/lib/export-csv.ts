@@ -99,7 +99,7 @@ export async function exportPdf(
     styles: {
       fontSize: 9,
       cellPadding: 3,
-      overflow: "visible", // Empêche les coupures de texte
+      overflow: "linebreak", // Les noms longs passent à la ligne au lieu d'être coupés
       valign: "middle",
       font: t.font,
       lineColor: [220, 220, 220],
@@ -117,6 +117,7 @@ export async function exportPdf(
     },
     margin: { top: getPdfChromeBodyTop(), bottom: 52, left: 10, right: 10 },
     showHead: "everyPage",
+    rowPageBreak: "avoid",
     columnStyles: options?.columnStyles,
   });
 

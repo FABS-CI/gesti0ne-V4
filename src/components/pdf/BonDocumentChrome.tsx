@@ -1,4 +1,5 @@
 import { COMPANY } from "@/lib/company";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate } from "@/lib/format";
 
 /**
@@ -27,7 +28,7 @@ export function BonDocumentHeader({
       </div>
       <div className="text-right">
         <h2 className="text-xl font-bold uppercase tracking-wide">{title}</h2>
-        <p className="text-sm font-mono">{reference}</p>
+        <p className="text-sm font-mono">{formatDocumentReference(reference)}</p>
         {date && <p className="text-xs">{date}</p>}
       </div>
     </div>

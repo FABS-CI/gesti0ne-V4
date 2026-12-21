@@ -7,6 +7,7 @@ import {
   type PdfTemplate,
 } from "@/lib/pdf/pdfConfig";
 import { QR_COLOR_OPTS } from "@/lib/pdf/qr-logic";
+import { formatDate, formatTime } from "@/lib/format";
 import fabsLogoUrl from "@/assets/fabs-logo.png";
 
 let LOGO_DATA_URL: string | null = null;
@@ -157,15 +158,7 @@ function centerText(
 
 function formatDateTime() {
   const now = new Date();
-  const d = now.getDate().toString().padStart(2, '0');
-  const m = (now.getMonth() + 1).toString().padStart(2, '0');
-  const y = now.getFullYear();
-  const hh = now.getHours().toString().padStart(2, '0');
-  const mm = now.getMinutes().toString().padStart(2, '0');
-  return {
-    date: `${d}/${m}/${y}`,
-    time: `${hh}:${mm}`,
-  };
+  return { date: formatDate(now), time: formatTime(now) };
 }
 
 /**

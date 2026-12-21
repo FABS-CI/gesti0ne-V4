@@ -1,5 +1,13 @@
 # Audit ERP — module par module
 
+## Normalisation globale dates et références — 17 décembre 2026
+- [x] Auditer les formats dispersés et les références longues dans les écrans, PDF et exports, sans modifier les données historiques
+- [x] Centraliser JJ/MM/AAAA, JJ/MM/AAAA HH:mm et HH:mm ; conserver les dates enregistrées et les périodes mensuelles françaises
+- [x] Afficher |CODE|AA|NUMÉRO dans les références croisées restantes ; préserver liens, QR, codes-barres, recherches et noms de fichiers
+- [x] Vérifier douze listes connectées, la page publique, le tableau de bord, les exercices et les exports Factures Excel/PDF (14 pages inspectées) ; documenter les limites dans le rapport
+- [x] Migration 0145 : séquence des transferts attribuée en base, quatre index d’unicité ; cinq tests PostgreSQL en mémoire réussis, sans écriture commerciale réelle
+- [x] Suite finale : 959 tests réussis, 41 ignorés et 1 à faire ; compilation sans erreur, rapport technique livré avec limites
+
 ## Bon de réception PDF — 11 décembre 2026
 - [x] Contrôle visuel avec logo : exemple à une ligne et 70 lignes sur quatre pages, aucune superposition ni coupure de ligne constatée ; pied final et pagination conformes
 - [x] 64 tests PDF réussis ; changements du document déjà enregistrés dans Git

@@ -291,12 +291,6 @@ export async function getTransfertLignes(transfert_id: string) {
   return (data ?? []) as unknown as TransfertLigne[];
 }
 
-function genNumero() {
-  const y = new Date().getFullYear();
-  const rnd = Math.floor(Math.random() * 9000) + 1000;
-  return `TR-${y}-${rnd}`;
-}
-
 export async function createTransfert(input: {
   depot_source_id: string;
   depot_destination_id: string;
@@ -313,7 +307,6 @@ export async function createTransfert(input: {
   const { data: t, error } = await supabase
     .from("transferts")
     .insert({
-      numero: genNumero(),
       depot_source_id: input.depot_source_id,
       depot_destination_id: input.depot_destination_id,
       transporteur: input.transporteur ?? null,

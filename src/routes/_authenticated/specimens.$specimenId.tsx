@@ -149,7 +149,7 @@ function SpecimenDetailPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-md border bg-card p-5 space-y-2">
           <h2 className="font-semibold">Informations générales</h2>
-          <Info label="Numéro" value={data.numero} />
+          <Info label="Numéro" value={formatDocumentReference(data.numero)} />
           <Info
             label="Date d'envoi"
             value={formatDate(data.date_envoi)}

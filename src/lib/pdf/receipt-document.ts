@@ -274,7 +274,7 @@ export class ReceiptDocument extends BaseDocument {
     // Payment Info
     this.page.drawText(`Mode : ${this.receiptData.paymentMethod}`, { x: MARGINS.x + 15, y: curY, size: 9, font: this.fonts.italic });
     curY -= 12;
-    this.page.drawText(`Référence : ${this.receiptData.paymentReference || "—"}`, { x: MARGINS.x + 15, y: curY, size: 9, font: this.fonts.italic });
+    this.page.drawText(`Référence : ${formatDocumentReference(this.receiptData.paymentReference) || "—"}`, { x: MARGINS.x + 15, y: curY, size: 9, font: this.fonts.italic });
 
     return y - boxH - 16;
   }

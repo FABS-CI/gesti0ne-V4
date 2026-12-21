@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDateTime } from "@/lib/format";
 import {
   Dialog,
@@ -67,7 +68,7 @@ export function EventDetailDialog({ selected, onClose }: Props) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid grid-cols-2 gap-2 text-xs sm:col-span-2">
               <Meta label="Module" value={selected.module ?? selected.table_name ?? null} />
-              <Meta label="Référence" value={selected.record_ref ?? selected.record_id} />
+              <Meta label="Référence" value={formatDocumentReference(selected.record_ref ?? selected.record_id)} />
               <Meta label="URL" value={selected.url} />
               <Meta label="Méthode" value={selected.http_method} />
               <Meta label="Adresse IP" value={selected.ip_address} />

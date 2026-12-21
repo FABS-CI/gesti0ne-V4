@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { formatTime } from "@/lib/format";
 import {
   generateIncidentPDF,
   generateRapportIncidentsPDF,
@@ -51,7 +52,7 @@ export async function buildIncidentPdfBlob(incidentId: string): Promise<Blob> {
   const heureIncident = (() => {
     const d = new Date(incident.date_incident);
     if (isNaN(d.getTime())) return null;
-    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return formatTime(d);
   })();
 
   const st = STATUT_INCIDENT_LABEL[incident.statut];

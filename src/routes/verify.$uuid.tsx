@@ -1,6 +1,6 @@
 import { COMPANY } from "@/lib/company";
 import { formatDocumentReference } from "@/lib/document-reference";
-import { formatDateTime, formatTime } from "@/lib/format";
+import { formatDateTime, formatTime, formatDate, formatFCFA } from "@/lib/format";
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -20,7 +20,6 @@ import {
   Building2,
   WifiOff,
 } from 'lucide-react';
-import { formatFCFA, formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { PAYMENT_STATUS_COLOR } from '@/lib/factures/payment-status';
 import { LogoAnimation } from "@/components/auth/LogoAnimation";
@@ -385,7 +384,7 @@ function VerificationPage() {
               {hasDocumentInfo && (
                 <div className="rounded-xl border border-border bg-muted p-4 space-y-4">
                   <Row Icon={FileText} label="Référence officielle">
-                    <span className="font-mono">{data.reference}</span>
+                    <span className="font-mono">{formatDocumentReference(data.reference)}</span>
                     {data.docType && (
                       <span className="block text-xs font-medium text-muted-foreground">
                         {data.docType}
