@@ -1,4 +1,5 @@
 import logoOriginal from "@/assets/logo-editions-fabs-ci.jpg";
+import logoOriginalTransparent from "@/assets/logo-editions-fabs-ci-transparent.png";
 import fabsLogoPng from "@/assets/fabs-logo.png";
 import fabsLogoWebp from "@/assets/fabs-logo.webp";
 import type { LogoSource } from "@/components/auth/LogoAnimation";
@@ -21,6 +22,9 @@ export const LOGO_ORIGINAL: LogoSource = {
     [1058, 801, 2236, 1026],
   ],
 };
+
+/** Le même logo détouré (PNG 1200 × 800, fond transparent) : mêmes zones, en coordonnées du JPG. */
+export const LOGO_ORIGINAL_TRANSPARENT: LogoSource = { ...LOGO_ORIGINAL, src: logoOriginalTransparent, opaque: false };
 
 /** fabs-logo.png / .webp (256 × 160, fond transparent) : zones mesurées sur les pixels du fichier. */
 const ZONES_FABS_LOGO = {
