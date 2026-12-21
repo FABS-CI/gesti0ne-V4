@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import fabsLogo from "@/assets/fabs-logo.webp";
 import { LoginStyles } from "@/components/auth/LoginStyles";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { LoginPattern } from "@/components/auth/LoginPattern";
 import { LogoAnimation } from "@/components/auth/LogoAnimation";
 
 const APP_VERSION = "1.0.0";
@@ -272,15 +271,17 @@ function AuthPage() {
       data-testid="login-page"
     >
       <LoginStyles />
-      <LoginPattern />
-      <div className="relative mb-6 flex flex-col items-center gap-3 text-center">
-        <LogoAnimation logo={LOGO_ORIGINAL_TRANSPARENT} signature className="w-[min(92vw,480px)]" />
+      <div className="login-fond" aria-hidden="true" />
+      <div className="login-voile" aria-hidden="true" />
+      <div className="mb-7 flex flex-col items-center text-center">
+        <LogoAnimation logo={LOGO_ORIGINAL_TRANSPARENT} signature className="w-[min(86vw,400px)]" />
       </div>
       <div
         data-testid="login-card"
-        className="login-card-box relative w-full max-w-[400px] rounded-[12px] border border-border bg-card p-8 shadow-sm"
+        className="login-card-box w-full max-w-[400px] rounded-[16px] bg-card p-8"
       >
-        <h1 className="mb-6 font-sans text-xl font-semibold tracking-normal text-foreground">Connexion</h1>
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-primary">Connexion</h1>
+        <p className="mb-6 mt-1.5 text-sm text-muted-foreground">Accédez à votre espace GESTI-ONE.</p>
 
         <LoginForm
           email={email}
@@ -299,7 +300,7 @@ function AuthPage() {
         />
 
       </div>
-      <footer className="relative mt-6 space-y-1 text-center text-xs text-muted-foreground">
+      <footer className="login-pied mt-7 rounded-full px-4 py-1.5 text-center text-xs text-muted-foreground">
         <p>
           Besoin d'aide ?{" "}
           <a
@@ -308,8 +309,8 @@ function AuthPage() {
           >
             Contactez votre administrateur
           </a>
+          {" · "}Version {APP_VERSION} · © 2026 Éditions FABS-CI
         </p>
-        <p>Version {APP_VERSION} · © 2026 Éditions FABS-CI</p>
       </footer>
     </div>
   );
