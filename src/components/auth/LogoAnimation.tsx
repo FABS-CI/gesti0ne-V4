@@ -36,7 +36,7 @@ type Props = {
   boutonRejouer?: boolean;
   /** Version courte (≈ 2,5 s) pour les petits logos : en-tête, pied de page, menu. */
   rapide?: boolean;
-  /** Rejoue sans fin : construction, pause, fondu, puis de nouveau (par défaut). */
+  /** Rejoue sans fin : construction, deux tours, pause, fondu, puis de nouveau (par défaut). */
   boucle?: boolean;
   /** Temps pendant lequel le logo complet reste affiché entre deux tours (ms). */
   pause?: number;
@@ -136,17 +136,24 @@ export function LogoAnimation({
       { opacity: 0, transform: "translateY(8px)", letterSpacing: ".06em" },
       { opacity: 1, transform: "none", letterSpacing: ".015em" },
     ], { duration: 1400 * k, delay: 5000 * k, easing: DOUX });
+    // Logo complet : un tour sur lui-même vers la gauche, puis un tour vers la droite.
+    const tour = 1100 * k, debutTours = finTotale + 300 * k, finTours = debutTours + 2 * tour + 250 * k;
+    const PERSP = "perspective(1200px) ";
+    anime(el, [{ transform: PERSP + "rotateY(0deg)" }, { transform: PERSP + "rotateY(-360deg)" }],
+      { duration: tour, delay: debutTours, easing: REVELE, fill: "none" });
+    anime(el, [{ transform: PERSP + "rotateY(0deg)" }, { transform: PERSP + "rotateY(360deg)" }],
+      { duration: tour, delay: debutTours + tour + 250 * k, easing: REVELE, fill: "none" });
     plusTard(() => {
       boutonRef.current?.classList.add("fla-visible");
       onFinRef.current?.();
-    }, finTotale);
+    }, finTours);
     if (boucle) {
       // Tour suivant : le logo complet reste affiché, s'efface en douceur, puis se reconstruit.
       plusTard(() => {
         anime(complet, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "ease-in" });
         anime(signatureRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "ease-in" });
-      }, finTotale + pause);
-      plusTard(() => jouerRef.current(), finTotale + pause + 700);
+      }, finTours + pause);
+      plusTard(() => jouerRef.current(), finTours + pause + 700);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rapide, signature, src, boucle, pause]);
