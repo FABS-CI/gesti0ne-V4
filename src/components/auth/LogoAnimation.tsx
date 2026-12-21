@@ -82,7 +82,7 @@ export function LogoAnimation({
     nettoyer.current();
     const el = logoRef.current, complet = completRef.current, couches = couchesRef.current;
     if (!el || !complet || !couches) return;
-    const k = rapide ? 0.55 : 1; // échelle de temps
+    const k = (rapide ? 0.55 : 1) * 1.6; // échelle de temps : construction ralentie (×1,6)
     const anims: Animation[] = [];
     const minuteries: number[] = [];
     const anime = (cible: Element | null, kf: Keyframe[], opts: KeyframeAnimationOptions) => {
@@ -139,7 +139,7 @@ export function LogoAnimation({
     ], { duration: 1400 * k, delay: 5000 * k, easing: DOUX });
     // Logo complet : un tour sur lui-même vers la gauche, puis un tour vers la droite.
     // Tours lents : 2,4 s chacun (1,9 s pour les petits logos), pause de 0,5 s entre les deux.
-    const tour = rapide ? 1900 : 2400, entre = 500, debutTours = finTotale + 300 * k, finTours = debutTours + 2 * tour + entre;
+    const tour = rapide ? 1900 : 2400, entre = 500, debutTours = 4500 * k, finTours = Math.max(finTotale, debutTours + 2 * tour + entre);
     const PERSP = "perspective(1200px) ";
     anime(el, [{ transform: PERSP + "rotateY(0deg)" }, { transform: PERSP + "rotateY(-360deg)" }],
       { duration: tour, delay: debutTours, easing: TOUR, fill: "none" });
