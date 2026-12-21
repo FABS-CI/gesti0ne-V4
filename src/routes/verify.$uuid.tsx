@@ -1,6 +1,6 @@
 import { COMPANY } from "@/lib/company";
 import { formatDocumentReference } from "@/lib/document-reference";
-import { formatDateTime, formatTime, formatDate } from "@/lib/format";
+import { formatDateTime, formatTime } from "@/lib/format";
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
