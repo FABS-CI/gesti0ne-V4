@@ -13,6 +13,7 @@ import { LogoAnimation } from "@/components/auth/LogoAnimation";
 const APP_VERSION = "1.0.0";
 import { applyRememberPolicy, initRememberPolicyFromStorage } from "@/lib/auth/remember";
 import { signInWithPasswordServer } from "@/lib/auth.functions";
+import { LOGO_FABS_WEBP, LOGO_ORIGINAL } from "@/components/auth/logo-sources";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -260,15 +261,7 @@ function AuthPage() {
         aria-busy="true"
         aria-label="Vérification de la session"
       >
-        <img
-          src={fabsLogo}
-          alt="Logo Éditions FABS-CI"
-          width={48}
-          height={48}
-          loading="eager"
-          fetchPriority="high"
-          className="h-12 w-12 object-contain"
-        />
+        <LogoAnimation logo={LOGO_FABS_WEBP} rapide className="w-12" />
       </div>
     );
   }
@@ -281,7 +274,7 @@ function AuthPage() {
       <LoginStyles />
       <LoginPattern />
       <div className="relative mb-6 flex flex-col items-center gap-3 text-center">
-        <LogoAnimation className="fla-plaque w-[min(86vw,340px)]" />
+        <LogoAnimation logo={LOGO_ORIGINAL} signature className="fla-plaque w-[min(86vw,340px)]" />
         <p className="text-xl font-semibold leading-tight text-foreground">GESTI-one</p>
       </div>
       <div

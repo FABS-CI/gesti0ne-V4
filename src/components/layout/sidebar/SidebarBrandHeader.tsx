@@ -1,8 +1,9 @@
 import { Pin, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSidebarAutoHide } from "@/hooks/use-sidebar-auto-hide";
-import fabsLogo from "@/assets/fabs-logo.png";
 import { SidebarFooter, SidebarHeader, useSidebar } from "@/components/ui/sidebar";
+import { LogoAnimation } from "@/components/auth/LogoAnimation";
+import { LOGO_FABS } from "@/components/auth/logo-sources";
 
 export function SidebarBrandHeader({ compact = false }: { compact?: boolean }) {
   const { isMobile, setOpenMobile } = useSidebar();
@@ -15,14 +16,9 @@ export function SidebarBrandHeader({ compact = false }: { compact?: boolean }) {
       )}
     >
       <div className={cn("flex items-center gap-3", !compact && "pr-10")}>
-        <img
-          src={fabsLogo}
-          alt="Logo Éditions FABS-CI"
-          width={32}
-          height={32}
-          decoding="async"
-          className="h-8 w-8 shrink-0 rounded-md bg-white object-contain p-1"
-        />
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-white p-1">
+          <LogoAnimation logo={LOGO_FABS} rapide className="w-full" />
+        </div>
         {!compact && (
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-semibold text-sidebar-accent-foreground">

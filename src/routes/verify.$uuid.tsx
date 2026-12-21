@@ -23,6 +23,8 @@ import {
 import { formatFCFA, formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { PAYMENT_STATUS_COLOR } from '@/lib/factures/payment-status';
+import { LogoAnimation } from "@/components/auth/LogoAnimation";
+import { LOGO_FABS } from "@/components/auth/logo-sources";
 
 /** Site officiel vers lequel pointe le bouton « Site officiel » de la page de vérification. */
 const OFFICIAL_SITE_URL = 'https://editions-fabsci.lovable.app/';
@@ -308,11 +310,7 @@ function VerificationPage() {
       <div className={`w-full ${data?.releve ? "max-w-4xl" : "max-w-md"} space-y-4`}>
         {/* En-tête */}
         <header className="text-center space-y-2">
-          <img
-            src="/fabs-logo.png"
-            alt="EDITIONS FABS-CI"
-            className="h-16 w-auto object-contain mx-auto"
-          />
+          <LogoAnimation logo={LOGO_FABS} alt="EDITIONS FABS-CI" rapide className="mx-auto w-[102px]" />
           <div>
             <p className="text-lg font-black tracking-tight text-foreground">GESTI-ONE</p>
             <p className="text-xs text-muted-foreground font-medium">
