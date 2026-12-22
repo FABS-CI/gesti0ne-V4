@@ -1,5 +1,5 @@
 // @vitest-environment node
-// 0147 : commandes fournisseurs et réceptions multiples (base PGlite jetable, SQL réel
+// 0149 : commandes fournisseurs et réceptions multiples (base PGlite jetable, SQL réel
 // des migrations). Les 8 tests demandés le 11/12/2026, plus les protections.
 
 import { PGlite } from "@electric-sql/pglite";
@@ -100,7 +100,10 @@ beforeAll(async () => {
     CREATE TRIGGER trg_achats_set_reference BEFORE INSERT ON public.achats
       FOR EACH ROW EXECUTE FUNCTION public._achat_set_reference();
   `);
-  await db.exec(migration("0147_approvisionnements_commandes_receptions.sql"));
+  // 0144 (Lovable, 11/12) crée déjà achat_lignes.quantite_commandee et sa contrainte :
+  // 0149 doit passer par-dessus sans erreur.
+  await db.exec(migration("0144_achat_lignes_quantite_commandee.sql").split("-- Fonctions reprises")[0]!);
+  await db.exec(migration("0149_approvisionnements_commandes_receptions.sql"));
   // Les deux gardes de statut, telles que les migrations les créent.
   await db.exec(`
     CREATE TRIGGER trg_guard_achat_status BEFORE UPDATE ON public.achats
@@ -128,7 +131,7 @@ beforeEach(async () => {
   `);
 });
 
-describe("0147 — tests demandés", () => {
+describe("0149 — tests demandés", () => {
   it("TEST 1 : réception complète → COMPLÈTE", async () => {
     const c = await commande([{ produit_id: PA, quantite: 5005 }]);
     expect(c.reference).toMatch(/^CF-\d{4}-00001$/);
@@ -251,7 +254,7 @@ describe("0147 — tests demandés", () => {
   });
 });
 
-describe("0147 — protections", () => {
+describe("0149 — protections", () => {
   it("quantités négatives, nulles, non entières ou produit hors commande refusés", async () => {
     const c = await commande([{ produit_id: PA, quantite: 100 }]);
     expect(await erreur(reception(c.achat_id, [{ produit_id: PA, quantite: -5 }]))).toMatch(/négative/);
@@ -276,9 +279,9 @@ describe("0147 — protections", () => {
     expect(await erreur(rpc("enregistrer_reception", { achat_id: r.achat_id, commande_achat_id: c.achat_id, lignes: [{ produit_id: PA, quantite: 1 }] }))).toMatch(
       /déjà validée/,
     );
-    // Le garde 0147 laisse passer recu → paye (seul le statut change). Le garde
+    // Le garde 0149 laisse passer recu → paye (seul le statut change). Le garde
     // trg_guard_statut_achats, antérieur, le refuse encore (défaut N4, hors de ce lot) :
-    // on le neutralise ici pour vérifier seulement la règle 0147.
+    // on le neutralise ici pour vérifier seulement la règle 0149.
     await db.exec(`ALTER TABLE public.achats DISABLE TRIGGER trg_guard_statut_achats;
                    UPDATE public.achats SET statut = 'paye' WHERE achat_id = '${r.achat_id}';
                    ALTER TABLE public.achats ENABLE TRIGGER trg_guard_statut_achats;`);
@@ -330,7 +333,7 @@ describe("0147 — protections", () => {
   });
 
   it("les transitions existantes des gardes de statut sont conservées", () => {
-    const sql = migration("0147_approvisionnements_commandes_receptions.sql");
+    const sql = migration("0149_approvisionnements_commandes_receptions.sql");
     for (const t of ["('brouillon','commande')", "('brouillon','annule')", "('commande','recu')", "('commande','annule')", "('recu','paye')"]) {
       expect(sql).toContain(t);
     }

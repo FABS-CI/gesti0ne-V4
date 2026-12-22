@@ -1,4 +1,4 @@
--- 0147_approvisionnements_commandes_receptions
+-- 0149_approvisionnements_commandes_receptions
 -- Stocks & Logistique → Approvisionnements : commandes fournisseurs et réceptions
 -- (multiples, partielles), sans second système d'approvisionnement.
 --
@@ -52,7 +52,7 @@ BEGIN
       ('commande','recu'),
       ('commande','annule'),
       ('recu','paye'),
-      -- 0147 : validation d'une réception enregistrée en brouillon.
+      -- 0149 : validation d'une réception enregistrée en brouillon.
       ('brouillon','recu')
     );
     IF NOT allowed THEN
@@ -71,7 +71,7 @@ BEGIN
   IF (OLD.statut = 'brouillon'    AND NEW.statut = 'confirmee')
   OR (OLD.statut = 'confirmee'    AND NEW.statut = 'receptionnee')
   OR (OLD.statut = 'receptionnee' AND NEW.statut = 'cloturee')
-  -- 0147 : réception validée, brouillon ou commande annulés.
+  -- 0149 : réception validée, brouillon ou commande annulés.
   OR (OLD.statut = 'brouillon'    AND NEW.statut = 'recu')
   OR (OLD.statut = 'brouillon'    AND NEW.statut = 'annule')
   OR (OLD.statut = 'commande'     AND NEW.statut = 'annule') THEN
