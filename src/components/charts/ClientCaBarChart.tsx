@@ -12,8 +12,8 @@ export default function ClientCaBarChart({
         <XAxis dataKey="mois" fontSize={11} />
         <YAxis fontSize={11} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
         <Tooltip formatter={(v: number) => formatFCFA(v)} />
-        <Bar dataKey="ca" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-        <Bar dataKey="paye" fill="hsl(var(--muted-foreground))" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="ca" name="Facturé" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="paye" name="Encaissé" fill="var(--chart-2)" stroke="var(--chart-2-edge)" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

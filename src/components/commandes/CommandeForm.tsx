@@ -780,7 +780,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
               </div>
               <div className="rounded-md border">
                 <table className="w-full text-xs table-zebra-orange table-print-borders">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="bg-muted border-b text-foreground">
                     <tr>
                       <th className="text-left p-2">Produit</th>
                       <th className="text-right p-2">Qté</th>

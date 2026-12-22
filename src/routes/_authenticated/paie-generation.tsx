@@ -151,7 +151,7 @@ function GenerationPage() {
             <p className="text-sm text-muted-foreground">Aucun employé actif avec un salaire de base.</p>
           ) : (
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted-foreground">
+              <thead className="bg-muted text-left text-xs font-semibold text-foreground">
                 <tr className="border-b">
                   <th className="py-2 w-8">
                     <Checkbox
