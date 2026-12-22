@@ -266,15 +266,16 @@ const STYLES = `
   background-size: 250% 100%; background-position: 130% 0;
 }
 .fla-signature {
-  display: flex; align-items: center; gap: 12px; margin: 0; opacity: 0;
-  color: #414141; font-family: "Libre Baskerville", Baskerville, Georgia, "Times New Roman", serif;
-  font-style: italic; font-weight: 400; font-size: clamp(12px, 4.4cqi, 22px); letter-spacing: .015em; text-align: center;
+  display: flex; align-items: center; gap: 10px; margin: 0; opacity: 0; width: max-content; max-width: 92vw;
+  color: #01019D; font-family: "Libre Baskerville", Baskerville, Georgia, "Times New Roman", serif;
+  font-style: italic; font-weight: 600; font-size: min(24px, 4.5vw); letter-spacing: .01em; text-align: center;
 }
-.dark .fla-signature { color: #d4d4d4; }
+.dark .fla-signature { color: #9DB2FF; }
 .fla-texte { position: relative; white-space: pre; }
 .fla-curseur { position: absolute; left: 0; top: .12em; bottom: .08em; width: 1.5px; background: currentColor; opacity: 0; }
 .fla-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.fla-signature::before, .fla-signature::after { content: ""; width: clamp(10px, 3cqi, 40px); height: 1px; background: #cfcfcf; }
+.fla-signature::before, .fla-signature::after { content: ""; width: 24px; height: 1px; background: currentColor; opacity: .35; }
+@media (max-width: 639px) { .fla-signature::before, .fla-signature::after { display: none; } }
 .fla-rejouer {
   font: 500 11px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .14em;
   color: #6e6e73; background: transparent; border: 1px solid #dcdcdc; border-radius: 980px;
