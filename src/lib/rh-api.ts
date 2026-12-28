@@ -448,43 +448,6 @@ export async function listEmployesEnConge(): Promise<EmployeEnConge[]> {
 // Référentiels & documents employé (Lot 3)
 // ============================================================
 
-export async function listDepartementsBase() {
-  const { data, error } = await supabase
-    .from("departements")
-    .select("departement_id, nom")
-    .order("nom");
-  if (error) throw error;
-  return data ?? [];
-}
-
-export async function listFonctions() {
-  const { data, error } = await supabase
-    .from("fonctions")
-    .select("fonction_id, libelle, departement_id")
-    .order("libelle");
-  if (error) throw error;
-  return data ?? [];
-}
-
-export async function createFonction(libelle: string, departement_id?: string | null) {
-  const clean = libelle.trim();
-  if (!clean) throw new Error("Libellé requis");
-  // Réutilise une fonction existante (insensible à la casse) si présente
-  const { data: existing } = await supabase
-    .from("fonctions")
-    .select("fonction_id, libelle, departement_id")
-    .ilike("libelle", clean)
-    .maybeSingle();
-  if (existing) return existing;
-  const { data, error } = await supabase
-    .from("fonctions")
-    .insert({ libelle: clean, departement_id: departement_id ?? null, actif: true })
-    .select("fonction_id, libelle, departement_id")
-    .single();
-  if (error) throw error;
-  return data;
-}
-
 export const SEXES = [
   { value: "M", label: "Masculin" },
   { value: "F", label: "Féminin" },

@@ -29,6 +29,3 @@ export async function getDepotDefautId(): Promise<string | null> {
   return getParametre("depot_defaut_id");
 }
 
-export async function setDepotDefautId(depotId: string | null) {
-  return setParametre("depot_defaut_id", depotId);
-}

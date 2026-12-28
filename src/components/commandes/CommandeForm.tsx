@@ -433,7 +433,7 @@ export function CommandeForm({ mode, commandeId, commandeStatut, initialValues, 
       queryKey: ["ligne-stock", l.produit_id, depotId, "depot-strict"],
       queryFn: async () => {
         if (!l.produit_id) return null;
-        if (depotId) return getStockProduitDepot(l.produit_id, depotId, { strictDepot: true });
+        if (depotId) return getStockProduitDepot(l.produit_id, depotId);
         const p = await getProduit(l.produit_id);
         return p?.stock ?? 0;
       },

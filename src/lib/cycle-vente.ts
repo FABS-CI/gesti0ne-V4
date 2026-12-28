@@ -11,27 +11,6 @@ import { ensureCertificationSafe } from "@/lib/certification/auto-certify";
  */
 
 
-/** Convertit une proforma en commande via RPC atomique. */
-export async function createCommandeFromProforma(proformaId: string): Promise<Commande> {
-  const { assertPermission } = await import("@/lib/rbac-api");
-  await assertPermission("proformas.convertir_en_commande");
-  const { data: commandeId, error } = await supabase.rpc("convertir_proforma_en_commande", {
-    _proforma_id: proformaId,
-  } as never);
-  if (error) throw new Error(error.message);
-
-  const { data, error: eGet } = await supabase
-    .from("commandes")
-    .select("*")
-    .eq("commande_id", commandeId as unknown as string)
-    .single();
-  if (eGet) throw eGet;
-  const commande = data as Commande;
-  // Certification automatique du bon de commande créé.
-  await ensureCertificationSafe(commande.reference);
-  return commande;
-}
-
 export type ColisageInput = {
   nb_colis: number;
   poids_total?: number | null;

@@ -1,48 +1,16 @@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Combobox } from "@/components/ui/combobox";
-import { VILLES_CI, COMMUNES_ABIDJAN } from "@/lib/ci-locations";
-import { Plus, RefreshCw } from "lucide-react";
+import { VILLES_CI } from "@/lib/ci-locations";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
 
-import type { Livreur } from "./colisage-form-types";
 import type { ColisageFieldErrors } from "./colisage-validation";
 
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
   return <p className="mt-1 text-xs text-destructive">{msg}</p>;
-}
-
-export function ColisageLivraisonFields(props: {
-  quartier: string;
-  setQuartier: (v: string) => void;
-  commune: string;
-  setCommune: (v: string) => void;
-  villeLivraison: string;
-  setVilleLivraison: (v: string) => void;
-  errors?: ColisageFieldErrors;
-}) {
-  const {
-    quartier,
-    setQuartier,
-    commune,
-    setCommune,
-    villeLivraison,
-    setVilleLivraison,
-    errors = {},
-  } = props;
-  const qc = useQueryClient();
-
-  return null;
 }
 
 export function ColisageExpeditionFields(props: {

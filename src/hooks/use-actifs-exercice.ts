@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { useExerciceConsulteId } from "@/contexts/ExerciceContext";
 
 /**
@@ -18,42 +19,64 @@ export function useActifsExerciceIds(
     queryFn: async () => {
       const ids = new Set<string>();
       if (!exerciceId) return ids;
+      // Lecture par pages : au-delà de 1 000 lignes, des clients actifs disparaissaient de la liste.
       if (type === "client") {
-        const results = await Promise.all([
-          supabase.from("factures").select("client_id").eq("exercice_id", exerciceId),
-          supabase.from("commandes").select("client_id").eq("exercice_id", exerciceId),
-          supabase.from("bons_livraison").select("client_id").eq("exercice_id", exerciceId),
-          supabase.from("retours").select("client_id").eq("exercice_id", exerciceId),
-          supabase.from("bons_retour").select("client_id").eq("exercice_id", exerciceId),
-          supabase.from("soldes_ouverture_clients").select("client_id").eq("exercice_id", exerciceId),
-        ]);
-        for (const { data: rows } of results) {
-          for (const r of rows ?? []) if (r.client_id) ids.add(r.client_id);
-        }
-        // Les proformas n'ont pas de colonne exercice_id : filtre par dates de l'exercice.
-        const { data: ex } = await supabase
+        const lire = (table: "factures" | "commandes" | "bons_livraison" | "retours" | "bons_retour" | "soldes_ouverture_clients", cle: string) =>
+          fetchAllPages<{ client_id: string | null }>((from, to) =>
+            supabase
+              .from(table as "factures")
+              .select("client_id")
+              .eq("exercice_id", exerciceId)
+              .order(cle as "facture_id")
+              .range(from, to),
+          );
+        const { data: ex, error } = await supabase
           .from("exercices")
           .select("date_debut, date_fin")
-            .eq("exercice_id", exerciceId)
+          .eq("exercice_id", exerciceId)
           .maybeSingle();
-        if (ex?.date_debut && ex?.date_fin) {
-          const { data: pf } = await supabase
-            .from("proformas")
-            .select("client_id")
-            .gte("date_proforma", ex.date_debut)
-            .lte("date_proforma", ex.date_fin);
-          for (const r of pf ?? []) if (r.client_id) ids.add(r.client_id);
-        }
-      } else {
-        const [{ data: a }, { data: s }] = await Promise.all([
-          supabase.from("achats").select("fournisseur_id").eq("exercice_id", exerciceId),
-          supabase
-            .from("soldes_ouverture_fournisseurs")
-            .select("fournisseur_id")
-            .eq("exercice_id", exerciceId),
+        if (error) throw error;
+        const listes = await Promise.all([
+          lire("factures", "facture_id"),
+          lire("commandes", "commande_id"),
+          lire("bons_livraison", "bl_id"),
+          lire("retours", "retour_id"),
+          lire("bons_retour", "bon_retour_id"),
+          lire("soldes_ouverture_clients", "id"),
+          // Les proformas n'ont pas de colonne exercice_id : filtre par dates de l'exercice.
+          ex?.date_debut && ex?.date_fin
+            ? fetchAllPages<{ client_id: string | null }>((from, to) =>
+                supabase
+                  .from("proformas")
+                  .select("client_id")
+                  .gte("date_proforma", ex.date_debut!)
+                  .lte("date_proforma", ex.date_fin!)
+                  .order("proforma_id")
+                  .range(from, to),
+              )
+            : Promise.resolve([]),
         ]);
-        for (const r of a ?? []) if (r.fournisseur_id) ids.add(r.fournisseur_id);
-        for (const r of s ?? []) if (r.fournisseur_id) ids.add(r.fournisseur_id);
+        for (const r of listes.flat()) if (r.client_id) ids.add(r.client_id);
+      } else {
+        const listes = await Promise.all([
+          fetchAllPages<{ fournisseur_id: string | null }>((from, to) =>
+            supabase
+              .from("achats")
+              .select("fournisseur_id")
+              .eq("exercice_id", exerciceId)
+              .order("achat_id")
+              .range(from, to),
+          ),
+          fetchAllPages<{ fournisseur_id: string | null }>((from, to) =>
+            supabase
+              .from("soldes_ouverture_fournisseurs")
+              .select("fournisseur_id")
+              .eq("exercice_id", exerciceId)
+              .order("id")
+              .range(from, to),
+          ),
+        ]);
+        for (const r of listes.flat()) if (r.fournisseur_id) ids.add(r.fournisseur_id);
       }
       return ids;
     },

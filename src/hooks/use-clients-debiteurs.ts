@@ -75,6 +75,15 @@ export async function chargerClientsDebiteurs(): Promise<ClientDebiteur[]> {
   };
   type OuvertureRow = { client_id: string; montant: number };
 
+  // Solde d'ouverture de l'exercice actif seulement, comme l'état de compte : additionner
+  // tous les exercices comptait plusieurs fois la même dette.
+  const { data: actifs, error: errExercice } = await supabase
+    .from("exercices")
+    .select("exercice_id")
+    .eq("is_actif", true);
+  if (errExercice) throw errExercice;
+  const exerciceActifId = actifs?.[0]?.exercice_id ?? null;
+
   // Lectures page par page : une lecture Supabase s'arrête à 1 000 lignes, et une ligne
   // manquante fausserait les soldes (A10, audit du 02/12/2026).
   const [facturesRaw, allocsRaw, avoirsRaw, ouverturesRaw, retoursFac] = await Promise.all([
@@ -103,13 +112,16 @@ export async function chargerClientsDebiteurs(): Promise<ClientDebiteur[]> {
         .order("retour_id")
         .range(from, to),
     ),
-    fetchAllPages((from, to) =>
-      supabase
-        .from("soldes_ouverture_clients")
-        .select("client_id, montant")
-        .order("id")
-        .range(from, to),
-    ),
+    exerciceActifId
+      ? fetchAllPages((from, to) =>
+          supabase
+            .from("soldes_ouverture_clients")
+            .select("client_id, montant")
+            .eq("exercice_id", exerciceActifId)
+            .order("id")
+            .range(from, to),
+        )
+      : Promise.resolve([] as OuvertureRow[]),
     fetchAllPages((from, to) =>
       supabase
         .from("factures_retours_valides")

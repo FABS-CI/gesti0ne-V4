@@ -70,33 +70,11 @@ export async function listPaiements(
   return attachClientIds(data as Paiement[]);
 }
 
-export async function listFacturesOptions() {
-  const data = await fetchAllPages((from, to) =>
-    supabase
-      .from("factures")
-      .select("facture_id, reference, client_nom")
-      .order("created_at", { ascending: false })
-      .order("facture_id")
-      .range(from, to),
-  );
-  return data as { facture_id: string; reference: string; client_nom: string | null }[];
-}
-
 // Les écritures directes `createPaiement` / `updatePaiement` ont été supprimées :
 // tout mouvement de paiement doit passer par les RPC `enregistrer_paiement` /
 // `annuler_paiement`, seules garantes de la cohérence des soldes clients.
 
 
-
-/** Suppression directe interdite par trigger : passer par `annuler_paiement`. */
-export async function deletePaiement(id: string, raison = "annulation", notes?: string) {
-  const { error } = await callRpc("annuler_paiement", {
-    _paiement_id: id,
-    _raison: raison,
-    _notes: notes,
-  });
-  if (error) throw error;
-}
 
 /**
  * Suppression DÉFINITIVE d'un paiement — super_admin uniquement.

@@ -11,23 +11,6 @@ export const PDF_COLORS = {
   white: [255, 255, 255] as RGB,
 };
 
-export const PDF_HEADER = {
-  height: 28, // hauteur du bandeau navy (mm)
-  bg: PDF_COLORS.navy,
-  companyColor: PDF_COLORS.white,
-  titleColor: PDF_COLORS.orange,
-  companyFontSize: 16,
-  metaFontSize: 8,
-  titleFontSize: 18,
-};
-
-export const PDF_FOOTER = {
-  fontSize: 8,
-  color: PDF_COLORS.muted,
-  mentionsY: 12, // distance depuis le bas (mm)
-  contactY: 6,
-};
-
 export const PDF_PAGINATION = {
   fontSize: 9,
   color: PDF_COLORS.muted,
@@ -197,10 +180,6 @@ export function setCustomTemplatesCache(list: PdfTemplate[]): void {
   } catch {
     /* ignore */
   }
-}
-
-export function getCustomTemplates(): PdfTemplate[] {
-  return readCustomCache();
 }
 
 /** Tous les modèles sélectionnables : intégrés + personnalisés. */

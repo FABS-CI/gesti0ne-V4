@@ -1,6 +1,5 @@
 import type { ClientRelations } from "@/lib/clients-api";
 import { formatDate, formatDateTime } from "@/lib/format";
-import type { EtatCompteLigne } from "@/lib/pdf/fabsTemplates";
 
 export function frDate(d: string | null | undefined): string {
   if (!d) return "—";
@@ -22,26 +21,6 @@ export const ACTION_VARIANT: Record<string, "default" | "secondary" | "destructi
   UPDATE: "secondary",
   DELETE: "destructive",
 };
-
-export function buildEtatCompteLignes(rel: ClientRelations): EtatCompteLigne[] {
-  const lignes: EtatCompteLigne[] = [
-    ...rel.factures.map((f) => ({
-      date: f.date_facture,
-      type: "Facture",
-      reference: f.reference,
-      debit: Number(f.montant_total),
-    })),
-    ...rel.paiements
-      .filter((p) => p.statut === "valide")
-      .map((p) => ({
-        date: p.date_paiement,
-        type: `Règlement (${p.mode_paiement})`,
-        reference: p.reference,
-        credit: Number(p.montant),
-      })),
-  ];
-  return lignes.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-}
 
 export function buildMonthlyStats(factures: ClientRelations["factures"]) {
   const buckets = new Map<string, { mois: string; ca: number; paye: number }>();

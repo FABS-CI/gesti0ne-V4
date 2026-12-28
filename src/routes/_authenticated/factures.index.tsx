@@ -16,6 +16,7 @@ import {
 import { exportListePDF } from "@/lib/pdf/exportListe";
 import {
   listFacturesPaginated,
+  listFacturesSuivi,
   STATUTS_FACTURE,
   STATUT_FACTURE_LABEL,
   getRetoursByFactureIds,
@@ -29,6 +30,9 @@ import type { FNEStatus } from "@/lib/fne-api";
 
 import { formatFCFA, formatDate } from "@/lib/format";
 import { exportCsv } from "@/lib/export-csv";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { friendlyError } from "@/lib/friendly-error";
+import { toast } from "sonner";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useExerciceConsulteId } from "@/contexts/ExerciceContext";
 
@@ -106,6 +110,7 @@ function FacturesPage() {
   const exerciceId = useExerciceConsulteId();
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exportEnCours, setExportEnCours] = useState(false);
   const PAGE_SIZE = 50;
 
   const advancedChips = describeFilters(advanced);
@@ -192,14 +197,17 @@ function FacturesPage() {
     enabled: !!exerciceId,
     staleTime: 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("factures")
-        .select("facture_id, montant_total, montant_paye")
-        .eq("exercice_id", exerciceId!)
-        .lt("date_echeance", today)
-        .in("statut", ["impayee", "partielle"]);
-      if (error) throw error;
-      const rows = await attachRetoursFactures(data ?? []);
+      const data = await fetchAllPages((from, to) =>
+        supabase
+          .from("factures")
+          .select("facture_id, montant_total, montant_paye")
+          .eq("exercice_id", exerciceId!)
+          .lt("date_echeance", today)
+          .in("statut", ["impayee", "partielle"])
+          .order("facture_id")
+          .range(from, to),
+      );
+      const rows = await attachRetoursFactures(data);
       return rows.reduce((a, r) => a + resteFacture(r), 0);
     },
   });
@@ -236,14 +244,38 @@ function FacturesPage() {
   const totals = useMemo(() => {
     const total = pageData?.sumMontantTotal ?? 0;
     const paye = pageData?.sumMontantPaye ?? 0;
-    return { total, paye, du: total - paye };
+    // Reste facture par facture : net des retours validés, sans les factures annulées.
+    return { total, paye, du: pageData?.creances.reste ?? 0 };
   }, [pageData]);
 
-  function handleExport() {
-    exportCsv(
+  // Les exports portent sur toutes les factures des filtres, pas seulement la page affichée.
+  async function facturesAExporter() {
+    return listFacturesSuivi({
+      q,
+      statut: statutFilter === "all" ? undefined : statutFilter,
+      exerciceId,
+      adv: advParams,
+      tri: "recent",
+    });
+  }
+
+  async function exporter(action: () => Promise<void>) {
+    setExportEnCours(true);
+    try {
+      await action();
+    } catch (e) {
+      toast.error(friendlyError(e));
+    } finally {
+      setExportEnCours(false);
+    }
+  }
+
+  async function handleExport() {
+    const toutes = await facturesAExporter();
+    await exportCsv(
       "factures.csv",
       ["Référence", "Date", "Échéance", "Client", "Total", "Payé", "Reste", "Statut"],
-      factures.map((f) => [
+      toutes.map((f) => [
         f.reference,
         f.date_facture,
         f.date_echeance ?? "",
@@ -256,10 +288,10 @@ function FacturesPage() {
       {
         pageTitle: "LISTE DES FACTURES",
         summary: [
-          { label: "Nombre de factures", value: String(factures.length) },
+          { label: "Nombre de factures", value: String(toutes.length) },
           {
             label: "Factures annulées",
-            value: String(factures.filter((f) => f.statut === "annulee").length),
+            value: String(toutes.filter((f) => f.statut === "annulee").length),
           },
           { label: "Total facturé", value: formatFCFA(totals.total) },
           { label: "Total encaissé", value: formatFCFA(totals.paye) },
@@ -269,13 +301,14 @@ function FacturesPage() {
     );
   }
 
-  function handleExportPDF() {
+  async function handleExportPDF() {
+    const toutes = await facturesAExporter();
     const filtres: string[] = [];
     if (q) filtres.push(`Recherche : ${q}`);
     if (statutFilter !== "all")
       filtres.push(`Statut : ${STATUT_FACTURE_LABEL[statutFilter]?.label ?? statutFilter}`);
     filtres.push(...describeFilters(advanced));
-    exportListePDF({
+    await exportListePDF({
       titre: "Liste des factures",
       colonnes: [
         "Référence",
@@ -286,7 +319,7 @@ function FacturesPage() {
         "Reste (FCFA)",
         "Statut",
       ],
-      lignes: factures.map((f) => [
+      lignes: toutes.map((f) => [
         f.reference,
         f.date_facture,
         f.client_nom ?? "",
@@ -310,15 +343,15 @@ function FacturesPage() {
           <>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" disabled={!factures.length}>
-                  Exporter
+                <Button variant="outline" disabled={!factures.length || exportEnCours}>
+                  {exportEnCours ? "Export en cours…" : "Exporter"}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={handleExport}>
+                <DropdownMenuItem onSelect={() => void exporter(handleExport)}>
                   <Download className="mr-2 h-4 w-4" /> Excel / CSV
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={handleExportPDF}>
+                <DropdownMenuItem onSelect={() => void exporter(handleExportPDF)}>
                   <FileDown className="mr-2 h-4 w-4" /> PDF
                 </DropdownMenuItem>
               </DropdownMenuContent>

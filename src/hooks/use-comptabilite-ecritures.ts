@@ -1,6 +1,7 @@
 import { pgSafe } from "@/lib/postgrest-filter";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import type { Ecriture, JournalFiltersState } from "@/lib/comptabilite-helpers";
 
 export function useComptabiliteEcritures(
@@ -13,6 +14,7 @@ export function useComptabiliteEcritures(
     queryKey: ["comptabilite", exerciceId, q, dateFrom, dateTo, journal, lettrage],
     enabled: !!exerciceId,
     queryFn: async () => {
+      const lire = () => {
       let query = supabase
         .from("ecritures_comptables")
         .select(
@@ -25,10 +27,10 @@ export function useComptabiliteEcritures(
       if (journal !== "all") query = query.eq("journal", journal);
       if (lettrage === "lettre") query = query.not("lettrage", "is", null);
       if (lettrage === "non") query = query.is("lettrage", null);
-      query = query.order("date_ecriture", { ascending: false }).limit(500);
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as Ecriture[];
+      return query.order("date_ecriture", { ascending: false }).order("ecriture_id");
+      };
+      // Totaux, CSV et PDF portent sur toutes les écritures : lecture page par page.
+      return (await fetchAllPages((from, to) => lire().range(from, to))) as Ecriture[];
     },
   });
 }

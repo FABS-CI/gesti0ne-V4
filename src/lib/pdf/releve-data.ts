@@ -106,8 +106,7 @@ export async function loadReleveClient(
 
 
   // Le relevé présente tout l'historique réel, sans report ni solde d'ouverture.
-  const [{ data: factures }, { data: paiements }, { data: avoirs }, { data: rembs }] =
-    await Promise.all([
+  const lectures = await Promise.all([
       supabase
         .from("factures")
         .select("facture_id, reference, date_facture, date_echeance, montant_total, montant_paye, montant_frais_transport, statut")
@@ -135,6 +134,9 @@ export async function loadReleveClient(
         .eq("client_id", args.clientId)
         .eq("statut", "valide"),
     ]);
+  // Une lecture en échec donnerait un relevé faux (dette absente) : on arrête.
+  for (const l of lectures) if (l.error) throw l.error;
+  const [{ data: factures }, { data: paiements }, { data: avoirs }, { data: rembs }] = lectures;
 
   type AllocRow = {
     facture_id: string;

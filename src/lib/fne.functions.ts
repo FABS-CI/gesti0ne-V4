@@ -5,6 +5,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   DgiSignRefused,
   assertFneRowSignable,
+  DgiResultatInconnu,
+  erreurHttpDgi,
+  erreurReseauDgi,
   assertRateLimit,
   buildPayloadFromFacture,
   buildPayloadFromManualRow,
@@ -187,9 +190,13 @@ export const signInvoiceWithDGI = createServerFn({ method: "POST" })
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
         body: JSON.stringify(payload),
+      }).catch((e) => {
+        throw erreurReseauDgi(e);
       });
-      const text = await resp.text();
-      if (!resp.ok) throw new Error(`DGI ${resp.status}: ${text.slice(0, 400)}`);
+      const text = await resp.text().catch((e) => {
+        throw new DgiResultatInconnu(String(e));
+      });
+      if (!resp.ok) throw erreurHttpDgi(resp.status, text);
       let body: {
         reference?: string;
         token?: string;
@@ -207,12 +214,12 @@ export const signInvoiceWithDGI = createServerFn({ method: "POST" })
       try {
         body = JSON.parse(text);
       } catch {
-        throw new Error(`Réponse DGI illisible: ${text.slice(0, 200)}`);
+        throw new DgiResultatInconnu(`Réponse DGI illisible: ${text.slice(0, 200)}`);
       }
       const reference = body.reference ?? body.invoice?.reference ?? "";
       const token = body.token ?? body.invoice?.token ?? "";
       if (!reference || !token)
-        throw new Error("Réponse DGI incomplète (reference/token manquants)");
+        throw new DgiResultatInconnu(`Réponse DGI incomplète: ${text.slice(0, 200)}`);
 
       await log("succes", { facture_id: row!.facture_id, http_status: resp.status, reference });
       return {
@@ -231,11 +238,14 @@ export const signInvoiceWithDGI = createServerFn({ method: "POST" })
         source: "dgi_api",
       };
     } catch (e) {
-      // Échec réseau ou DGI : on libère le verrou pour permettre un nouvel essai.
-      await releaseLock();
+      // Refus certain de la DGI : nouvel essai permis. Résultat inconnu : le verrou reste,
+      // la facture est peut-être déjà certifiée (déblocage manuel : debloquerFne).
+      const inconnu = e instanceof DgiResultatInconnu;
+      if (!inconnu) await releaseLock();
       await log("echec", {
         facture_id: row!.facture_id,
-        error: e instanceof Error ? e.message.slice(0, 300) : "erreur",
+        ...(inconnu ? { reason: "resultat_inconnu" } : {}),
+        error: inconnu ? e.detail.slice(0, 300) : e instanceof Error ? e.message.slice(0, 300) : "erreur",
       });
       throw e;
     }
@@ -379,9 +389,13 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
           body: JSON.stringify({
             items: lines.map((l) => ({ id: target.itemIds[l.index], quantity: l.quantity })),
           }),
+        }).catch((e) => {
+          throw erreurReseauDgi(e);
         });
-        const text = await resp.text();
-        if (!resp.ok) throw new Error(`DGI ${resp.status}: ${text.slice(0, 400)}`);
+        const text = await resp.text().catch((e) => {
+        throw new DgiResultatInconnu(String(e));
+      });
+        if (!resp.ok) throw erreurHttpDgi(resp.status, text);
         let body: {
           reference?: string;
           token?: string;
@@ -390,12 +404,12 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
         try {
           body = JSON.parse(text);
         } catch {
-          throw new Error(`Réponse DGI illisible: ${text.slice(0, 200)}`);
+          throw new DgiResultatInconnu(`Réponse DGI illisible: ${text.slice(0, 200)}`);
         }
         reference = body.reference ?? body.invoice?.reference ?? "";
         token = body.token ?? body.invoice?.token ?? "";
         if (!reference || !token) {
-          throw new Error("Réponse DGI incomplète (reference/token manquants)");
+          throw new DgiResultatInconnu(`Réponse DGI incomplète: ${text.slice(0, 200)}`);
         }
         responsePayload = body;
       } else {
@@ -405,10 +419,12 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
         responsePayload = { source: "sandbox" };
       }
     } catch (e) {
-      await releaseLock();
+      const inconnu = e instanceof DgiResultatInconnu;
+      if (!inconnu) await releaseLock();
       await log(e instanceof DgiSignRefused ? "refus" : "echec", {
         facture_id: original.facture_id,
-        error: e instanceof Error ? e.message.slice(0, 300) : "erreur",
+        ...(inconnu ? { reason: "resultat_inconnu" } : {}),
+        error: inconnu ? e.detail.slice(0, 300) : e instanceof Error ? e.message.slice(0, 300) : "erreur",
       });
       throw e;
     }
@@ -442,7 +458,8 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
       })
       .select()
       .single();
-    await releaseLock();
+    // Avoir certifié mais non enregistré : le verrou reste, sinon il pourrait être émis deux fois.
+    if (!insErr || !production) await releaseLock();
     if (insErr) {
       // L'avoir est certifié côté DGI mais pas enregistré ici : on garde la trace complète.
       await log("echec", {
@@ -458,4 +475,88 @@ export const refundInvoiceWithDGI = createServerFn({ method: "POST" })
     }
     await log("succes", { facture_id: original.facture_id, reference, montant: -montant });
     return avoir;
+  });
+
+/**
+ * Verrous laissés par un envoi au résultat inconnu. Le déblocage est réservé au
+ * Super Administrateur, après vérification sur le portail FNE de la DGI.
+ */
+const VerrouInputSchema = z.object({ fne_id: z.string().uuid() });
+const DELAI_ENVOI_MS = 2 * 60_000;
+
+async function verrousIncertains(fneId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: row, error } = await supabaseAdmin
+    .from("fne_factures")
+    .select("fne_id, facture_id")
+    .eq("fne_id", fneId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!row) return [];
+  const signature = row.facture_id ? `facture:${row.facture_id}` : `fne:${row.fne_id}`;
+  const avoir = `avoir:${row.fne_id}`;
+  const { data: verrous, error: errVerrous } = await supabaseAdmin
+    .from("fne_sign_locks")
+    .select("doc_key, created_at, fne_id")
+    .in("doc_key", [signature, avoir])
+    .lt("created_at", new Date(Date.now() - DELAI_ENVOI_MS).toISOString());
+  if (errVerrous) throw new Error(errVerrous.message);
+
+  const incertains: string[] = [];
+  for (const v of verrous ?? []) {
+    // Seul un envoi dont le dernier résultat journalisé est « inconnu » est débloquable :
+    // une facture certifiée, ou un avoir certifié mais non enregistré, reste verrouillé.
+    const { data: dernier, error: errLog } = await supabaseAdmin
+      .from("fne_logs")
+      .select("response")
+      .eq("fne_facture_id", v.fne_id ?? row.fne_id)
+      .eq("action", v.doc_key === avoir ? "dgi_refund_call" : "dgi_sign_call")
+      .in("statut", ["succes", "echec"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (errLog) throw new Error(errLog.message);
+    const raison = (dernier?.response as { reason?: string } | null)?.reason;
+    if (raison === "resultat_inconnu") incertains.push(v.doc_key);
+  }
+  return incertains;
+}
+
+async function estPorteeGlobale(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("is_global_scope", { _user_id: userId });
+  if (error) throw new Error(error.message);
+  return data === true;
+}
+
+export const fneEnvoiIncertain = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => VerrouInputSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    if (!(await estPorteeGlobale(context.userId))) return { incertain: false };
+    return { incertain: (await verrousIncertains(data.fne_id)).length > 0 };
+  });
+
+export const debloquerFne = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => VerrouInputSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    if (!(await estPorteeGlobale(context.userId))) {
+      throw new DgiSignRefused("permission", "Déblocage réservé au Super Administrateur.");
+    }
+    const cles = await verrousIncertains(data.fne_id);
+    if (cles.length === 0) throw new Error("Aucun envoi au résultat inconnu à débloquer.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: errLog } = await supabaseAdmin.from("fne_logs").insert({
+      fne_facture_id: data.fne_id,
+      action: "dgi_unlock",
+      statut: "succes",
+      attempt_number: 1,
+      payload: { user_id: context.userId, fne_id: data.fne_id } as never,
+      response: { cles } as never,
+    });
+    if (errLog) throw new Error(errLog.message);
+    const { error } = await supabaseAdmin.from("fne_sign_locks").delete().in("doc_key", cles);
+    if (error) throw new Error(error.message);
+    return { debloque: cles.length };
   });

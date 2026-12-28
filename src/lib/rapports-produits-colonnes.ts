@@ -48,4 +48,3 @@ export function parseColPrefs(raw: string | null): ColPrefs {
 export const loadColPrefs = () => parseColPrefs(window.localStorage.getItem(KEY));
 export const saveColPrefs = (p: ColPrefs) => window.localStorage.setItem(KEY, JSON.stringify(p));
 
-export const PAGE_SIZES = [25, 50, 100] as const;

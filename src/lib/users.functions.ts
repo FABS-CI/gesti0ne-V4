@@ -139,37 +139,6 @@ export const generatePasswordResetLink = createServerFn({ method: "POST" })
     };
   });
 
-export const setUserRole = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data) =>
-    z
-      .object({
-        userId: z.string().uuid(),
-        role: z.enum(APP_ROLES),
-        action: z.enum(["add", "remove"]),
-      })
-      .parse(data),
-  )
-  .handler(async ({ data, context }) => {
-    await assertSuperAdmin(context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    if (data.action === "add") {
-      const { error } = await supabaseAdmin
-        .from("rbac2_user_roles")
-        .insert({ user_id: data.userId, role_code: data.role, granted_by: context.userId });
-      if (error && !error.message.includes("duplicate")) throw new Error(error.message);
-    } else {
-      const { error } = await supabaseAdmin
-        .from("rbac2_user_roles")
-        .delete()
-        .eq("user_id", data.userId)
-        .eq("role_code", data.role);
-      if (error) throw new Error(error.message);
-    }
-    return { ok: true };
-  });
-
 /** Crée un nouvel utilisateur (Auth + profile) et lui affecte des rôles. */
 export const createUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -249,28 +218,3 @@ export const updateUser = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Suspend (désactive) ou réactive un compte utilisateur. */
-export const setUserActive = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data) =>
-    z.object({ userId: z.string().uuid(), actif: z.boolean() }).parse(data),
-  )
-  .handler(async ({ data, context }) => {
-    await assertSuperAdmin(context.userId);
-    if (data.userId === context.userId && !data.actif) {
-      throw new Error("Vous ne pouvez pas suspendre votre propre compte");
-    }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { error: aErr } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
-      ban_duration: data.actif ? "none" : "876000h",
-    });
-    if (aErr) throw new Error(aErr.message);
-
-    const { error: pErr } = await supabaseAdmin
-      .from("profiles")
-      .update({ actif: data.actif })
-      .eq("id", data.userId);
-    if (pErr) throw new Error(pErr.message);
-    return { ok: true };
-  });

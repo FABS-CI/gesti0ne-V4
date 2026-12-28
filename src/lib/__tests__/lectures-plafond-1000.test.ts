@@ -75,7 +75,7 @@ describe("lectures Supabase : aucune borne au-dessus du plafond de 1 000 lignes"
   for (const f of PAR_PAGES) {
     it(`${f} lit par pages (fetchAllPages, tri stable)`, () => {
       const s = readFileSync(f, "utf8");
-      expect(s).toMatch(/fetchAllPages\(/);
+      expect(s).toMatch(/fetchAllPages(<[^>]+>)?\(/);
       expect(s).toMatch(/\.order\(/);
     });
   }

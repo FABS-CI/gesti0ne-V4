@@ -1,15 +1,7 @@
 import { buildEtiquettesPayload } from "@/lib/colisage-helpers";
 import { buildEtiquettesPrintHtml } from "@/lib/etiquette-html";
 import { printEtiquettes } from "@/lib/print-etiquettes";
-import type { EtiquettePayload } from "@/components/colisage/EtiquetteCarton";
 import type { BLDetail, ColisRow } from "@/lib/colisage-api";
-
-/**
- * Génère le HTML des étiquettes sans dépendre du DOM affiché.
- */
-export async function getEtiquettesHtml(etiquettes: EtiquettePayload[]): Promise<string> {
-  return await buildEtiquettesPrintHtml(etiquettes);
-}
 
 /**
  * Déclenche l'impression automatique des étiquettes après validation du colisage.

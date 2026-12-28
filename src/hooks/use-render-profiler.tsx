@@ -62,10 +62,3 @@ export function RenderProfiler({ id, children }: { id: string; children: ReactNo
   );
 }
 
-export function getPerfSamples(): Sample[] {
-  return [...buffer];
-}
-
-export function clearPerfSamples(): void {
-  buffer.length = 0;
-}

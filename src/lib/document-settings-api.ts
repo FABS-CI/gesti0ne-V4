@@ -38,16 +38,6 @@ function normalizeLogoUrl(url: string | null | undefined): string | null {
 
 let CACHE: DocumentSettings = { ...DEFAULTS };
 
-export function getDocumentSettingsSync(): DocumentSettings {
-  return CACHE;
-}
-
-/** Template à utiliser pour un type donné (template_per_type prioritaire). */
-export function getTemplateForType(type?: DocType | null): PdfTemplateId {
-  if (type && CACHE.template_per_type[type]) return CACHE.template_per_type[type] as string;
-  return CACHE.selected_template;
-}
-
 export async function loadDocumentSettings(): Promise<DocumentSettings> {
   const { data, error } = await supabase
     .from("document_settings")

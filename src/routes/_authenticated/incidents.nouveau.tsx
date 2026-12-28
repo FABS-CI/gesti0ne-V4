@@ -88,7 +88,7 @@ function NouvelIncidentPage() {
       const refreshed = await Promise.all(
         lignes.map(async (l) => {
           if (!l.produit_id) return l;
-          const s = await getStockProduitDepot(l.produit_id, depotId);
+          const s = await getStockProduitDepot(l.produit_id, depotId).catch(() => null);
           return { ...l, stock_disponible: s };
         }),
       );
@@ -142,7 +142,9 @@ function NouvelIncidentPage() {
       });
       return;
     }
-    const stock = depotId ? await getStockProduitDepot(p.produit_id, depotId) : 0;
+    const stock = depotId
+      ? await getStockProduitDepot(p.produit_id, depotId).catch(() => null)
+      : null;
     updateLigne(i, {
       produit_id: p.produit_id,
       reference_produit: p.reference,

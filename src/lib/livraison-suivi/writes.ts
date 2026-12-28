@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { LivStatut, LivSuiviCommande, LivType } from "./types";
+import type { LivStatut, LivSuiviCommande } from "./types";
 
 export async function avancerEtape(
   livraisonId: string,
@@ -81,30 +81,6 @@ export async function uploadPreuveLivraison(
     .createSignedUrl(path, 60 * 60 * 24 * 7);
   if (signErr) throw signErr;
   return data.signedUrl;
-}
-
-export async function avancerMasse(
-  tourneeId: string,
-  etape: LivStatut,
-  meta: Record<string, string> = {},
-  filtreGare?: string,
-) {
-  const { data, error } = await supabase.rpc("livsuivi_avancer_masse", {
-    _tournee_id: tourneeId,
-    _etape: etape,
-    _meta: meta,
-    _filtre_gare: filtreGare,
-  });
-  if (error) throw new Error(error.message);
-  return (data as number) ?? 0;
-}
-
-export async function assignerTournee(livraisonId: string, tourneeId: string, type: LivType) {
-  const { error } = await supabase
-    .from("livsuivi_commandes")
-    .update({ tournee_id: tourneeId, type_livraison: type })
-    .eq("id", livraisonId);
-  if (error) throw error;
 }
 
 export async function updateHistoriqueCommentaire(id: string, commentaire: string) {

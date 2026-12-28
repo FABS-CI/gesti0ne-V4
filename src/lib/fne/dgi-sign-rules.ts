@@ -85,6 +85,39 @@ export class DgiSignRefused extends Error {
   }
 }
 
+/**
+ * La DGI a peut-être certifié le document, mais la réponse n'est pas exploitable.
+ * Le verrou du document doit alors rester posé : renvoyer la demande risquerait
+ * une double certification.
+ */
+export class DgiResultatInconnu extends Error {
+  constructor(public detail: string) {
+    super(
+      "Réponse de la DGI non reçue : le document est peut-être déjà certifié. Vérifiez sur le portail FNE avant tout nouvel envoi.",
+    );
+    this.name = "DgiResultatInconnu";
+  }
+}
+
+const CODES_JAMAIS_ENVOYE = new Set(["ENOTFOUND", "ECONNREFUSED", "EAI_AGAIN"]);
+
+/** Échec de fetch : seule une connexion jamais établie garantit que la DGI n'a rien reçu. */
+export function erreurReseauDgi(e: unknown): Error {
+  const cause = (e as { cause?: { code?: string } } | null)?.cause;
+  const message = e instanceof Error ? e.message : String(e);
+  if (cause?.code && CODES_JAMAIS_ENVOYE.has(cause.code)) {
+    return new Error(`DGI injoignable (${cause.code}) : rien n'a été envoyé.`);
+  }
+  return new DgiResultatInconnu(message);
+}
+
+/** Réponse HTTP en erreur : un 4xx est un refus certain, sauf 408 (délai) et 409 (déjà traité ?). */
+export function erreurHttpDgi(status: number, texte: string): Error {
+  const detail = `DGI ${status}: ${texte.slice(0, 400)}`;
+  const refusCertain = status >= 400 && status < 500 && status !== 408 && status !== 409;
+  return refusCertain ? new Error(detail) : new DgiResultatInconnu(detail);
+}
+
 const TEMPLATES = new Set(["B2B", "B2C", "B2G", "B2F"]);
 const toTemplate = (t: string | null): DgiPayload["template"] =>
   (t && TEMPLATES.has(t) ? t : "B2C") as DgiPayload["template"];

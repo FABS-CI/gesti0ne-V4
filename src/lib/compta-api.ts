@@ -1,3 +1,4 @@
+import { fetchAllPages } from "@/lib/fetch-all-pages";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { callRpc } from "@/lib/rpc";
@@ -24,10 +25,7 @@ export type BalanceRow = {
 };
 
 export async function getLignesPeriode(from?: string, to?: string, exerciceId?: string | null) {
-  // Auto-pagination via range() par chunks de 1000 — supprime le plafond dur de 5000
-  // sans surcharger le worker (Supabase limite à 1000 lignes par requête).
-  const CHUNK = 1000;
-  const MAX_ROWS = 100_000; // garde-fou
+  // Lecture par pages avec un tri stable : sans tri, deux pages peuvent se recouvrir.
   type Row = {
     ligne_id: string;
     ecriture_id: string;
@@ -42,8 +40,7 @@ export async function getLignesPeriode(from?: string, to?: string, exerciceId?: 
       reference: string | null;
     } | null;
   };
-  const all: Row[] = [];
-  for (let offset = 0; offset < MAX_ROWS; offset += CHUNK) {
+  const all = (await fetchAllPages((debut, fin) => {
     let q = supabase
       .from("ecriture_lignes")
       .select(
@@ -52,12 +49,8 @@ export async function getLignesPeriode(from?: string, to?: string, exerciceId?: 
     if (from) q = q.gte("ecritures_comptables.date_ecriture", from);
     if (to) q = q.lte("ecritures_comptables.date_ecriture", to);
     if (exerciceId) q = q.eq("ecritures_comptables.exercice_id", exerciceId);
-    const { data, error } = await q.range(offset, offset + CHUNK - 1);
-    if (error) throw error;
-    const batch = (data ?? []) as Row[];
-    all.push(...batch);
-    if (batch.length < CHUNK) break;
-  }
+    return q.order("ligne_id").range(debut, fin);
+  })) as Row[];
   return all.map((r) => ({
     ligne_id: r.ligne_id,
     ecriture_id: r.ecriture_id,

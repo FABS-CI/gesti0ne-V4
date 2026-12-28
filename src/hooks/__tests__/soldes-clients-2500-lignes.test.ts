@@ -149,4 +149,17 @@ describe("soldes clients au-delà de 1 000 lignes (base plafonnée à 1 000 par 
     // f0-f2 : 1 000 − 500 ; f3 : 1 000 ; f4 : 1 000 − 300 de retours → 5 impayées.
     expect(rows.filter((r) => r.nbFacturesImpayees !== 5)).toEqual([]);
   });
+
+  it("Clients débiteurs : seul le solde d'ouverture de l'exercice actif compte", async () => {
+    base.tables.exercices = [
+      { exercice_id: "e25", is_actif: false },
+      { exercice_id: "e26", is_actif: true },
+    ];
+    base.tables.soldes_ouverture_clients = [
+      { id: "1", client_id: "c0000", exercice_id: "e25", montant: 700 },
+      { id: "2", client_id: "c0000", exercice_id: "e26", montant: 700 },
+    ];
+    const rows = await chargerClientsDebiteurs();
+    expect(rows.find((r) => r.client_id === "c0000")?.solde).toBe(SOLDE_ATTENDU + 700);
+  });
 });

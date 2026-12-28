@@ -17,22 +17,23 @@ describe("stock du dépôt de la commande", () => {
   it("garde 0 au dépôt de sortie même si 500 exemplaires existent ailleurs", async () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: { quantite: 0 }, error: null });
     mocks.maybeSingle.mockResolvedValueOnce({ data: { stock: 500 }, error: null });
-    expect(await getStockProduitDepot("FABS-CI64", "depot-commande", { strictDepot: true })).toBe(0);
+    expect(await getStockProduitDepot("FABS-CI64", "depot-commande")).toBe(0);
     expect(mocks.from).toHaveBeenCalledTimes(1);
   });
   it("une ligne absente du dépôt vaut 0 et ne se replie pas sur le stock global", async () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: null, error: null });
-    expect(await getStockProduitDepot("FABS-CI64", "depot-commande", { strictDepot: true })).toBe(0);
+    expect(await getStockProduitDepot("FABS-CI64", "depot-commande")).toBe(0);
     expect(mocks.from).toHaveBeenCalledTimes(1);
   });
   it("une erreur de lecture ne vaut pas une autorisation de stock", async () => {
     const error = new Error("Lecture refusée");
     mocks.maybeSingle.mockResolvedValueOnce({ data: null, error });
-    await expect(getStockProduitDepot("FABS-CI64", "depot-commande", { strictDepot: true })).rejects.toThrow(error);
+    await expect(getStockProduitDepot("FABS-CI64", "depot-commande")).rejects.toThrow(error);
   });
-  it("conserve le comportement des autres écrans qui n’utilisent pas le mode strict", async () => {
+  it("aucun écran (transfert, incident, ajustement) ne reçoit le stock global d’un dépôt vide", async () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: { quantite: 0 }, error: null });
     mocks.maybeSingle.mockResolvedValueOnce({ data: { stock: 500 }, error: null });
-    expect(await getStockProduitDepot("FABS-CI64", "depot-commande")).toBe(500);
+    expect(await getStockProduitDepot("FABS-CI64", "depot-commande")).toBe(0);
+    expect(mocks.from).toHaveBeenCalledTimes(1);
   });
 });

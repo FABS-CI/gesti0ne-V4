@@ -59,17 +59,6 @@ export async function viewCached(
   });
 }
 
-/** Ouvre un PDF dans un nouvel onglet pour visualisation. */
-export function viewBlob(blob: Blob): void {
-  const url = URL.createObjectURL(blob);
-  const w = window.open(url, "_blank");
-  if (!w) {
-    window.location.href = url;
-    return;
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
 /**
  * Ouvre une fenêtre SYNCHRONEMENT (dans le geste utilisateur du clic) puis
  * attend le blob et navigue vers son URL. Évite le blocage pop-up de Chrome

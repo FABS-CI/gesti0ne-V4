@@ -43,10 +43,6 @@ export const ECHEANCE_OPTIONS: { value: EcheanceFiltre; label: string }[] = [
   { value: "perso", label: "Personnaliser une période" },
 ];
 
-export const ECHEANCE_LABEL: Record<EcheanceFiltre, string> = Object.fromEntries(
-  ECHEANCE_OPTIONS.map((o) => [o.value, o.label]),
-) as Record<EcheanceFiltre, string>;
-
 /** Date du jour réelle (calendrier d'Abidjan), au format AAAA-MM-JJ. */
 export function aujourdhuiIso(now: Date = new Date()): string {
   return ymdToIso(todayInTimezone(now));

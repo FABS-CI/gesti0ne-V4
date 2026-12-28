@@ -44,20 +44,12 @@ export const MOTIFS_RETOUR = [
   { value: "autre", label: "Autre motif" },
 ] as const;
 
-export const MOTIF_RETOUR_LABEL: Record<string, string> = Object.fromEntries(
-  MOTIFS_RETOUR.map((m) => [m.value, m.label]),
-);
-
 /** État du produit retourné (impacte le stock à la réception). */
 export const ETATS_PRODUIT_RETOUR = [
   { value: "revendable", label: "Revendable" },
   { value: "endommage", label: "Endommagé" },
   { value: "perdu", label: "Perdu" },
 ] as const;
-
-export const ETAT_PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  ETATS_PRODUIT_RETOUR.map((e) => [e.value, e.label]),
-);
 
 export const STATUT_RETOUR_LABEL: Record<string, { label: string; color: string }> =
   Object.fromEntries(
@@ -525,21 +517,6 @@ export async function forcerClotureRetour(args: {
   if (error) throw error;
 }
 
-export async function rouvrirApprobation(args: {
-  approval_id: string;
-  motif: string;
-}): Promise<void> {
-  const { error } = await (
-    supabase as unknown as {
-      rpc: (
-        n: string,
-        a: { _approval_id: string; _motif: string },
-      ) => Promise<{ error: Error | null }>;
-    }
-  ).rpc("approbation_rouvrir", { _approval_id: args.approval_id, _motif: args.motif });
-  if (error) throw error;
-}
-
 // ============================================================================
 // Journal d'audit d'un retour
 // ============================================================================
@@ -552,14 +529,3 @@ export type RetourAuditEntry = {
   details: Record<string, unknown> | null;
 };
 
-export async function getRetourHistorique(retourId: string): Promise<RetourAuditEntry[]> {
-  const { data, error } = await supabase
-    .from("audit_logs")
-    .select("id, action, created_at, user_email, details")
-    .eq("table_name", "retours")
-    .eq("record_id", retourId)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  if (error) return [];
-  return (data ?? []) as RetourAuditEntry[];
-}

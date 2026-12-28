@@ -130,7 +130,7 @@ function ComptabilitePage() {
 
   async function getCachedPreviewUrl(): Promise<string | null> {
     if (checkFilters()) return null;
-    const key = JSON.stringify({ dateFrom, dateTo, journal, lettrage, q });
+    const key = JSON.stringify({ exerciceId, dateFrom, dateTo, journal, lettrage, q });
     const cache = pdfCache.current;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.ts <= PDF_CACHE_TTL) {

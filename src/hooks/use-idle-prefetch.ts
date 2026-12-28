@@ -82,26 +82,3 @@ export function useIdlePrefetch(
   }, [router, queryClient, enabled, targets]);
 }
 
-/**
- * Précharge une route sur intersection (ex : bouton "voir plus" ou lien
- * en bas de liste virtualisée). Retourne un ref à poser sur l'élément.
- */
-export function useViewportPrefetch(route: string, enabled = true) {
-  const router = useRouter();
-  return (node: HTMLElement | null) => {
-    if (!enabled || !node || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            router.preloadRoute({ to: route }).catch(() => {});
-            io.disconnect();
-            break;
-          }
-        }
-      },
-      { rootMargin: "200px" },
-    );
-    io.observe(node);
-  };
-}

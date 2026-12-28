@@ -52,7 +52,22 @@ export const JOURNAL_LIB: Record<string, string> = {
   PA: "Paie",
 };
 
-export function presetRange(v: string): { defaultFrom: string; defaultTo: string } {
+type Bornes = { date_debut: string; date_fin: string };
+
+const unAnAvant = (iso: string) => `${Number(iso.slice(0, 4)) - 1}${iso.slice(4)}`;
+
+/** Exercice de FABS-CI (1er août → 31 juillet) contenant la date, faute d'exercice enregistré. */
+function exerciceParDefaut(d: Date): Bornes {
+  const debut = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+  return { date_debut: `${debut}-08-01`, date_fin: `${debut + 1}-07-31` };
+}
+
+/** « annee » = exercice consulté, « annee_prec » = exercice qui le précède (jamais l'année civile). */
+export function presetRange(
+  v: string,
+  exercice?: Bornes | null,
+  exercices: ReadonlyArray<Bornes> = [],
+): { defaultFrom: string; defaultTo: string } {
   const now = new Date();
   const y = now.getFullYear();
   const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -69,10 +84,17 @@ export function presetRange(v: string): { defaultFrom: string; defaultTo: string
       defaultTo: iso(new Date(y, q * 3 + 3, 0)),
     };
   }
+  const courant = exercice ?? exerciceParDefaut(now);
   if (v === "annee_prec") {
-    return { defaultFrom: `${y - 1}-01-01`, defaultTo: `${y - 1}-12-31` };
+    const precedent = exercices
+      .filter((e) => e.date_fin < courant.date_debut)
+      .sort((a, b) => b.date_fin.localeCompare(a.date_fin))[0];
+    return {
+      defaultFrom: precedent?.date_debut ?? unAnAvant(courant.date_debut),
+      defaultTo: precedent?.date_fin ?? unAnAvant(courant.date_fin),
+    };
   }
-  return { defaultFrom: `${y}-01-01`, defaultTo: `${y}-12-31` };
+  return { defaultFrom: courant.date_debut, defaultTo: courant.date_fin };
 }
 
 function fmtDate(d: string): string {

@@ -1,6 +1,7 @@
 import { pgSafe } from "@/lib/postgrest-filter";
-import { resteFacture, attachRetoursFactures, facturesCouvertesParRetours } from "@/lib/facture-reste";
+import { attachRetoursFactures, facturesCouvertesParRetours } from "@/lib/facture-reste";
 import { supabase } from "@/integrations/supabase/client";
+import { factureCompteDansSolde } from "@/lib/pdf/etat-compte-solde";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 import {
   aujourdhuiIso,
@@ -50,54 +51,6 @@ export type ListFacturesAdvanced = {
   montantMin?: number;
   montantMax?: number;
 };
-
-export async function listFactures(
-  q?: string,
-  statut?: string,
-  adv: ListFacturesAdvanced = {},
-  exerciceId?: string | null,
-) {
-  // Pré-requêtes de jointure (clients par téléphone/commercial/ville,
-  // commandes par référence) → collecte des IDs à filtrer.
-  let clientIds: string[] | null = null;
-  if (adv.telephone || adv.commercial || adv.ville) {
-    let cq = supabase.from("clients").select("client_id");
-    if (adv.telephone) cq = cq.ilike("telephone", `%${adv.telephone}%`);
-    if (adv.commercial) cq = cq.ilike("representant", `%${adv.commercial}%`);
-    if (adv.ville) cq = cq.ilike("ville", `%${adv.ville}%`);
-    const { data, error } = await cq.limit(2000);
-    if (error) throw error;
-    clientIds = (data ?? []).map((r) => r.client_id as string).filter(Boolean);
-    if (clientIds.length === 0) return [];
-  }
-  let commandeIds: string[] | null = null;
-  if (adv.commande) {
-    const { data, error } = await supabase
-      .from("commandes")
-      .select("commande_id")
-      .ilike("reference", `%${adv.commande}%`)
-      .limit(2000);
-    if (error) throw error;
-    commandeIds = (data ?? []).map((r) => r.commande_id as string).filter(Boolean);
-    if (commandeIds.length === 0) return [];
-  }
-
-  let query = supabase.from("factures").select("*");
-  if (exerciceId) query = query.eq("exercice_id", exerciceId);
-  if (q) query = query.or(`reference.ilike.%${pgSafe(q)}%,client_nom.ilike.%${pgSafe(q)}%`);
-  if (statut) query = query.eq("statut", statut);
-  if (adv.reference) query = query.ilike("reference", `%${adv.reference}%`);
-  if (adv.client) query = query.ilike("client_nom", `%${adv.client}%`);
-  if (clientIds) query = query.in("client_id", clientIds);
-  if (commandeIds) query = query.in("commande_id", commandeIds);
-  if (adv.dateDu) query = query.gte("date_facture", adv.dateDu);
-  if (adv.dateAu) query = query.lte("date_facture", adv.dateAu);
-  if (adv.montantMin !== undefined) query = query.gte("montant_total", adv.montantMin);
-  if (adv.montantMax !== undefined) query = query.lte("montant_total", adv.montantMax);
-  query = query.order("created_at", { ascending: false }).order("facture_id");
-  const data = await fetchAllPages((from, to) => query.range(from, to));
-  return (await withLiveClientNom(data)) as Facture[];
-}
 
 export type TriFactures = "recent" | "echeance_asc" | "echeance_desc";
 
@@ -232,8 +185,10 @@ export async function listFacturesPaginated(
         .range(a, b),
     ),
   );
-  const sumMontantTotal = sumRows.reduce((acc, r) => acc + Number(r.montant_total ?? 0), 0);
-  const sumMontantPaye = sumRows.reduce((acc, r) => acc + Number(r.montant_paye ?? 0), 0);
+  // Factures annulées et avoirs exclus des totaux, comme dans le solde client.
+  const comptees = sumRows.filter((r) => factureCompteDansSolde(r.statut));
+  const sumMontantTotal = comptees.reduce((acc, r) => acc + Number(r.montant_total ?? 0), 0);
+  const sumMontantPaye = comptees.reduce((acc, r) => acc + Number(r.montant_paye ?? 0), 0);
 
   return {
     items: (await attachRetoursFactures((await withLiveClientNom(items)) as Facture[])) as Facture[],
@@ -244,7 +199,7 @@ export async function listFacturesPaginated(
   };
 }
 
-/** Toutes les factures correspondant aux filtres (rapport des échéances), retours validés joints. */
+/** Toutes les factures correspondant aux filtres (exports de la liste), retours validés joints. */
 export async function listFacturesSuivi(
   params: ListFacturesFiltres & { tri?: TriFactures },
 ): Promise<(Facture & { montant_retours: number })[]> {
@@ -262,11 +217,6 @@ export async function listFacturesSuivi(
 // `factures.montant_paye` de la somme réelle des paiements.
 
 
-
-/** @deprecated Utiliser `deleteFactureDefinitif` — la suppression directe est réservée au super_admin. */
-export async function deleteFacture(id: string, motif?: string) {
-  return deleteFactureDefinitif(id, motif);
-}
 
 /**
  * Suppression définitive d'une facture (Super Administrateur uniquement).

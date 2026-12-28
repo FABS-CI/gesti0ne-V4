@@ -34,6 +34,7 @@ import {
   STATUT_FNE_COLOR,
   type FNEStatus,
 } from "@/lib/fne-api";
+import { debloquerFne, fneEnvoiIncertain } from "@/lib/fne.functions";
 import { formatDateTime, formatFCFA } from "@/lib/format";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { friendlyError } from "@/lib/friendly-error";
@@ -62,6 +63,18 @@ function FNEDetail() {
       toast.success(`Avoir ${avoir.code_dgi ?? ""} émis : ${formatFCFA(Number(avoir.montant ?? 0))}`);
       qc.invalidateQueries({ queryKey: ["fne-invoice", factureId] });
       qc.invalidateQueries({ queryKey: ["fne-list"] });
+    },
+    onError: (e: Error) => toast.error(friendlyError(e)),
+  });
+  const { data: envoi } = useQuery({
+    queryKey: ["fne-envoi-incertain", factureId],
+    queryFn: () => fneEnvoiIncertain({ data: { fne_id: factureId } }),
+  });
+  const debloquer = useMutation({
+    mutationFn: () => debloquerFne({ data: { fne_id: factureId } }),
+    onSuccess: () => {
+      toast.success("Envoi débloqué : une nouvelle demande est possible");
+      qc.invalidateQueries({ queryKey: ["fne-envoi-incertain", factureId] });
     },
     onError: (e: Error) => toast.error(friendlyError(e)),
   });
@@ -143,7 +156,24 @@ function FNEDetail() {
             <Download className="h-4 w-4 mr-1" />
             JSON
           </Button>
-          {canRetry && (
+          {envoi?.incertain && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={debloquer.isPending}
+              onClick={async () => {
+                if (
+                  await askConfirm(
+                    "La réponse de la DGI n'a pas été reçue. Avez-vous vérifié sur le portail FNE que ce document n'est PAS certifié ? S'il l'est déjà, un nouvel envoi le certifierait deux fois.",
+                  )
+                )
+                  debloquer.mutate();
+              }}
+            >
+              Vérifié sur le portail : débloquer
+            </Button>
+          )}
+          {canRetry && !envoi?.incertain && (
             <Button
               variant="outline"
               size="sm"

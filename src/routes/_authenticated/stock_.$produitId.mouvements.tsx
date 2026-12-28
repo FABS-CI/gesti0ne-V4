@@ -78,7 +78,7 @@ function AjustementPage() {
     queryFn: () => getStocksParDepot(produitId),
   });
 
-  const { data: stockDepot = 0, refetch: refetchStockDepot } = useQuery({
+  const { data: stockDepot, refetch: refetchStockDepot } = useQuery({
     queryKey: ["stock-produit-depot", produitId, depotId],
     queryFn: () => getStockProduitDepot(produitId, depotId),
     enabled: !!depotId,
@@ -112,6 +112,7 @@ function AjustementPage() {
     if (!depotId) return toast.error("Le dépôt est obligatoire");
     if (!qtyValide) return toast.error("Quantité invalide");
     if (!motif.trim()) return toast.error("Le motif est obligatoire");
+    if (stockDepot === undefined) return toast.error("Stock du dépôt non chargé : réessayez");
     if (stockNegatif) return toast.error("Stock négatif interdit");
 
     setSubmitting(true);

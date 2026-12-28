@@ -36,6 +36,8 @@ import {
 import { ResourceTable } from "./ResourceTable";
 import { ListCard, ListPageHeader } from "@/components/common/list/ListParts";
 import { ResourceFormDialog } from "./ResourceFormDialog";
+import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { pgSafe } from "@/lib/postgrest-filter";
 import { friendlyError } from "@/lib/friendly-error";
 
 // Re-exports (les consommateurs importent ces types depuis ResourceManager).
@@ -134,6 +136,9 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
     queryKey: [config.table, q, statutFilter, advanced, periodeActive ? `${mois} ${annee}` : ""],
     queryFn: async () => {
       const joinCfg = config.advancedFilters?.joins;
+      // Identifiants gardés hors de l'état : sinon le filtre restait actif une fois retiré.
+      let clientIds: string[] | null = null;
+      let commandeIds: string[] | null = null;
       if (joinCfg?.client && (advanced.telephone || advanced.commercial || advanced.ville)) {
         const t = joinCfg.client.table ?? "clients";
         const idField = joinCfg.client.idField ?? "client_id";
@@ -145,7 +150,7 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
         if (eIds) throw eIds;
         const values = (ids ?? []).map((r: Row) => r[idField]).filter(Boolean);
         if (values.length === 0) return [];
-        (advanced as Row)._clientIds = values;
+        clientIds = values;
       }
       if (joinCfg?.commande && advanced.commande) {
         const t = joinCfg.commande.table ?? "commandes";
@@ -158,12 +163,12 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
         if (eIds) throw eIds;
         const values = (ids ?? []).map((r: Row) => r[idField]).filter(Boolean);
         if (values.length === 0) return [];
-        (advanced as Row)._commandeIds = values;
+        commandeIds = values;
       }
 
       let query = dynFrom(config.table).select("*");
       if (q && config.searchFields.length) {
-        query = query.or(config.searchFields.map((f) => `${f}.ilike.%${q}%`).join(","));
+        query = query.or(config.searchFields.map((f) => `${f}.ilike.%${pgSafe(q)}%`).join(","));
       }
       if (config.statusFilter && statutFilter !== "all") {
         query = query.eq(config.statusFilter.field, statutFilter);
@@ -177,11 +182,11 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
         query = query.ilike(advCols.commercial, `%${advanced.commercial}%`);
       if (advanced.ville && !joinCfg?.client)
         query = query.ilike(advCols.ville, `%${advanced.ville}%`);
-      if (joinCfg?.client && (advanced as Row)._clientIds) {
-        query = query.in(joinCfg.client.fk, (advanced as Row)._clientIds as string[]);
+      if (joinCfg?.client && clientIds) {
+        query = query.in(joinCfg.client.fk, clientIds);
       }
-      if (joinCfg?.commande && (advanced as Row)._commandeIds) {
-        query = query.in(joinCfg.commande.fk, (advanced as Row)._commandeIds as string[]);
+      if (joinCfg?.commande && commandeIds) {
+        query = query.in(joinCfg.commande.fk, commandeIds);
       }
       if (advanced.dateDu) query = query.gte(advCols.date, advanced.dateDu);
       if (advanced.dateAu) query = query.lte(advCols.date, advanced.dateAu);
@@ -189,10 +194,10 @@ export function ResourceManager({ config }: { config: ResourceConfig }) {
         query = query.gte(advCols.montant, advanced.montantMin);
       if (advanced.montantMax !== undefined)
         query = query.lte(advCols.montant, advanced.montantMax);
-      query = query.order(config.orderField ?? "created_at", { ascending: false });
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data ?? []) as Row[];
+      query = query
+        .order(config.orderField ?? "created_at", { ascending: false })
+        .order(config.idField);
+      return (await fetchAllPages((from, to) => query.range(from, to))) as Row[];
     },
   });
 

@@ -224,16 +224,6 @@ export async function getSuiviByCommandeRef(ref: string) {
   } as LivSuiviCommande & { colis: ColisInfo | null };
 }
 
-export async function getHistorique(livraisonId: string) {
-  const { data, error } = await supabase
-    .from("livsuivi_historique")
-    .select("*")
-    .eq("livraison_id", livraisonId)
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as unknown as LivHistorique[];
-}
-
 /**
  * Historique paginé (chargement progressif). Retourne la page + total pour
  * afficher un bouton "Charger plus".

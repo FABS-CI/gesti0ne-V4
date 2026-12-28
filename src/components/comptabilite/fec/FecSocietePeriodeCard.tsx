@@ -63,8 +63,8 @@ export function FecSocietePeriodeCard({
             <SelectContent>
               <SelectItem value="mois">Mois courant</SelectItem>
               <SelectItem value="trimestre">Trimestre courant</SelectItem>
-              <SelectItem value="annee">Année courante</SelectItem>
-              <SelectItem value="annee_prec">Exercice N-1</SelectItem>
+              <SelectItem value="annee">Exercice consulté</SelectItem>
+              <SelectItem value="annee_prec">Exercice précédent</SelectItem>
               <SelectItem value="custom">Personnalisée</SelectItem>
             </SelectContent>
           </Select>

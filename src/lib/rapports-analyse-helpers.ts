@@ -49,28 +49,6 @@ export const PRODUITS_HEADERS = [
   "Rang",
 ];
 
-export const PRODUITS_COLUMNS: Array<[string, string]> = [
-  ["code", "Code"],
-  ["titre", "Désignation"],
-  ["", "Niveau"],
-  ["", "Catégorie"],
-  ["", "PU"],
-  ["qte", "Qté vendue"],
-  ["", "Qté fact."],
-  ["", "Nb fact."],
-  ["", "Nb clients"],
-  ["ca", "CA facturé"],
-  ["encaisse", "CA encaissé"],
-  ["", "Reste à encaisser"],
-  ["", "Remises"],
-  ["", "Retours"],
-  ["stock", "Stock actuel"],
-  ["", "Stock init."],
-  ["", "Stock rest."],
-  ["", "% CA"],
-  ["", "Rang"],
-];
-
 export function produitsRowsForExport(rows: ProduitLigneRapport[]) {
   return rows.map((r) => [
     r.code ?? "",

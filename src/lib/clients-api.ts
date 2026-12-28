@@ -137,19 +137,6 @@ export async function deleteClient(id: string, motif?: string | null) {
   return data;
 }
 
-/** Bloque ou débloque un client (avec motif optionnel). */
-export async function setClientBlocage(id: string, bloque: boolean, motif?: string | null) {
-  const { error } = await supabase
-    .from("clients")
-    .update({
-      actif: !bloque,
-      statut: bloque ? "bloque" : "actif",
-      motif_blocage: bloque ? (motif ?? null) : null,
-    })
-    .eq("client_id", id);
-  if (error) throw error;
-}
-
 export async function getClient(id: string) {
   const { data, error } = await supabase.from("clients").select("*").eq("client_id", id).single();
   if (error) throw error;

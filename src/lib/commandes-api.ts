@@ -137,23 +137,6 @@ export async function modifierCommande(commandeId: string, payload: Partial<Cree
   return data as unknown as Commande;
 }
 
-export async function soumettreCommande(commandeId: string) {
-  const { assertPermission } = await import("@/lib/rbac-api");
-  await assertPermission("commandes.soumettre");
-  const { error } = await supabase.rpc("soumettre_commande", { _commande_id: commandeId });
-  if (error) throw new Error(error.message);
-}
-
-export async function genererProformaCommande(commandeId: string) {
-  const { assertPermission } = await import("@/lib/rbac-api");
-  await assertPermission("commandes.generer_proforma");
-  const { data, error } = await supabase.rpc("generer_proforma_commande", {
-    _commande_id: commandeId,
-  });
-  if (error) throw new Error(error.message);
-  return data;
-}
-
 export type ListCommandesParams = {
   q?: string;
   statut?: string;

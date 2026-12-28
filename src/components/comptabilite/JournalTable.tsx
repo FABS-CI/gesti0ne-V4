@@ -1,7 +1,8 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { formatDocumentReference, formatDocumentReferencesInText } from "@/lib/document-reference";
 import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -22,7 +23,11 @@ interface Props {
   onToggle: (id: string) => void;
 }
 
+const PAS = 200;
+
 export function JournalTable({ isLoading, ecritures, expanded, onToggle }: Props) {
+  // Affichage progressif ; les totaux et exports portent toujours sur toutes les écritures.
+  const [nb, setNb] = useState(PAS);
   return (
     <div className="rounded-lg border">
       <ResponsiveTable stickyFirstCol>
@@ -58,7 +63,7 @@ export function JournalTable({ isLoading, ecritures, expanded, onToggle }: Props
                 </TableCell>
               </TableRow>
             ) : (
-              ecritures.map((e) => {
+              ecritures.slice(0, nb).map((e) => {
                 const isOpen = expanded === e.ecriture_id;
                 return (
                   <Fragment key={e.ecriture_id}>
@@ -118,6 +123,16 @@ export function JournalTable({ isLoading, ecritures, expanded, onToggle }: Props
           </TableBody>
         </Table>
       </ResponsiveTable>
+      {!isLoading && ecritures.length > nb && (
+        <div className="flex items-center justify-between gap-3 border-t p-3 text-sm text-muted-foreground">
+          <span>
+            {nb} écritures affichées sur {ecritures.length}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => setNb((n) => n + PAS)}>
+            Afficher la suite
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

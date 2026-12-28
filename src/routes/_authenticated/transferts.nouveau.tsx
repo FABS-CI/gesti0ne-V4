@@ -87,12 +87,24 @@ function NouveauTransfertPage() {
       );
       return;
     }
-    const stock = sourceId ? await getStockProduitDepot(p.produit_id, sourceId) : 0;
+    const stock = sourceId
+      ? await getStockProduitDepot(p.produit_id, sourceId).catch(() => undefined)
+      : undefined;
     setLignes((ls) =>
       ls.map((l, i) =>
         i === idx ? { ...l, produit_id: p.produit_id, titre: p.titre, stock_dispo: stock } : l,
       ),
     );
+  }
+
+  async function changerSource(id: string) {
+    setSourceId(id);
+    const stocks = await Promise.all(
+      lignes.map((l) =>
+        l.produit_id ? getStockProduitDepot(l.produit_id, id).catch(() => undefined) : undefined,
+      ),
+    );
+    setLignes((ls) => ls.map((l, i) => ({ ...l, stock_dispo: stocks[i] })));
   }
 
   function setQte(idx: number, q: number) {
@@ -115,7 +127,7 @@ function NouveauTransfertPage() {
       <div className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label>Dépôt source</Label>
-          <Select value={sourceId} onValueChange={setSourceId}>
+          <Select value={sourceId} onValueChange={(v) => void changerSource(v)}>
             <SelectTrigger>
               <SelectValue placeholder="Choisir..." />
             </SelectTrigger>

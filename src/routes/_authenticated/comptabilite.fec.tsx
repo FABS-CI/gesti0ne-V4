@@ -11,6 +11,7 @@ import {
   presetRange,
   validateEcritures,
 } from "@/lib/fec-helpers";
+import { useExercice } from "@/contexts/ExerciceContext";
 import { buildFecZip } from "@/lib/fec-zip";
 import { useFecEcritures } from "@/hooks/use-fec-ecritures";
 import { FecSocietePeriodeCard } from "@/components/comptabilite/fec/FecSocietePeriodeCard";
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/comptabilite/fec")({
 });
 
 function FecExportPage() {
+  const { exerciceConsulte, exercices } = useExercice();
   const [societe, setSociete] = useState(SOCIETES[0].code);
   const [preset, setPreset] = useState<string>("mois");
   const initial = presetRange(preset);
@@ -39,7 +41,7 @@ function FecExportPage() {
   const onPreset = (v: string) => {
     setPreset(v);
     if (v === "custom") return;
-    const r = presetRange(v);
+    const r = presetRange(v, exerciceConsulte, exercices);
     setDateFrom(r.defaultFrom);
     setDateTo(r.defaultTo);
   };

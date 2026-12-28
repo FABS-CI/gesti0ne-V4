@@ -1,24 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-/** Certifie un document (facture, proforma, commande, BL) : hash + signature + jeton. */
-export const certifyDocumentFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: { reference: string }) => {
-    if (!input?.reference || typeof input.reference !== "string") {
-      throw new Error("Référence de document requise");
-    }
-    return { reference: input.reference.trim() };
-  })
-  .handler(async ({ data, context }) => {
-    const { certifyDocument } = await import("./certification.server");
-    const { token, certification_id, hash } = await certifyDocument(
-      data.reference,
-      context.userId ?? null,
-    );
-    return { token, certification_id, hash };
-  });
-
 /** Révoque une certification existante (motif obligatoire). */
 export const revokeCertificationFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

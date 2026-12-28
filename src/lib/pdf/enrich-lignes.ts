@@ -229,31 +229,6 @@ export async function loadClientInfoForBL(blId: string): Promise<DocClientInfo> 
   return loadClientInfoForCommande(data.commande_id);
 }
 
-/**
- * Un bon de retour n'a pas de facture_id : il est relié à son retour par la
- * référence commune (bons_retour.reference = retours.reference).
- */
-export async function loadFactureIdForBR(brId: string): Promise<string | null> {
-  const { data: br } = await supabase
-    .from("bons_retour")
-    .select("reference")
-    .eq("bon_retour_id", brId)
-    .maybeSingle();
-  if (!br?.reference) return null;
-  const { data: ret } = await supabase
-    .from("retours")
-    .select("facture_id")
-    .eq("reference", br.reference)
-    .maybeSingle();
-  return ret?.facture_id ?? null;
-}
-
-export async function loadClientInfoForBR(brId: string): Promise<DocClientInfo> {
-  const factureId = await loadFactureIdForBR(brId);
-  if (!factureId) return {};
-  return loadClientInfoForFacture(factureId);
-}
-
 export type DocTotals = Pick<
   DocBase,
   | "totalVente"
@@ -342,61 +317,3 @@ export function resolveDiscountMode(totals: DocTotals): DiscountMode {
   return 'NONE';
 }
 
-export async function loadClientInfoForAchat(achatId: string): Promise<DocClientInfo> {
-  const { data } = await supabase
-    .from("achats")
-    .select("fournisseur_id, reference_fournisseur")
-    .eq("achat_id", achatId)
-    .maybeSingle();
-  if (!data?.fournisseur_id) return {};
-  const { data: fournisseur } = await supabase
-    .from("fournisseurs")
-    .select("raison_sociale, reference, representant, telephone, email, adresse, ville")
-    .eq("fournisseur_id", data.fournisseur_id)
-    .maybeSingle();
-  if (!fournisseur) return {};
-  return {
-    clientNom: fournisseur.raison_sociale || "",
-    codeClient: fournisseur.reference,
-    representant: fournisseur.representant,
-    clientTel: fournisseur.telephone,
-    emailClient: fournisseur.email,
-    adresseClient: fournisseur.adresse,
-    villeClient: fournisseur.ville,
-    modePaiement: data.reference_fournisseur ? `Réf. Fournisseur: ${data.reference_fournisseur}` : undefined,
-  };
-}
-
-export async function loadAchatTotals(achatId: string): Promise<DocTotals> {
-  const { data } = await supabase
-    .from("achats")
-    .select("montant")
-    .eq("achat_id", achatId)
-    .maybeSingle();
-  if (!data) return {};
-
-  // La table achats ne stocke qu'un montant total (pas de remises séparées).
-  const brut = Number(data.montant ?? 0);
-  const remiseLigneTotal = 0;
-  const remiseGlobale = 0;
-  const remiseGlobalePct = 0;
-  const net = brut;
-
-  return {
-    totalVente: brut,
-    remiseLigneTotal: remiseLigneTotal,
-    remiseGlobalePct: remiseGlobalePct,
-    remiseGlobale: remiseGlobale,
-    montantHT: net,
-    totalTTC: net,
-  };
-}
-
-export async function loadClientInfoForSpecimen(specimenId: string): Promise<DocClientInfo> {
-  const { data } = await supabase
-    .from("specimens")
-    .select("client_id")
-    .eq("specimen_id", specimenId)
-    .maybeSingle();
-  return loadClientDocInfo(data?.client_id);
-}

@@ -36,16 +36,6 @@ export type Depot = {
 
 export type DepotInput = Omit<Depot, "depot_id" | "created_at" | "updated_at">;
 
-export async function getDepotProduitCount(depot_id: string): Promise<number> {
-  const { count, error } = await supabase
-    .from("stocks_depots")
-    .select("*", { count: "exact", head: true })
-    .eq("depot_id", depot_id)
-    .gt("quantite", 0);
-  if (error) return 0;
-  return count ?? 0;
-}
-
 export async function listDepots(): Promise<Depot[]> {
   const { data, error } = await supabase
     .from("depots")
@@ -84,17 +74,6 @@ export async function definirDepotPrincipal(depot_id: string) {
   if (error) throw error;
 }
 
-/** Renvoie l'UUID du dépôt principal actif, ou null si aucun défini. */
-export async function getDepotPrincipal(): Promise<string | null> {
-  const { data } = await supabase
-    .from("depots")
-    .select("depot_id")
-    .eq("is_principal", true)
-    .eq("actif", true)
-    .maybeSingle();
-  return data?.depot_id ?? null;
-}
-
 export type StockDepot = {
   id: string;
   produit_id: string;
@@ -104,15 +83,6 @@ export type StockDepot = {
   updated_at: string;
   depots?: { nom: string; code: string } | null;
 };
-
-export async function setSeuilAlerteDepot(produit_id: string, depot_id: string, seuil: number) {
-  const { error } = await supabase
-    .from("stocks_depots")
-    .update({ seuil_alerte: seuil })
-    .eq("produit_id", produit_id)
-    .eq("depot_id", depot_id);
-  if (error) throw error;
-}
 
 export type AlerteStock = {
   produit_id: string;
@@ -205,7 +175,6 @@ export async function getStocksParDepot(produit_id: string) {
 export async function getStockProduitDepot(
   produit_id: string,
   depot_id: string,
-  options: { strictDepot?: boolean } = {},
 ): Promise<number> {
   const { data, error } = await supabase
     .from("stocks_depots")
@@ -213,22 +182,10 @@ export async function getStockProduitDepot(
     .eq("produit_id", produit_id)
     .eq("depot_id", depot_id)
     .maybeSingle();
-  const depotQte = data && typeof data.quantite === "number" ? data.quantite : null;
-  if (options.strictDepot) {
-    if (error) throw error;
-    return depotQte ?? 0;
-  }
-  if (depotQte !== null && depotQte > 0) return depotQte;
-  // Soit aucun enregistrement dans stocks_depots pour ce couple, soit dépôt
-  // à 0 alors que le produit est en stock ailleurs : retomber sur le stock
-  // global du produit pour ne pas bloquer à tort la saisie.
-  const { data: prod } = await supabase
-    .from("v_produits")
-    .select("stock")
-    .eq("produit_id", produit_id)
-    .maybeSingle();
-  const global = prod?.stock ?? 0;
-  return global > 0 ? global : (depotQte ?? 0);
+  if (error) throw error;
+  // Jamais de repli sur le stock global : un ajustement partant de ce nombre
+  // créerait dans le dépôt un stock qui n'existe pas.
+  return Number(data?.quantite ?? 0);
 }
 
 export type Transfert = {

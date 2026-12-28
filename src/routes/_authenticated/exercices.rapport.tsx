@@ -10,6 +10,8 @@ import { useExercice } from "@/contexts/ExerciceContext";
 import { getDashboardCompta } from "@/lib/compta-api";
 import { attachRetoursFactures, totalResteAEncaisser } from "@/lib/facture-reste";
 
+import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { factureCompteDansSolde } from "@/lib/pdf/etat-compte-solde";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,48 +67,66 @@ function RapportExercicePage() {
     queryKey: ["rapport-exercice-ventes", selectedId],
     queryFn: async () => {
       const [cmd, fac, pai, ach] = await Promise.all([
-        supabase
-          .from("commandes")
-          .select("commande_id, montant_ttc, net_a_payer, statut")
-          .eq("exercice_id", selectedId!),
-        supabase
-          .from("factures")
-          .select("facture_id, montant_total, montant_paye, statut")
-          .eq("exercice_id", selectedId!),
-        supabase
-          .from("paiements")
-          .select("paiement_id, montant, statut")
-          .eq("exercice_id", selectedId!),
-        supabase.from("achats").select("achat_id, montant, statut").eq("exercice_id", selectedId!),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("commandes")
+            .select("commande_id, montant_ttc, net_a_payer, statut")
+            .eq("exercice_id", selectedId!)
+            .order("commande_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("factures")
+            .select("facture_id, montant_total, montant_paye, statut")
+            .eq("exercice_id", selectedId!)
+            .order("facture_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("paiements")
+            .select("paiement_id, montant, statut")
+            .eq("exercice_id", selectedId!)
+            .order("paiement_id")
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase
+            .from("achats")
+            .select("achat_id, montant, statut")
+            .eq("exercice_id", selectedId!)
+            .order("achat_id")
+            .range(from, to),
+        ),
       ]);
-      if (cmd.error) throw cmd.error;
-      if (fac.error) throw fac.error;
-      if (pai.error) throw pai.error;
-      if (ach.error) throw ach.error;
 
-      const totalCommandes = (cmd.data ?? []).reduce(
+      // Pièces annulées exclues ; seuls les paiements validés sont des encaissements.
+      const commandes = cmd.filter((r) => r.statut !== "annulee" && r.statut !== "annule");
+      const factures = fac.filter((r) => factureCompteDansSolde(r.statut));
+      const paiements = pai.filter((r) => r.statut === "valide");
+
+      const totalCommandes = commandes.reduce(
         (s, r) => s + Number(r.net_a_payer ?? r.montant_ttc ?? 0),
         0,
       );
-      const totalFactures = (fac.data ?? []).reduce((s, r) => s + Number(r.montant_total ?? 0), 0);
-      const totalPaye = (fac.data ?? []).reduce((s, r) => s + Number(r.montant_paye ?? 0), 0);
+      const totalFactures = factures.reduce((s, r) => s + Number(r.montant_total ?? 0), 0);
+      const totalPaye = factures.reduce((s, r) => s + Number(r.montant_paye ?? 0), 0);
       // Reste net des retours validés, facture par facture (un trop-payé ne réduit pas les créances).
-      const facturesNettes = await attachRetoursFactures(fac.data ?? []);
+      const facturesNettes = await attachRetoursFactures(factures);
       const totalRetours = facturesNettes.reduce((s, r) => s + r.montant_retours, 0);
-      const totalPaiements = (pai.data ?? [])
-        .filter((r) => r.statut !== "annule")
-        .reduce((s, r) => s + Number(r.montant ?? 0), 0);
-      const achats = totalAchatsComptabilises(ach.data ?? []);
+      const totalPaiements = paiements.reduce((s, r) => s + Number(r.montant ?? 0), 0);
+      const achats = totalAchatsComptabilises(ach);
 
       return {
-        nbCommandes: cmd.data?.length ?? 0,
+        nbCommandes: commandes.length,
         totalCommandes,
-        nbFactures: fac.data?.length ?? 0,
+        nbFactures: factures.length,
         totalFactures,
         totalPaye,
         totalRetours,
         resteAPayer: totalResteAEncaisser(facturesNettes),
-        nbPaiements: pai.data?.length ?? 0,
+        nbPaiements: paiements.length,
         totalPaiements,
         nbAchats: achats.nb,
         totalAchats: achats.total,

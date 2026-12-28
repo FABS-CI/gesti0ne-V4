@@ -82,14 +82,23 @@ export async function submitFNEInvoice(payload: FNEInvoicePayload) {
     .update({ statut: "submitted", submitted_at: new Date().toISOString() })
     .eq("fne_id", fneId);
 
+  let certifiee = false;
   try {
     const resp = await submitToDGI(fneId, settings);
     const update = buildFneSubmitUpdate(resp, settings);
-    const qr = update.statut === "accepted" ? await generateQR(resp.token).catch(() => null) : null;
-    await supabase
-      .from("fne_factures")
-      .update({ ...update, qr_code: qr })
-      .eq("fne_id", fneId);
+    certifiee = update.statut === "accepted";
+    const qr = certifiee ? await generateQR(resp.token).catch(() => null) : null;
+    const enregistrer = () =>
+      supabase.from("fne_factures").update({ ...update, qr_code: qr }).eq("fne_id", fneId);
+    let { error: errMaj } = await enregistrer();
+    if (errMaj) ({ error: errMaj } = await enregistrer());
+    if (errMaj) {
+      throw new Error(
+        certifiee
+          ? `Facture certifiée par la DGI (${resp.reference}) mais non enregistrée ici. Notez cette référence et prévenez l'administrateur.`
+          : errMaj.message,
+      );
+    }
     await supabase.from("fne_logs").insert({
       fne_facture_id: fneId,
       action: update.statut === "accepted" ? "fne_certification_success" : "fne_test_sandbox",
@@ -111,10 +120,13 @@ export async function submitFNEInvoice(payload: FNEInvoicePayload) {
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    await supabase
-      .from("fne_factures")
-      .update({ statut: "error", error_message: msg })
-      .eq("fne_id", fneId);
+    // Certifiée mais non enregistrée : ne jamais l'afficher « en erreur ».
+    if (!certifiee) {
+      await supabase
+        .from("fne_factures")
+        .update({ statut: "error", error_message: msg })
+        .eq("fne_id", fneId);
+    }
     await supabase.from("fne_logs").insert({
       fne_facture_id: fneId,
       action: "fne_certification_error",

@@ -209,21 +209,6 @@ export function invalidateAchat(
   invalidateDashboards(qc);
 }
 
-/**
- * Filet de sécurité : invalide l'écosystème complet lié à un client
- * (fiche, historique, factures, paiements, retours, commandes, dashboards).
- * À utiliser quand plusieurs domaines sont touchés par une même opération
- * (ex. clôture d'exercice, annulation complexe).
- */
-export function invalidateAllClientData(qc: QueryClient, clientId?: string): void {
-  invalidateClient(qc, clientId);
-  invalidateFacture(qc, { clientId });
-  invalidatePaiement(qc, { clientId });
-  invalidateCommande(qc, { clientId });
-  invalidateRetour(qc, { clientId });
-  invalidateDashboards(qc);
-}
-
 /** Toute transaction financière (recette/dépense) impacte CA, compta et dashboards. */
 export function invalidateTransaction(qc: QueryClient): void {
   qc.invalidateQueries({ queryKey: ["transactions"] });

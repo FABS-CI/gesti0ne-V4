@@ -146,43 +146,11 @@ export async function listAchats(
   return (await fetchAllPages((from, to) => query.range(from, to))) as Achat[];
 }
 
-export async function createAchat(input: AchatInput) {
-  const { data, error } = await supabase.from("achats").insert(input).select().single();
-  if (error) throw error;
-  return data as Achat;
-}
-
-export async function updateAchat(id: string, input: AchatInput) {
-  const { data, error } = await supabase
-    .from("achats")
-    .update(input)
-    .eq("achat_id", id)
-    .select()
-    .single();
-  if (error) throw error;
-  return data as Achat;
-}
-
 export async function deleteAchat(id: string, motif?: string | null) {
   const { error } = await supabase.rpc("supprimer_achat" as never, {
     _achat_id: id,
     _motif: motif ?? "",
   } as never);
-  if (error) throw error;
-}
-
-export async function confirmerAchat(id: string) {
-  const { error } = await callRpc("confirmer_achat", { _achat_id: id });
-  if (error) throw error;
-}
-
-export async function receptionnerAchat(id: string) {
-  const { error } = await supabase.rpc("receptionner_achat", { _achat_id: id });
-  if (error) throw error;
-}
-
-export async function payerAchat(id: string) {
-  const { error } = await supabase.rpc("payer_achat", { _achat_id: id });
   if (error) throw error;
 }
 

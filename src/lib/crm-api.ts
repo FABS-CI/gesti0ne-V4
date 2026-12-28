@@ -61,12 +61,6 @@ export type HistoriqueLigne = {
   total_ligne: number;
 };
 
-export async function getClientHistorique(clientId: string): Promise<HistoriqueLigne[]> {
-  const { data, error } = await supabase.rpc("client_historique", { _client_id: clientId });
-  if (error) throw error;
-  return (data ?? []) as HistoriqueLigne[];
-}
-
 export type DashboardBucket = { label: string; ca: number; qte?: number; nb?: number };
 export type CrmDashboard = {
   ca_total: number;
