@@ -246,3 +246,63 @@ export async function modifierApprovisionnement(id: string, input: Approvisionne
   if (error) throw error;
   return data as Achat;
 }
+
+export type PaiementAchat = {
+  paiement_achat_id: string;
+  reference: string;
+  montant: number;
+  date_paiement: string;
+  mode_paiement: string;
+  reference_reglement: string | null;
+};
+
+/** Un achat se paie une fois reçu ; brouillon, commande et annulé ne se paient pas. */
+export const estAchatPayable = (statut: string): boolean =>
+  ["recu", "receptionne", "confirme"].includes(statut);
+
+/** Reste à payer, au centime ; jamais négatif. */
+export function resteAPayer(montant: number, paiements: ReadonlyArray<{ montant: number }>) {
+  const paye = paiements.reduce((s, p) => s + Number(p.montant), 0);
+  return Math.max(0, Math.round((Number(montant) - paye) * 100) / 100);
+}
+
+export async function listPaiementsAchat(achatId: string): Promise<PaiementAchat[]> {
+  const { data, error } = await supabase
+    .from("paiements_achats")
+    .select("paiement_achat_id, reference, montant, date_paiement, mode_paiement, reference_reglement")
+    .eq("achat_id", achatId)
+    .eq("statut", "valide")
+    .order("date_paiement")
+    .order("created_at");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function payerAchat(input: {
+  achat_id: string;
+  montant: number;
+  date: string;
+  mode: string;
+  reference_reglement?: string;
+  /** Une clé par ouverture du formulaire : un double clic n'enregistre qu'un paiement. */
+  cle: string;
+}): Promise<{ reference: string; reste: number }> {
+  const { data, error } = await callRpc("payer_achat_montant", {
+    _achat_id: input.achat_id,
+    _montant: input.montant,
+    _date: input.date,
+    _mode: input.mode,
+    _reference_reglement: input.reference_reglement?.trim() || null,
+    _cle_idempotence: input.cle,
+  });
+  if (error) throw error;
+  return data as { reference: string; reste: number };
+}
+
+export async function annulerPaiementAchat(id: string, motif: string) {
+  const { error } = await callRpc("annuler_paiement_achat", {
+    _paiement_achat_id: id,
+    _motif: motif.trim(),
+  });
+  if (error) throw error;
+}

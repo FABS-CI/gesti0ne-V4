@@ -41,7 +41,7 @@ DECLARE
     'expeditions', 'couts_logistiques', 'couts_logistiques_audit',
     'incidents', 'incident_lignes', 'incident_alerts',
     -- Achats et stock
-    'achats', 'achat_lignes', 'approvisionnements', 'approvisionnement_lignes',
+    'achats', 'achat_lignes', 'paiements_achats', 'approvisionnements', 'approvisionnement_lignes',
     'transferts', 'transfert_lignes', 'stock_mouvements', 'audit_stock', 'alertes_stock',
     'inventaires', 'inventaire_lignes', 'workflow_approvals',
     -- Comptabilité et trésorerie

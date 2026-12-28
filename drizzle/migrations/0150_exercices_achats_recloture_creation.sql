@@ -52,6 +52,7 @@ BEGIN
     SELECT v.tbl, v.col FROM (VALUES
       ('ecritures_comptables', 'date_ecriture'), ('commandes', 'date_commande'),
       ('factures', 'date_facture'), ('paiements', 'date_paiement'), ('achats', 'date_achat'),
+      ('paiements_achats', 'date_paiement'), -- table créée par 0151
       ('transactions', 'date_transaction'), ('retours', 'date_retour'),
       ('remboursements_clients', 'date_remboursement'), ('bons_livraison', 'date_bon'),
       ('specimens', 'date_envoi'), ('incidents', 'date_incident'), ('inventaires', 'date_inventaire')

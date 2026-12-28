@@ -9,6 +9,7 @@ import {
   Plus,
   Download,
   Trash2,
+  Banknote,
   Eye,
   Printer,
   Pencil,
@@ -27,6 +28,7 @@ import {
   getAchatLignes,
   STATUTS_ACHAT,
   STATUT_ACHAT_LABEL,
+  estAchatPayable,
   type AchatLigne,
 } from "@/lib/achats-api";
 import { listFournisseurs } from "@/lib/fournisseurs-api";
@@ -63,6 +65,7 @@ import { buildAchatPdfData } from "@/lib/pdf/achat-pdf-data";
 import { viewBlobAsync } from "@/lib/pdf/actions";
 import { ProductCoverThumb } from "@/components/produits/ProductCoverThumb";
 
+import { PayerAchatDialog, type AchatAPayer } from "@/components/achats/PayerAchatDialog";
 import { authRouteHead } from "@/lib/route-head";
 import { FilterBadges, type FilterBadge } from "@/components/common/FilterBadges";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -129,6 +132,7 @@ function ApprovisionnementsPage() {
     },
   });
 
+  const [aPayer, setAPayer] = useState<AchatAPayer | null>(null);
   const [toDelete, setToDelete] = useState<{ id: string; reference: string } | null>(null);
 
   const filtered = useMemo(() => {
@@ -475,6 +479,19 @@ function ApprovisionnementsPage() {
                             <Eye className="h-4 w-4" />
                           </Link>
                         </Button>
+                        {estAchatPayable(a.statut) && Number(a.montant) > 0 && (
+                          <Can permission="achats.payer">
+                            <Button
+                              aria-label="Payer"
+                              title="Payer"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setAPayer(a)}
+                            >
+                              <Banknote className="h-4 w-4" />
+                            </Button>
+                          </Can>
+                        )}
                         <Can permission="achats.modifier">
                           <Button aria-label={
                               ["recu", "paye", "annule"].includes(a.statut)
@@ -560,6 +577,8 @@ function ApprovisionnementsPage() {
         </div>
       )}
       </ListCard>
+
+      {aPayer && <PayerAchatDialog achat={aPayer} onClose={() => setAPayer(null)} />}
 
       <ConfirmDeleteDialog
         open={!!toDelete}

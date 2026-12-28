@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/table";
 import { RouteError, RouteNotFound } from "@/components/route-boundaries";
 import { friendlyError } from "@/lib/friendly-error";
+import { PaiementsAchatCard } from "@/components/achats/PaiementsAchatCard";
 import { ProductCoverThumb } from "@/components/produits/ProductCoverThumb";
 
 export const Route = createFileRoute("/_authenticated/achats/$achatId")({
@@ -187,6 +188,8 @@ function AchatDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <PaiementsAchatCard achat={achat} />
 
       <Card>
         <CardHeader>

@@ -5102,6 +5102,69 @@ export type Database = {
           },
         ]
       }
+      paiements_achats: {
+        Row: {
+          achat_id: string
+          annule_le: string | null
+          annule_par: string | null
+          cle_idempotence: string | null
+          created_at: string
+          created_by: string | null
+          date_paiement: string
+          exercice_id: string | null
+          mode_paiement: string
+          montant: number
+          motif_annulation: string | null
+          paiement_achat_id: string
+          reference: string
+          reference_reglement: string | null
+          statut: string
+        }
+        ComputedFields: never
+        Insert: {
+          achat_id: string
+          annule_le?: string | null
+          annule_par?: string | null
+          cle_idempotence?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_paiement: string
+          exercice_id?: string | null
+          mode_paiement: string
+          montant: number
+          motif_annulation?: string | null
+          paiement_achat_id?: string
+          reference: string
+          reference_reglement?: string | null
+          statut?: string
+        }
+        Update: {
+          achat_id?: string
+          annule_le?: string | null
+          annule_par?: string | null
+          cle_idempotence?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_paiement?: string
+          exercice_id?: string | null
+          mode_paiement?: string
+          montant?: number
+          motif_annulation?: string | null
+          paiement_achat_id?: string
+          reference?: string
+          reference_reglement?: string | null
+          statut?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paiements_achats_achat_id_fkey"
+            columns: ["achat_id"]
+            isOneToOne: false
+            referencedRelation: "achats"
+            referencedColumns: ["achat_id"]
+          },
+        ]
+      }
       parametres_entreprise: {
         Row: {
           categorie: string | null
@@ -10324,7 +10387,17 @@ export type Database = {
         Returns: undefined
       }
       paiement_dette_disponible: { Args: { _client_id: string }; Returns: Json }
-      payer_achat: { Args: { _achat_id: string }; Returns: undefined }
+      payer_achat_montant: {
+        Args: {
+          _achat_id: string
+          _cle_idempotence?: string
+          _date: string
+          _mode: string
+          _montant: number
+          _reference_reglement?: string
+        }
+        Returns: Json
+      }
       preview_cloture_exercice: {
         Args: { _exercice_id: string }
         Returns: Json
