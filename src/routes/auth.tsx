@@ -8,8 +8,11 @@ import fabsLogo from "@/assets/fabs-logo.webp";
 import { LoginStyles } from "@/components/auth/LoginStyles";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LogoAnimation } from "@/components/auth/LogoAnimation";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const APP_VERSION = "1.0.0";
+const ADMIN_EMAIL = "edition693fabs@gmail.com";
 import { applyRememberPolicy, initRememberPolicyFromStorage } from "@/lib/auth/remember";
 import { signInWithPasswordServer } from "@/lib/auth.functions";
 import { LOGO_FABS_WEBP, LOGO_ORIGINAL_TRANSPARENT } from "@/components/auth/logo-sources";
@@ -303,12 +306,52 @@ function AuthPage() {
       <footer className="login-pied mt-7 rounded-full px-4 py-1.5 text-center text-xs text-muted-foreground">
         <p>
           Besoin d'aide ?{" "}
-          <a
-            href="mailto:edition693fabs@gmail.com?subject=Assistance%20ERP%20GESTI-one"
-            className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Contactez votre administrateur
-          </a>
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="cursor-pointer rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Contactez votre administrateur
+              </button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Contacter votre administrateur</DialogTitle>
+                <DialogDescription>
+                  Pour obtenir de l’aide sur GESTI-ONE, écrivez à l’adresse ci-dessous.
+                  Indiquez le problème rencontré, sans communiquer votre mot de passe.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="select-text break-all rounded-lg border bg-muted p-3 text-center font-medium">
+                {ADMIN_EMAIL}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Si aucune messagerie ne s’ouvre, copiez cette adresse dans votre messagerie habituelle.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(ADMIN_EMAIL);
+                      toast.success("Adresse e-mail copiée");
+                    } catch {
+                      toast.error("Copie indisponible. Sélectionnez l’adresse affichée pour la copier.");
+                    }
+                  }}
+                >
+                  Copier l’adresse
+                </Button>
+                <Button asChild>
+                  <a href={`mailto:${ADMIN_EMAIL}?subject=Assistance%20ERP%20GESTI-one`}>
+                    Ouvrir ma messagerie
+                  </a>
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
           {" · "}Version {APP_VERSION} · © 2026 Éditions FABS-CI
         </p>
       </footer>
