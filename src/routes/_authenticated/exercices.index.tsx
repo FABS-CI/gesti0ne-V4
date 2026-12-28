@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
-import { useExercice, type ExerciceStatut } from "@/contexts/ExerciceContext";
+import { useExercice } from "@/contexts/ExerciceContext";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +23,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExercicesTable } from "@/components/exercices/index/ExercicesTable";
 import { CloturePreviewDialog } from "@/components/exercices/index/CloturePreviewDialog";
 import { EditExerciceDialog } from "@/components/exercices/index/EditExerciceDialog";
-import type { EditingExercice, PreviewResult } from "@/components/exercices/index/exercices-shared";
+import {
+  prochainExercice,
+  type EditingExercice,
+  type PreviewResult,
+} from "@/components/exercices/index/exercices-shared";
 
 import { COMPARATIF_SEARCH_DEFAULTS } from "@/lib/route-schemas";
 import { ListPageHeader } from "@/components/common/list/ListParts";
@@ -48,6 +52,7 @@ function ExercicesPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [editing, setEditing] = useState<EditingExercice | null>(null);
   const [aRouvrir, setARouvrir] = useState<{ exercice_id: string; code: string } | null>(null);
+  const [aActiver, setAActiver] = useState<{ exercice_id: string; code: string } | null>(null);
   const [motif, setMotif] = useState("");
 
   const { data: preview, isFetching: previewLoading } = useQuery<PreviewResult>({
@@ -105,23 +110,42 @@ function ExercicesPage() {
     onError: (e: Error) => toast.error(friendlyError(e)),
   });
 
-  const updateMut = useMutation({
-    mutationFn: async (payload: EditingExercice) => {
-      const { error } = await supabase
-        .from("exercices")
-        .update({
-          code: payload.code,
-          date_debut: payload.date_debut,
-          date_fin: payload.date_fin,
-          statut: payload.statut as ExerciceStatut,
-        })
-        .eq("exercice_id", payload.exercice_id);
+  // Création et modification passent par la base, qui contrôle trous, chevauchements et
+  // exercices clôturés, et rattache les pièces à l'exercice de leur date (0150).
+  const enregistrerMut = useMutation({
+    mutationFn: async (e: EditingExercice) => {
+      const champs = { p_code: e.code.trim(), p_date_debut: e.date_debut, p_date_fin: e.date_fin };
+      const { data, error } = e.exercice_id
+        ? await callRpc("compta_modifier_exercice", { p_exercice_id: e.exercice_id, ...champs })
+        : await callRpc("compta_creer_exercice", champs);
+      if (error) throw error;
+      return data as { exercices_ajustes?: string[]; pieces_rattachees: number };
+    },
+    onSuccess: (r, e) => {
+      const suite = [
+        r.exercices_ajustes?.length ? `${r.exercices_ajustes.join(", ")} ajusté` : "",
+        r.pieces_rattachees ? `${r.pieces_rattachees} pièce(s) rattachée(s)` : "",
+      ].filter(Boolean);
+      toast.success(
+        [e.exercice_id ? "Exercice modifié" : "Exercice créé", ...suite].join(" ; ") + ".",
+      );
+      setEditing(null);
+      qc.invalidateQueries();
+    },
+    onError: (e: Error) => toast.error(friendlyError(e)),
+  });
+
+  const activerMut = useMutation({
+    mutationFn: async () => {
+      const { error } = await callRpc("compta_activer_exercice", {
+        p_exercice_id: aActiver!.exercice_id,
+      });
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Exercice modifié");
-      setEditing(null);
-      qc.invalidateQueries({ queryKey: ["exercices"] });
+      toast.success(`${aActiver?.code ?? ""} est maintenant l'exercice en cours.`);
+      setAActiver(null);
+      qc.invalidateQueries();
     },
     onError: (e: Error) => toast.error(friendlyError(e)),
   });
@@ -145,6 +169,11 @@ function ExercicesPage() {
             <Button asChild variant="outline" size="sm">
               <Link to="/exercices/journal">Journal de clôture</Link>
             </Button>
+            {canModifier && (
+              <Button size="sm" onClick={() => setEditing(prochainExercice(exercices))}>
+                Nouvel exercice
+              </Button>
+            )}
           </>
         }
       />
@@ -155,11 +184,33 @@ function ExercicesPage() {
         canCloturer={canCloturer}
         onEdit={setEditing}
         onPreviewCloture={setPreviewFor}
+        onActiver={setAActiver}
         onRouvrir={(e) => {
           setMotif("");
           setARouvrir(e);
         }}
       />
+
+      <Dialog open={!!aActiver} onOpenChange={(o) => !o && setAActiver(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Faire de {aActiver?.code} l&apos;exercice en cours ?</DialogTitle>
+            <DialogDescription>
+              Il devient l&apos;exercice ouvert par défaut dans toute l&apos;application.
+              L&apos;exercice en cours actuel reste ouvert : clôturez-le quand il est terminé.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAActiver(null)}>
+              Annuler
+            </Button>
+            <Button disabled={activerMut.isPending} onClick={() => activerMut.mutate()}>
+              {activerMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              Activer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!aRouvrir} onOpenChange={(o) => !o && setARouvrir(null)}>
         <DialogContent>
@@ -233,8 +284,8 @@ function ExercicesPage() {
       <EditExerciceDialog
         editing={editing}
         setEditing={setEditing}
-        onSave={() => editing && updateMut.mutate(editing)}
-        saving={updateMut.isPending}
+        onSave={() => editing && enregistrerMut.mutate(editing)}
+        saving={enregistrerMut.isPending}
       />
     </div>
   );

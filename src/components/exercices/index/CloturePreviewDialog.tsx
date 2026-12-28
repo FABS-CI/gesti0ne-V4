@@ -132,16 +132,22 @@ export function CloturePreviewDialog({
               </Alert>
             ))}
 
-            <label className="flex items-start gap-2 rounded-lg border p-3 text-sm">
-              <Checkbox
-                checked={activerSuivant}
-                onCheckedChange={(v) => setActiverSuivant(v === true)}
-              />
-              <span>
-                Activer immédiatement l&apos;exercice suivant (
-                <strong>{preview.exercice_suivant?.code ?? "—"}</strong>) après la clôture.
-              </span>
-            </label>
+            {preview.activation_suivant_possible === false ? (
+              <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                L&apos;exercice en cours ne change pas.
+              </p>
+            ) : (
+              <label className="flex items-start gap-2 rounded-lg border p-3 text-sm">
+                <Checkbox
+                  checked={activerSuivant}
+                  onCheckedChange={(v) => setActiverSuivant(v === true)}
+                />
+                <span>
+                  Activer immédiatement l&apos;exercice suivant (
+                  <strong>{preview.exercice_suivant?.code ?? "—"}</strong>) après la clôture.
+                </span>
+              </label>
+            )}
           </div>
         )}
 
