@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const APP_VERSION = "1.0.0";
-const ADMIN_EMAIL = "edition693fabs@gmail.com";
+const ADMIN_EMAIL = "informatique@editions-fabsci.net";
 import { applyRememberPolicy, initRememberPolicyFromStorage } from "@/lib/auth/remember";
 import { signInWithPasswordServer } from "@/lib/auth.functions";
 import { LOGO_FABS_WEBP, LOGO_ORIGINAL_TRANSPARENT } from "@/components/auth/logo-sources";
