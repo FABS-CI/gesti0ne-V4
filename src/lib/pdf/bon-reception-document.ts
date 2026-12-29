@@ -307,7 +307,7 @@ export class BonReceptionDocument extends BaseDocument {
     return y - boxH;
   }
 
-  /** Une seule zone de signature, sous le récapitulatif : LE RESPONSABLE STOCK. */
+  /** Une seule zone de signature, sous le récapitulatif : LE GESTIONNAIRE DE STOCK. */
   private drawZoneSignature(yStart: number): number {
     const { bold, regular } = this.fonts;
     const TITRE_H = 20;
@@ -318,7 +318,7 @@ export class BonReceptionDocument extends BaseDocument {
     roundedRect(this.page, x, y - SIGNATURE_H, w, SIGNATURE_H, 6, { color: BODY.blanc, borderColor: CHARTE.contour, borderWidth: 0.8 });
     roundedRect(this.page, x, y - TITRE_H, w, TITRE_H, { tl: 6, tr: 6 }, { color: CHARTE.zebra });
     this.page.drawLine({ start: { x, y: y - TITRE_H }, end: { x: x + w, y: y - TITRE_H }, color: CHARTE.contour, thickness: 0.6 });
-    const titre = "LE RESPONSABLE STOCK";
+    const titre = "LE GESTIONNAIRE DE STOCK";
     this.text(titre, x + (w - this.width(titre, 9.5, bold)) / 2, y - 13.5, 9.5, bold, CHARTE.contour);
 
     const pointilles = (label: string, ly: number) => {

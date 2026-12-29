@@ -121,7 +121,7 @@ describe("Bon de réception : PDF", () => {
     // Colonnes conservées, récapitulatif réduit, une seule zone de signature.
     for (const garde of [
       "N°", "CODE", "DÉSIGNATION", "COMMANDÉE", "REÇUE", "RÉCAPITULATIF DE RÉCEPTION", "Quantité totale commandée",
-      "Quantité totale reçue", "ÉTAT DE RÉCEPTION", "LE RESPONSABLE STOCK", "Nom et prénom :", "Date :", "Signature et cachet :",
+      "Quantité totale reçue", "ÉTAT DE RÉCEPTION", "LE GESTIONNAIRE DE STOCK", "Nom et prénom :", "Date :", "Signature et cachet :",
     ]) {
       expect(compte(pages, garde), `« ${garde} » attendu une fois`).toBe(1);
     }
