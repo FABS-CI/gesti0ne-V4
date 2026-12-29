@@ -45,7 +45,7 @@ export function PaiementFormCard({
   const disabled = mode === "confirm";
   return (
     <Card>
-      <SectionHeader icon={Wallet} title="3. Informations du paiement" color="#10B981" />
+      <SectionHeader icon={Wallet} title="3. Informations du paiement" />
       <CardContent className="grid gap-4 sm:grid-cols-2 pl-5 sm:pl-6">
         {mode === "confirm" && (
           <div className="sm:col-span-2">

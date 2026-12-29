@@ -1,4 +1,6 @@
 import { COMPANY } from "@/lib/company";
+import { formatDocumentReference } from "@/lib/document-reference";
+import { formatDate } from "@/lib/format";
 
 /**
  * En-tête et pied de page uniformisés pour tous les documents imprimables
@@ -26,7 +28,7 @@ export function BonDocumentHeader({
       </div>
       <div className="text-right">
         <h2 className="text-xl font-bold uppercase tracking-wide">{title}</h2>
-        <p className="text-sm font-mono">{reference}</p>
+        <p className="text-sm font-mono">{formatDocumentReference(reference)}</p>
         {date && <p className="text-xs">{date}</p>}
       </div>
     </div>
@@ -40,7 +42,7 @@ export function BonDocumentFooter({ documentType }: { documentType: string }) {
         {COMPANY.nom} — {COMPANY.adresse}
       </span>
       <span>
-        {documentType} · Édité le {new Date().toLocaleDateString("fr-FR")}
+        {documentType} · Édité le {formatDate(new Date())}
       </span>
     </div>
   );

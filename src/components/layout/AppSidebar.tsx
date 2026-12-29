@@ -91,7 +91,7 @@ function AppSidebarImpl() {
               {showRubrique && (
                 <li
                   aria-hidden
-                  className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wide text-sidebar-foreground/50 first:pt-1"
+                  className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wide text-sidebar-foreground/70 first:pt-1"
                 >
                   {rubrique}
                 </li>

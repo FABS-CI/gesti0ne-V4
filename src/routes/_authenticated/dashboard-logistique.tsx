@@ -1,4 +1,5 @@
 import { AnimatedNumber } from "@/components/dashboard/AnimatedNumber";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -81,7 +82,7 @@ async function loadDashboardLogistique(): Promise<{
     alertes.push({
       id: r.tournee_id,
       type: "Coût élevé",
-      label: `Tournée ${r.reference} : ${formatFCFA(Number(r.cout_total))} (> ${formatFCFA(SEUIL)})`,
+      label: `Tournée ${formatDocumentReference(r.reference)} : ${formatFCFA(Number(r.cout_total))} (> ${formatFCFA(SEUIL)})`,
     }),
   );
   const dans30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);

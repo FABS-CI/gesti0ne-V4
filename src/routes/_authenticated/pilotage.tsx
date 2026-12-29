@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
@@ -15,7 +16,7 @@ import {
 
 import { useExerciceConsulteId } from "@/contexts/ExerciceContext";
 import { cockpitQueryOptions, type CockpitData } from "@/lib/cockpit-api";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,9 +63,7 @@ const TONE: Record<Tone, string> = {
 };
 
 const fmtDate = (d: string | null | undefined) => {
-  if (!d) return "";
-  const [y, m, j] = d.slice(0, 10).split("-");
-  return `${j}/${m}/${y}`;
+  return d ? formatDate(d.slice(0, 10)) : "";
 };
 
 function Pilotage() {
@@ -251,7 +250,7 @@ function CockpitContent({ data }: { data: CockpitData }) {
             {data.aPreparer.items.map((b) => (
               <Row key={b.id} right={fmtDate(b.date_bon)}>
                 <Link to="/colisage/$blId" params={{ blId: b.id }} className="font-medium hover:underline">
-                  {b.reference}
+                  {formatDocumentReference(b.reference)}
                 </Link>{" "}
                 {b.client_nom && <span className="text-muted-foreground">— {b.client_nom}</span>}
               </Row>
@@ -447,7 +446,7 @@ function buildActions(d: CockpitData): Action[] {
       key: "relance",
       title: `Relancer les clients pour ${d.impayes30.count} facture${d.impayes30.count > 1 ? "s" : ""} impayée${d.impayes30.count > 1 ? "s" : ""} depuis plus de 30 jours`,
       detail: `${formatFCFA(d.impayes30.montant)} à recouvrer — dont ${refs(
-        d.impayes30.items.slice(0, 3).map((f) => `${f.reference} (${f.jours} j)`),
+        d.impayes30.items.slice(0, 3).map((f) => `${formatDocumentReference(f.reference)} (${f.jours} j)`),
       )}`,
       to: "/factures",
       cta: "Relancer",

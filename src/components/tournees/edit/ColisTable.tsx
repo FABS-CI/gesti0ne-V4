@@ -25,7 +25,7 @@ export function ColisTable({
   return (
     <div className="overflow-auto max-h-[45vh] border-t">
       <table className="w-full text-xs">
-        <thead className="bg-muted/50 sticky top-0">
+        <thead className="bg-muted text-foreground sticky top-0">
           <tr>
             <th className="p-2 w-16 text-left">{actionHeader}</th>
             <th className="p-2 text-left">Réf.</th>

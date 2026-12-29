@@ -70,7 +70,7 @@ export function CommandesToolbar({
         </Button>
       )}
       {!readOnly && (
-        <Button asChild className="bg-primary hover:bg-primary/90">
+        <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
           <Link to="/commandes/nouvelle">
             <Plus className="mr-2 h-4 w-4" /> Nouvelle commande
           </Link>

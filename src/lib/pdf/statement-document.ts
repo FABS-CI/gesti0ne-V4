@@ -2,7 +2,7 @@ import { CHARTE } from "./charte-documents";
 import { formatDocumentReference } from "@/lib/document-reference";
 
 import { BaseDocument, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W, CONTENT_BOTTOM } from "./base-document";
-import { formatFCFA, formatTelephone } from "@/lib/format";
+import { formatFCFA, formatTelephone, formatDate } from "@/lib/format";
 import tamponUrl from "@/assets/tampon-comptabilite.png";
 import { hasStatementReturns } from "./statement-returns";
 
@@ -37,7 +37,7 @@ export class StatementDocument extends BaseDocument {
     
     const lignes = data.lignes.map((l: any) => ({
       date: /^\d{4}-\d{2}-\d{2}/.test(String(l.date ?? ""))
-        ? String(l.date).slice(0, 10).split("-").reverse().join("/")
+        ? formatDate(String(l.date).slice(0, 10))
         : l.date,
       reference: formatDocumentReference(l.reference),
       libelle: l.libelle || l.designation || "",

@@ -24,24 +24,14 @@ import { ProductCoverSection } from "@/components/produits/ProductCoverSection";
 function SubHeader({
   icon: Icon,
   title,
-  color,
 }: {
   icon: ComponentType<{ className?: string }>;
   title: string;
-  color: string;
 }) {
   return (
-    <div className="relative sm:col-span-2 rounded-md bg-muted/30 pl-5 pr-3 py-2 mt-2">
-      <span
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-1 rounded-l-md"
-        style={{ backgroundColor: color }}
-      />
+    <div className="sm:col-span-2 rounded-md bg-muted pl-3 pr-3 py-2 mt-2">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <span
-          className="grid h-6 w-6 shrink-0 place-items-center rounded text-white shadow-sm"
-          style={{ backgroundColor: color }}
-        >
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded bg-primary text-primary-foreground">
           <Icon className="h-3.5 w-3.5" />
         </span>
         {title}
@@ -89,7 +79,7 @@ export function ProduitFormDialog({
           <ProductCoverSection produit={produit} onChanged={onCoverChanged} />
         )}
         <div className="grid gap-4 py-2 sm:grid-cols-2">
-          <SubHeader icon={BookOpen} title="Général" color="#3B82F6" />
+          <SubHeader icon={BookOpen} title="Général" />
           <div className="space-y-1.5 sm:col-span-2">
 
             <Label>Titre *</Label>
@@ -110,7 +100,7 @@ export function ProduitFormDialog({
               </SelectContent>
             </Select>
           </div>
-          <SubHeader icon={Tags} title="Classification" color="#8B5CF6" />
+          <SubHeader icon={Tags} title="Classification" />
           <div className="space-y-1.5">
             <Label>ISBN</Label>
             <Input value={form.isbn ?? ""} onChange={(e) => setField("isbn", e.target.value)} />
@@ -138,7 +128,7 @@ export function ProduitFormDialog({
               onChange={(e) => setField("editeur", e.target.value)}
             />
           </div>
-          <SubHeader icon={Coins} title="Prix" color="#10B981" />
+          <SubHeader icon={Coins} title="Prix" />
           <div className="space-y-1.5">
             <Label>Prix de vente</Label>
             <Input
@@ -157,7 +147,7 @@ export function ProduitFormDialog({
               onChange={(e) => setField("prix_achat", Number(e.target.value))}
             />
           </div>
-          <SubHeader icon={Boxes} title="Stock" color="#F97316" />
+          <SubHeader icon={Boxes} title="Stock" />
           <div className="space-y-1.5 opacity-70">
             <Label>Stock</Label>
             <p className="text-xs text-muted-foreground">

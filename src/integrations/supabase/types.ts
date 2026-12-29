@@ -66,6 +66,7 @@ export type Database = {
           prix_unitaire: number
           produit_id: string | null
           quantite: number
+          quantite_commandee: number | null
           reference_produit: string | null
           remise_pct: number
           total_ligne: number
@@ -79,6 +80,7 @@ export type Database = {
           prix_unitaire?: number
           produit_id?: string | null
           quantite?: number
+          quantite_commandee?: number | null
           reference_produit?: string | null
           remise_pct?: number
           total_ligne?: number
@@ -91,6 +93,7 @@ export type Database = {
           prix_unitaire?: number
           produit_id?: string | null
           quantite?: number
+          quantite_commandee?: number | null
           reference_produit?: string | null
           remise_pct?: number
           total_ligne?: number

@@ -1,4 +1,5 @@
 import { formatNumber } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, RefreshCw } from "lucide-react";
@@ -84,7 +85,7 @@ export function ReconciliationStockCard() {
                           <TableCell className="text-right text-destructive">{signe(d.ecart)}</TableCell>
                           <TableCell>
                             {formatDate(d.dernier_mouvement)}
-                            {d.document_reference ? ` · ${d.document_reference}` : ""}
+                            {d.document_reference ? ` · ${formatDocumentReference(d.document_reference)}` : ""}
                           </TableCell>
                         </TableRow>
                       ))}

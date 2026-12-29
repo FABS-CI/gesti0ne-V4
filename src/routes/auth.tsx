@@ -7,11 +7,15 @@ import { supabase } from "@/integrations/supabase/client";
 import fabsLogo from "@/assets/fabs-logo.webp";
 import { LoginStyles } from "@/components/auth/LoginStyles";
 import { LoginForm } from "@/components/auth/LoginForm";
-import { LoginPattern } from "@/components/auth/LoginPattern";
+import { LogoAnimation } from "@/components/auth/LogoAnimation";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const APP_VERSION = "1.0.0";
+const ADMIN_EMAIL = "informatique@editions-fabsci.net";
 import { applyRememberPolicy, initRememberPolicyFromStorage } from "@/lib/auth/remember";
 import { signInWithPasswordServer } from "@/lib/auth.functions";
+import { LOGO_FABS_WEBP, LOGO_ORIGINAL_TRANSPARENT } from "@/components/auth/logo-sources";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -259,63 +263,28 @@ function AuthPage() {
         aria-busy="true"
         aria-label="Vérification de la session"
       >
-        <img
-          src={fabsLogo}
-          alt="Logo Éditions FABS-CI"
-          width={48}
-          height={48}
-          loading="eager"
-          fetchPriority="high"
-          className="h-12 w-12 object-contain"
-        />
+        <LogoAnimation logo={LOGO_FABS_WEBP} rapide className="w-40" />
       </div>
     );
   }
 
   return (
     <div
-      className="login-page-root login-glass relative flex min-h-dvh w-full flex-col items-center justify-center bg-background px-4 py-8"
+      className="login-page-root relative flex min-h-dvh w-full flex-col items-center justify-center bg-background px-4 py-8"
       data-testid="login-page"
     >
       <LoginStyles />
-      <LoginPattern />
-      {/* Logo seul sur mobile ; sur écran large il est dans le panneau d'accueil. */}
-      <div className="relative mb-6 flex flex-col items-center gap-3 text-center md:hidden">
-        <img
-          src={fabsLogo}
-          alt="Logo Éditions FABS-CI"
-          width={56}
-          height={56}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-          className="h-14 w-14 object-contain"
-        />
-        <div>
-          <p className="text-xl font-semibold leading-tight text-foreground">GESTI-one</p>
-          <p className="text-sm text-muted-foreground">Éditions FABS-CI</p>
-        </div>
+      <div className="login-fond" aria-hidden="true" />
+      <div className="login-voile" aria-hidden="true" />
+      <div className="mb-7 flex flex-col items-center text-center">
+        <LogoAnimation logo={LOGO_ORIGINAL_TRANSPARENT} signature className="w-[min(86vw,400px)]" />
       </div>
-      <div data-testid="login-card" className="login-glass-card relative w-full max-w-[400px] md:max-w-[820px] md:grid md:grid-cols-[1fr_1.1fr]">
-        <aside className="login-glass-welcome hidden md:flex" aria-label="Présentation">
-          <img
-            src={fabsLogo}
-            alt="Logo Éditions FABS-CI"
-            width={64}
-            height={64}
-            loading="eager"
-            decoding="async"
-            className="h-16 w-16 object-contain"
-          />
-          <div>
-            <p className="text-2xl font-semibold leading-tight text-foreground">Bienvenue sur GESTI-one</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Éditions FABS-CI · Gestion commerciale, stock et comptabilité.
-            </p>
-          </div>
-        </aside>
-        <div className="login-card-box p-8">
-        <h1 className="mb-6 font-sans text-xl font-semibold tracking-normal text-foreground">Connexion</h1>
+      <div
+        data-testid="login-card"
+        className="login-card-box w-full max-w-[400px] rounded-[16px] bg-card p-8"
+      >
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-primary">Connexion</h1>
+        <p className="mb-6 mt-1.5 text-sm text-muted-foreground">Accédez à votre espace GESTI-ONE.</p>
 
         <LoginForm
           email={email}
@@ -332,19 +301,59 @@ function AuthPage() {
           setRemember={setRemember}
           authReady={authReady}
         />
-        </div>
+
       </div>
-      <footer className="relative mt-6 space-y-1 text-center text-xs text-muted-foreground">
+      <footer className="login-pied mt-7 rounded-full px-4 py-1.5 text-center text-xs text-muted-foreground">
         <p>
           Besoin d'aide ?{" "}
-          <a
-            href="mailto:edition693fabs@gmail.com?subject=Assistance%20ERP%20GESTI-one"
-            className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Contactez votre administrateur
-          </a>
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="cursor-pointer rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Contactez votre administrateur
+              </button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Contacter votre administrateur</DialogTitle>
+                <DialogDescription>
+                  Pour obtenir de l’aide sur GESTI-ONE, écrivez à l’adresse ci-dessous.
+                  Indiquez le problème rencontré, sans communiquer votre mot de passe.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="select-text break-all rounded-lg border bg-muted p-3 text-center font-medium">
+                {ADMIN_EMAIL}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Si aucune messagerie ne s’ouvre, copiez cette adresse dans votre messagerie habituelle.
+              </p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(ADMIN_EMAIL);
+                      toast.success("Adresse e-mail copiée");
+                    } catch {
+                      toast.error("Copie indisponible. Sélectionnez l’adresse affichée pour la copier.");
+                    }
+                  }}
+                >
+                  Copier l’adresse
+                </Button>
+                <Button asChild>
+                  <a href={`mailto:${ADMIN_EMAIL}?subject=Assistance%20ERP%20GESTI-one`}>
+                    Ouvrir ma messagerie
+                  </a>
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          {" · "}Version {APP_VERSION} · © 2026 Éditions FABS-CI
         </p>
-        <p>Version {APP_VERSION} · © 2026 Éditions FABS-CI</p>
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { formatDocumentReference, formatDocumentReferencesInText } from "@/lib/document-reference";
 import { BookOpen, ChevronDown, ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Badge } from "@/components/ui/badge";
@@ -69,7 +70,7 @@ export function JournalTable({ isLoading, ecritures, expanded, onToggle }: Props
                           <ChevronRight className="h-4 w-4" />
                         )}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">{e.reference}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatDocumentReference(e.reference)}</TableCell>
                       <TableCell>{formatDate(e.date_ecriture)}</TableCell>
                       <TableCell>
                         <Badge
@@ -82,7 +83,7 @@ export function JournalTable({ isLoading, ecritures, expanded, onToggle }: Props
                           {e.journal}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-medium">{e.libelle}</TableCell>
+                      <TableCell className="font-medium">{formatDocumentReferencesInText(e.libelle)}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">
                         {e.lettrage ?? "—"}
                       </TableCell>

@@ -267,7 +267,8 @@ export async function exportXlsx(
   rows: (string | number | null)[][],
 ) {
   const XLSX = await import("xlsx");
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  const { normaliserLignesExport } = await import("@/lib/export-normalisation");
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...normaliserLignesExport(rows)]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Rapport");
   XLSX.writeFile(wb, `${filename}.xlsx`);

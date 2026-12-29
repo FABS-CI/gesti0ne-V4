@@ -298,7 +298,7 @@ function RolesV3Page() {
 
               <ScrollArea className="h-[58vh]">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-background">
+                  <thead className="sticky top-0 bg-muted text-foreground">
                     <tr>
                       <th className="w-56 py-2 text-left font-medium">Module</th>
                       {actions.map((a) => (
@@ -428,7 +428,7 @@ function RolesV3Page() {
             </div>
             <ScrollArea className="h-[60vh]">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-background">
+                <thead className="sticky top-0 bg-muted text-foreground">
                   <tr>
                     <th className="w-64 py-2 text-left font-medium">Utilisateur</th>
                     {roles.map((r) => (

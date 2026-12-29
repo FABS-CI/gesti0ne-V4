@@ -95,6 +95,7 @@ export function invalidateFacture(
 ): void {
   qc.invalidateQueries({ queryKey: ["factures"] });
   qc.invalidateQueries({ queryKey: ["factures-paginated"] });
+  qc.invalidateQueries({ queryKey: ["factures-statut-counts"] });
   qc.invalidateQueries({ queryKey: ["fne-list"] });
   qc.invalidateQueries({ queryKey: ["fne-stats"] });
   qc.invalidateQueries({ queryKey: ["fne-by-factures"] });

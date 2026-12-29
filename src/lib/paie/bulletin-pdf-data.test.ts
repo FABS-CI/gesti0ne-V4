@@ -53,15 +53,15 @@ describe("cumuls annuels et lignes de retenue", () => {
 });
 
 import { nomEtPrenoms } from "./bulletin-pdf-data";
-import { dateEnLettres } from "@/lib/pdf/bulletinPaieCI";
-describe("bulletin : textes en lettres", () => {
+import { formatDate } from "@/lib/format";
+describe("bulletin : nom et dates normalisées", () => {
   it("ajoute les prénoms au nom sans les doubler", () => {
     expect(nomEtPrenoms("NIANGORAN", "Konan Paul")).toBe("NIANGORAN Konan Paul");
     expect(nomEtPrenoms("NIANGORAN Konan Paul", "Konan Paul")).toBe("NIANGORAN Konan Paul");
   });
-  it("écrit les dates sans numéro de mois, 1er pour le premier jour", () => {
-    expect(dateEnLettres("2026-10-20")).toBe("20 octobre 2026");
-    expect(dateEnLettres("2026-11-01")).toBe("1er novembre 2026");
+  it("utilise le format de date officiel, y compris pour le premier jour", () => {
+    expect(formatDate("2026-10-20")).toBe("20/10/2026");
+    expect(formatDate("2026-11-01")).toBe("01/11/2026");
   });
 });
 

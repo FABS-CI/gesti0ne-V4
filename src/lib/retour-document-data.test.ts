@@ -14,10 +14,10 @@ describe("return invoice terms", () => {
   it("preserves stored line valuation rather than recomputing historical amounts", () => {
     expect(retourLineAmounts({ prix: 100, quantite: 3, remisePct: 0, remiseGlobalePct: 0, totalLigne: 275 }).net).toBe(275);
   });
-  it("removes command and delivery padding without changing invoice or return numbering", () => {
-    expect(retourOriginReference("CMD-2026-00082")).toBe("CMD-2026-82");
-    expect(retourOriginReference("BL-2026-00082")).toBe("BL-2026-82");
-    expect(retourOriginReference("FAC-2026-00082")).toBe("FAC-2026-00082");
-    expect(retourOriginReference("RET-261104-001")).toBe("RET-261104-001");
+  it("affiche toutes les références d'origine dans la nomenclature courte", () => {
+    expect(retourOriginReference("CMD-2026-00082")).toBe("|BC|26|82");
+    expect(retourOriginReference("BL-2026-00082")).toBe("|BL|26|82");
+    expect(retourOriginReference("FAC-2026-00082")).toBe("|FC|26|82");
+    expect(retourOriginReference("RET-261104-001")).toBe("|RET|26|1");
   });
 });

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { formatDateLong } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { usePermissions } from "@/hooks/use-permissions";
 
 type Props = {
@@ -29,7 +29,7 @@ export function WelcomeGreeting({ nbRetards = 0, nbStockBas = 0 }: Props) {
       role="status"
     >
       <p className="text-sm text-muted-foreground first-letter:uppercase">
-        {formatDateLong(new Date())}
+        {formatDate(new Date())}
       </p>
       <p className="text-sm text-muted-foreground">
         {points.length === 0

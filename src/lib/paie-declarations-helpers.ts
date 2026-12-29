@@ -1,4 +1,4 @@
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDateTime } from "@/lib/format";
 import { PDF_COLORS, PDF_MARGINS, PDF_TABLE, getActiveTemplate } from "@/lib/pdf/pdfConfig";
 import {
   drawHeader as sharedDrawHeader,
@@ -141,7 +141,7 @@ export async function buildPdf(
   await ensurePdfQr(opts.fileName.replace(/\.pdf$/, ""));
   const doc = new jsPDF({ orientation: "landscape" });
   const t = getActiveTemplate();
-  const generatedAt = `Généré le ${new Date().toLocaleString("fr-FR")}`;
+  const generatedAt = `Généré le ${formatDateTime(new Date())}`;
 
   autoTable(doc, {
     startY: getPdfChromeBodyTop(),

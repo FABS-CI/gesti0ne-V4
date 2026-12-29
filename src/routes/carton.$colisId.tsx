@@ -1,11 +1,13 @@
 import { displayColisReference } from "@/lib/colis-reference";
+import { formatDate } from "@/lib/format";
 import { formatDocumentReference } from "@/lib/document-reference";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Loader2, Package, Truck, FileDown, Globe, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import fabsLogoUrl from "@/assets/fabs-logo.png";
+import { LogoAnimation } from "@/components/auth/LogoAnimation";
+import { LOGO_FABS } from "@/components/auth/logo-sources";
 
 /**
  * Page publique de consultation d'un carton via QR code.
@@ -63,10 +65,7 @@ type CartonPublic = {
 };
 
 function formatDateFr(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return Number.isNaN(new Date(iso).getTime()) ? "—" : formatDate(iso);
 }
 
 function statutLabel(s: string | null): string {
@@ -114,7 +113,7 @@ function CartonPublicPage() {
       {/* En-tête premium */}
       <header className="bg-card px-4 pb-6 pt-7 shadow-sm">
         <div className="mx-auto flex max-w-2xl flex-col items-center gap-3 text-center">
-          <img src={fabsLogoUrl} alt="Éditions FABS-CI" height={48} decoding="async" className="h-12 w-auto" />
+          <LogoAnimation logo={LOGO_FABS} alt="Éditions FABS-CI" rapide className="w-[150px]" />
           <div>
             <h1 className="ds-page-title text-foreground">SUIVI DU CARTON</h1>
             <p className="text-sm text-muted-foreground">Consultation logistique</p>

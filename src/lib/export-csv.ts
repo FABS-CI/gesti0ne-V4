@@ -7,6 +7,8 @@ import {
   getPdfChromeBodyTop,
   ensurePdfLogo,
 } from "@/lib/pdf/pdfChrome";
+import { formatDate, formatTime } from "@/lib/format";
+import { normaliserCelluleExport } from "@/lib/export-normalisation";
 
 export type PdfCell = string | number | null | CellDef;
 
@@ -58,7 +60,7 @@ export async function exportPdf(
     : filename.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
   const body: RowInput[] = rows.map((r) =>
-    r.map((v) => (v == null ? "" : typeof v === "object" ? v : String(v))),
+    r.map((v) => (v == null ? "" : typeof v === "object" ? normaliserCelluleExport(v) : normaliserCelluleExport(String(v)))),
   );
 
   // En-têtes de tableau en orange soutenu (charte FABS-CI) par défaut,
@@ -81,8 +83,8 @@ export async function exportPdf(
     doc.setTextColor(204, 78, 0);
     doc.text(options.pageTitle, pageW / 2, bodyTop + 2, { align: "center" });
     const now = new Date();
-    const d = now.toLocaleDateString("fr-FR");
-    const h = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const d = formatDate(now);
+    const h = formatTime(now);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(60, 60, 60);
@@ -97,7 +99,7 @@ export async function exportPdf(
     styles: {
       fontSize: 9,
       cellPadding: 3,
-      overflow: "visible", // Empêche les coupures de texte
+      overflow: "linebreak", // Les noms longs passent à la ligne au lieu d'être coupés
       valign: "middle",
       font: t.font,
       lineColor: [220, 220, 220],
@@ -115,6 +117,7 @@ export async function exportPdf(
     },
     margin: { top: getPdfChromeBodyTop(), bottom: 52, left: 10, right: 10 },
     showHead: "everyPage",
+    rowPageBreak: "avoid",
     columnStyles: options?.columnStyles,
   });
 

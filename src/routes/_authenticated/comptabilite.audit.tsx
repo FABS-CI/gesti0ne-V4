@@ -1,4 +1,5 @@
 import { askConfirm } from "@/components/common/GlobalConfirm";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { ClientLink } from "@/components/common/ClientLink";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -270,7 +271,7 @@ function ComptaAuditPage() {
                 ) : (
                   factures.map((f) => (
                     <TableRow key={f.facture_id}>
-                      <TableCell className="font-medium">{f.reference}</TableCell>
+                      <TableCell className="font-medium">{formatDocumentReference(f.reference)}</TableCell>
                       <TableCell>{f.client_nom}</TableCell>
                       <TableCell className="text-right">{formatFCFA(f.montant_total)}</TableCell>
                       <TableCell className="text-right">
@@ -321,7 +322,7 @@ function ComptaAuditPage() {
                 ) : (
                   soldes.map((s) => (
                     <TableRow key={s.client_id}>
-                      <TableCell className="font-medium">{s.reference}</TableCell>
+                      <TableCell className="font-medium">{formatDocumentReference(s.reference)}</TableCell>
                       <TableCell>
                         <ClientLink clientId={s.client_id} nom={s.nom} />
                       </TableCell>

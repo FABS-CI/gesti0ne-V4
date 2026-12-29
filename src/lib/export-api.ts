@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
+import { normaliserCelluleExport, normaliserObjetsExport } from "@/lib/export-normalisation";
 
 export type ExportEntity = {
   key: string;
@@ -118,7 +119,7 @@ export async function exportCSV(entity: ExportEntity, rows: Record<string, unkno
   const Papa = (await import("papaparse")).default;
   const csv = Papa.unparse({
     fields: entity.columns,
-    data: rows.map((r) => entity.columns.map((c) => r[c] ?? "")),
+    data: rows.map((r) => entity.columns.map((c) => normaliserCelluleExport(r[c] ?? ""))),
   });
   const stamp = new Date().toISOString().slice(0, 10);
   triggerDownload(
@@ -129,7 +130,7 @@ export async function exportCSV(entity: ExportEntity, rows: Record<string, unkno
 
 export async function exportXLSX(entity: ExportEntity, rows: Record<string, unknown>[]) {
   const XLSX = await import("xlsx");
-  const ws = XLSX.utils.json_to_sheet(rows, { header: entity.columns });
+  const ws = XLSX.utils.json_to_sheet(normaliserObjetsExport(rows), { header: entity.columns });
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, entity.label.slice(0, 31));
   const stamp = new Date().toISOString().slice(0, 10);

@@ -119,7 +119,7 @@ export function SidebarNavGroup({
           strokeWidth={1.75}
           className={cn(
             "h-4 w-4 shrink-0 transition-transform duration-200",
-            isActive ? "text-sidebar-primary-foreground/80" : "text-sidebar-foreground/40",
+            isActive ? "text-sidebar-primary-foreground/80" : "text-sidebar-foreground/50",
             isOpen && "rotate-180",
           )}
         />
@@ -225,7 +225,7 @@ function SubSection({
         className={cn(
           "flex min-h-8 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs font-medium",
           "transition-colors hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-          containsActive ? "text-sidebar-foreground" : "text-sidebar-foreground/50",
+          containsActive ? "text-sidebar-foreground" : "text-sidebar-foreground/70",
         )}
       >
         {open ? (

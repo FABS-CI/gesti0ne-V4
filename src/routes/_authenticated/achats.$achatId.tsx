@@ -202,7 +202,8 @@ function AchatDetailPage() {
                   <TableHead className="w-14"></TableHead>
                   <TableHead>Désignation</TableHead>
                   <TableHead>Référence</TableHead>
-                  <TableHead className="text-right">Qté</TableHead>
+                  <TableHead className="text-right">Qté commandée</TableHead>
+                  <TableHead className="text-right">Qté reçue</TableHead>
                   <TableHead className="text-right">Prix unit. (FCFA)</TableHead>
                   <TableHead className="text-right">Remise (%)</TableHead>
                   <TableHead className="text-right">Total (FCFA)</TableHead>
@@ -222,6 +223,7 @@ function AchatDetailPage() {
                     <TableCell className="font-mono text-xs">
                       {l.reference_produit ?? "—"}
                     </TableCell>
+                    <TableCell className="text-right">{l.quantite_commandee ?? "—"}</TableCell>
                     <TableCell className="text-right">{l.quantite}</TableCell>
                     <TableCell className="text-right">
                       {formatFCFA(Number(l.prix_unitaire))}

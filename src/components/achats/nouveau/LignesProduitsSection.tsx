@@ -19,6 +19,8 @@ export type LigneUI = {
   reference_produit: string;
   designation: string;
   quantite: number;
+  /** Quantité commandée (facultative) ; null = non renseignée. */
+  quantite_commandee?: number | null;
   prix_unitaire: number;
   /** Remise en pourcentage (0-100). */
   remise_pct: number;
@@ -31,6 +33,7 @@ export const emptyLigne = (): LigneUI => ({
   reference_produit: "",
   designation: "",
   quantite: 0,
+  quantite_commandee: null,
   prix_unitaire: 0,
   remise_pct: 0,
 });
@@ -74,13 +77,14 @@ export function LignesProduitsSection({
       </div>
 
       <div className="overflow-x-auto -mx-5 px-5">
-        <Table className="min-w-[800px]">
+        <Table className="min-w-[920px]">
           <TableHeader>
             <TableRow>
               <TableHead className="w-14"></TableHead>
               <TableHead className="w-[30%]">Produit</TableHead>
               <TableHead className="w-32">Référence</TableHead>
-              <TableHead className="text-right w-24">Qté *</TableHead>
+              <TableHead className="text-right w-28">Qté commandée</TableHead>
+              <TableHead className="text-right w-24">Qté reçue *</TableHead>
               <TableHead className="text-right w-36">Prix achat</TableHead>
               <TableHead className="text-right w-28">Remise (%)</TableHead>
               <TableHead className="text-right w-40">Total</TableHead>
@@ -127,7 +131,23 @@ export function LignesProduitsSection({
                   <Input
                     type="number"
                     inputMode="numeric"
+                    min={0}
+                    step={1}
+                    aria-label="Quantité commandée"
+                    placeholder="—"
+                    value={l.quantite_commandee ?? ""}
+                    onChange={(e) =>
+                      onUpdate(i, { quantite_commandee: e.target.value === "" ? null : Number(e.target.value) })
+                    }
+                    className="text-right h-10 w-full min-w-[80px] text-base"
+                  />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
                     min={1}
+                    aria-label="Quantité reçue"
                     value={l.quantite || ""}
                     onChange={(e) => onUpdate(i, { quantite: e.target.value === "" ? 0 : Number(e.target.value) })}
                     className="text-right h-10 w-full min-w-[70px] text-base"
@@ -182,7 +202,7 @@ export function LignesProduitsSection({
 
       <div className="flex justify-end gap-6 border-t pt-4 text-sm">
         <span className="text-muted-foreground">
-          Quantité totale : <span className="font-semibold">{qteTotale}</span>
+          Quantité totale reçue : <span className="font-semibold">{qteTotale}</span>
         </span>
         <span className="text-lg font-bold">Montant total : {formatFCFA(montantTotal)}</span>
       </div>

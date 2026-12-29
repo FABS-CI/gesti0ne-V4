@@ -205,7 +205,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
         <div className="grid gap-6 lg:grid-cols-2">
           {/* 1. IDENTITÉ */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={UserCircle2} title="Identité" color="#3B82F6" />
+            <SectionHeader icon={UserCircle2} title="Identité" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <TextField control={form.control} name="nom" label="Nom" required className="sm:col-span-2" />
               <SelectField
@@ -230,7 +230,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 2. COORDONNÉES */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={Phone} title="Coordonnées" color="#0EA5E9" />
+            <SectionHeader icon={Phone} title="Coordonnées" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <TextField control={form.control} name="telephone" label="Téléphone" />
 
@@ -242,7 +242,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 3. ADRESSE */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={MapPin} title="Adresse" color="#F97316" />
+            <SectionHeader icon={MapPin} title="Adresse" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <TextField control={form.control} name="pays" label="Pays" />
               <TextField control={form.control} name="ville" label="Ville" />
@@ -256,7 +256,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 4. COMMERCIAL */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={Building2} title="Informations commerciales" color="#8B5CF6" />
+            <SectionHeader icon={Building2} title="Informations commerciales" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <TextField control={form.control} name="zone_commerciale" label="Zone commerciale" />
               <TextField control={form.control} name="secteur_activite" label="Secteur d'activité" />
@@ -268,7 +268,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 5. FISCAL */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={Receipt} title="Informations fiscales" color="#14B8A6" />
+            <SectionHeader icon={Receipt} title="Informations fiscales" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <TextField control={form.control} name="nif" label="NIF" />
               <TextField control={form.control} name="rccm" label="RCCM" />
@@ -287,7 +287,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 6. CONDITIONS COMMERCIALES */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={Handshake} title="Conditions commerciales" color="#EAB308" />
+            <SectionHeader icon={Handshake} title="Conditions commerciales" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <SelectField
                 control={form.control}
@@ -305,7 +305,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 7. LIVRAISON */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={Truck} title="Livraison" color="#EF4444" />
+            <SectionHeader icon={Truck} title="Livraison" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <TextField control={form.control} name="adresse_livraison" label="Adresse de livraison" className="sm:col-span-2" />
               <TextField control={form.control} name="zone_livraison" label="Zone de livraison" />
@@ -316,7 +316,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 8. DOCUMENTS (placeholder) */}
           <Card className="overflow-hidden">
-            <SectionHeader icon={FileText} title="Documents" color="#64748B" />
+            <SectionHeader icon={FileText} title="Documents" />
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 La gestion des pièces jointes (RCCM, NIF, contrat, logo…) sera disponible dans une prochaine mise à jour.
@@ -326,7 +326,7 @@ export function ClientForm({ clientId }: ClientFormProps) {
 
           {/* 9. NOTES */}
           <Card className="overflow-hidden lg:col-span-2">
-            <SectionHeader icon={StickyNote} title="Notes" color="#10B981" />
+            <SectionHeader icon={StickyNote} title="Notes" />
             <CardContent>
               <FormField
                 control={form.control}
@@ -392,24 +392,14 @@ type Ctrl = Control<FormInput>;
 function SectionHeader({
   icon: Icon,
   title,
-  color,
 }: {
   icon: ComponentType<{ className?: string }>;
   title: string;
-  color: string;
 }) {
   return (
-    <CardHeader className="relative pl-5">
-      <span
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-1"
-        style={{ backgroundColor: color }}
-      />
+    <CardHeader className="pl-5">
       <CardTitle className="flex items-center gap-2 text-base">
-        <span
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-white shadow-sm"
-          style={{ backgroundColor: color }}
-        >
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
           <Icon className="h-4 w-4" />
         </span>
         {title}

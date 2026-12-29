@@ -1,6 +1,6 @@
 import { COMPANY } from "@/lib/company";
 import { formatDocumentReference } from "@/lib/document-reference";
-import { formatDateTime, formatTime } from "@/lib/format";
+import { formatDateTime, formatTime, formatDate, formatFCFA } from "@/lib/format";
 import { createFileRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -20,9 +20,10 @@ import {
   Building2,
   WifiOff,
 } from 'lucide-react';
-import { formatFCFA, formatDate } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { PAYMENT_STATUS_COLOR } from '@/lib/factures/payment-status';
+import { LogoAnimation } from "@/components/auth/LogoAnimation";
+import { LOGO_FABS } from "@/components/auth/logo-sources";
 
 /** Site officiel vers lequel pointe le bouton « Site officiel » de la page de vérification. */
 const OFFICIAL_SITE_URL = 'https://editions-fabsci.lovable.app/';
@@ -308,11 +309,7 @@ function VerificationPage() {
       <div className={`w-full ${data?.releve ? "max-w-4xl" : "max-w-md"} space-y-4`}>
         {/* En-tête */}
         <header className="text-center space-y-2">
-          <img
-            src="/fabs-logo.png"
-            alt="EDITIONS FABS-CI"
-            className="h-16 w-auto object-contain mx-auto"
-          />
+          <LogoAnimation logo={LOGO_FABS} alt="EDITIONS FABS-CI" rapide className="mx-auto w-[170px]" />
           <div>
             <p className="text-lg font-black tracking-tight text-foreground">GESTI-ONE</p>
             <p className="text-xs text-muted-foreground font-medium">
@@ -387,7 +384,7 @@ function VerificationPage() {
               {hasDocumentInfo && (
                 <div className="rounded-xl border border-border bg-muted p-4 space-y-4">
                   <Row Icon={FileText} label="Référence officielle">
-                    <span className="font-mono">{data.reference}</span>
+                    <span className="font-mono">{formatDocumentReference(data.reference)}</span>
                     {data.docType && (
                       <span className="block text-xs font-medium text-muted-foreground">
                         {data.docType}
@@ -558,8 +555,7 @@ const RC_RCCM = COMPANY.rccm;
 const RC_NCC = COMPANY.ncc;
 
 function fmtDay(d: string) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : d || "—";
+  return /^\d{4}-\d{2}-\d{2}/.test(d) ? formatDate(d.slice(0, 10)) : d || "—";
 }
 
 function ReleveDetail({ releve }: { releve: NonNullable<VerifyResponse["releve"]> }) {

@@ -4,6 +4,7 @@
 // les en-têtes du modèle DGI) et sa pagination « Page x / n ».
 
 import { jsPDF } from "jspdf";
+import { formatDate } from "@/lib/format";
 import autoTable, { type RowInput } from "jspdf-autotable";
 
 import {
@@ -60,7 +61,7 @@ export function montantPdf(v: number | undefined | null): string {
   return n < 0 ? `(${s})` : s;
 }
 
-const dateFr = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
+const dateFr = (iso: string) => formatDate(iso.slice(0, 10));
 
 // Polices standard du PDF : jeu WinAnsi (Latin-1 et quelques signes). Un autre
 // caractère (« − » des libellés du TFT…) fait basculer jsPDF en Unicode et

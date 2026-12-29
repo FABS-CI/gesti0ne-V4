@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -218,7 +219,7 @@ function RapportsLogistique() {
                 ) : (
                   rows.map((r) => (
                     <TableRow key={r.tournee_id}>
-                      <TableCell className="font-mono text-xs">{r.reference}</TableCell>
+                      <TableCell className="font-mono text-xs">{formatDocumentReference(r.reference)}</TableCell>
                       <TableCell>{formatDate(r.date_tournee)}</TableCell>
                       <TableCell>{r.chauffeur_nom ?? "—"}</TableCell>
                       <TableCell>{r.statut}</TableCell>

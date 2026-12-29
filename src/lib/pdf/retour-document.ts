@@ -2,7 +2,7 @@
 import { CHARTE } from "./charte-documents";
 import { BaseDocument, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W } from "./base-document";
 import { retourOriginReference } from "@/lib/retour-document-data";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 
 export class RetourDocument extends BaseDocument {
   async drawContent() {
@@ -39,7 +39,7 @@ export class RetourDocument extends BaseDocument {
       const orig = (this.data as any).origin;
       if (orig.fac) {
         this.page.drawText("FACTURE D'ORIGINE", { x: MARGINS.x, y: y - 10, size: 8, font: this.fonts.bold, color: BODY.ardoise });
-        this.page.drawText(`N° : ${orig.fac.ref}`, { x: MARGINS.x, y: y - 27, size: 10, font: this.fonts.bold, color: BODY.nuit });
+        this.page.drawText(`N° : ${retourOriginReference(orig.fac.ref)}`, { x: MARGINS.x, y: y - 27, size: 10, font: this.fonts.bold, color: BODY.nuit });
         this.page.drawText(`Date : ${this.formatDate(orig.fac.date)}`, { x: MARGINS.x + 280, y: y - 27, size: 10, font: this.fonts.bold, color: BODY.nuit });
         let nextY = y - 45;
         for (const [label, source] of [["Commande", orig.cmd], ["Bon de livraison", orig.bl]] as const) {
@@ -111,10 +111,7 @@ export class RetourDocument extends BaseDocument {
   }
 
   formatDate(d: string | null | undefined): string {
-    if (!d) return "—";
-    const date = new Date(d);
-    if (isNaN(date.getTime())) return d;
-    return date.toLocaleDateString("fr-FR");
+    return formatDate(d);
   }
 
   drawSectionTitle(y: number, title: string): number {

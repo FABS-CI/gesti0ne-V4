@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -145,7 +146,7 @@ export function ClientHistoriqueTab({ clientId }: { clientId: string }) {
                 data.map((l) => (
                   <TableRow key={l.commande_id + l.produit_titre + l.date_commande}>
                     <TableCell>{formatDate(l.date_commande)}</TableCell>
-                    <TableCell className="font-mono text-xs">{l.commande_reference}</TableCell>
+                    <TableCell className="font-mono text-xs">{formatDocumentReference(l.commande_reference)}</TableCell>
                     <TableCell>{l.produit_titre}</TableCell>
                     <TableCell>
                       {l.niveau ? <Badge variant="outline">{l.niveau}</Badge> : "—"}

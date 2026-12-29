@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -173,7 +174,7 @@ export function ControleIntegriteCard() {
       <Dialog open={!!aNeutraliser} onOpenChange={(o) => !o && setANeutraliser(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Neutraliser l&apos;écriture {aNeutraliser?.reference}</DialogTitle>
+            <DialogTitle>Neutraliser l&apos;écriture {formatDocumentReference(aNeutraliser?.reference)}</DialogTitle>
             <DialogDescription>
               Une écriture inverse est passée à la même date et liée à l&apos;originale : la paire
               s&apos;annule dans la balance et reste consultable. Rien n&apos;est supprimé.

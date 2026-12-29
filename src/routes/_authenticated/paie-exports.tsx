@@ -1,4 +1,5 @@
 import { formatDocumentReference } from "@/lib/document-reference";
+import { normaliserObjetsExport } from "@/lib/export-normalisation";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -117,7 +118,7 @@ function ExportsPaiePage() {
       XLSX.utils.book_append_sheet(
         wb,
         XLSX.utils.json_to_sheet(
-          duMois.map((b) => ({
+          normaliserObjetsExport(duMois.map((b) => ({
             Référence: b.reference,
             Employé: b.employe_nom,
             "Début période": b.date_debut,
@@ -128,14 +129,14 @@ function ExportsPaiePage() {
             Retenues: num(b.retenues),
             "Net à payer": num(b.net_a_payer ?? b.salaire_net),
             "Coût employeur": num(b.cout_salarial),
-          })),
+          }))),
         ),
         "Livre de paie",
       );
       XLSX.utils.book_append_sheet(
         wb,
         XLSX.utils.json_to_sheet(
-          lignes.map((l) => ({
+          normaliserObjetsExport(lignes.map((l) => ({
             Référence: parId.get(l.bulletin_id)?.reference,
             Employé: parId.get(l.bulletin_id)?.employe_nom,
             Code: l.numero_rubrique,
@@ -144,7 +145,7 @@ function ExportsPaiePage() {
             Taux: l.taux,
             Gain: num(l.gain),
             Retenue: num(l.retenue),
-          })),
+          }))),
         ),
         "Détail des lignes",
       );

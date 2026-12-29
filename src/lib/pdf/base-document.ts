@@ -14,7 +14,7 @@ import {
   type RGB,
 } from "pdf-lib";
 import fabsLogoUrl from "@/assets/fabs-logo.png";
-import { formatFCFA, formatDate } from "@/lib/format";
+import { formatFCFA, formatDate, formatTime } from "@/lib/format";
 
 /** Toutes les dates des documents ERP : JJ/MM/AAAA */
 const formatDocDate = (d: string) => {
@@ -362,7 +362,7 @@ export class BaseDocument {
 
     const details = [
       { l: "Date", v: formatDocDate(this.data.date) },
-      { l: "Heure", v: this.data.heure ?? new Date().toLocaleTimeString("fr-FR", { hour: '2-digit', minute: '2-digit' }) },
+      { l: "Heure", v: this.data.heure ?? formatTime(new Date()) },
     ];
     
     if (this.data.type === "Bon de Réception" && this.data.statut) {
@@ -613,9 +613,7 @@ export class BaseDocument {
             });
           }
           if (!masquerDetailsCert) {
-            const dateFr = cert.certified_at
-              ? new Date(cert.certified_at).toLocaleDateString("fr-FR")
-              : "—";
+            const dateFr = formatDate(cert.certified_at);
             const hash = cert.canonical_hash ?? "";
             const hashCourt = hash ? `${hash.slice(0, 8).toUpperCase()}…${hash.slice(-4).toUpperCase()}` : "—";
             const lignesCert = [

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDate, formatFCFA } from "@/lib/format";
 
 import type { UseFormReturn, UseFieldArrayReturn } from "react-hook-form";
@@ -115,7 +116,7 @@ export function DocumentSection({ form, fa }: Props) {
                 )}
               >
                 {selected
-                  ? `${selected.reference} — ${formatDate(selected.date_facture)} — ${formatFCFA(selected.montant_total, false)} FCFA`
+                  ? `${formatDocumentReference(selected.reference)} — ${formatDate(selected.date_facture)} — ${formatFCFA(selected.montant_total, false)} FCFA`
                   : clientId
                     ? "Rechercher une facture…"
                     : "Sélectionnez d'abord un client"}
@@ -143,7 +144,7 @@ export function DocumentSection({ form, fa }: Props) {
                           )}
                         />
                         <div className="flex-1">
-                          <div className="font-medium">{f.reference}</div>
+                          <div className="font-medium">{formatDocumentReference(f.reference)}</div>
                           <div className="text-xs text-muted-foreground">
                             {formatDate(f.date_facture)} —{" "}
                             {formatFCFA(f.montant_total)} — {f.statut}

@@ -1,11 +1,9 @@
 import { BaseDocument, COLORS, MARGINS, PAGE, CONTENT_W, type DocBase } from "./base-document";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
+import { formatDocumentReference } from "@/lib/document-reference";
 
 function fmtDate(v?: string | null): string {
-  if (!v) return "—";
-  const d = new Date(v);
-  if (isNaN(d.getTime())) return String(v);
-  return d.toLocaleDateString("fr-FR");
+  return formatDate(v);
 }
 
 export type IncidentDocPayload = {
@@ -56,7 +54,7 @@ export class IncidentDocument extends BaseDocument {
   private drawInfoGrid(y: number): number {
     const p = this.payload;
     const rows: Array<[string, string]> = [
-      ["N° incident", p.numero || "—"],
+      ["N° incident", formatDocumentReference(p.numero) || "—"],
       ["Date / heure", `${fmtDate(p.dateIncident)}${p.heureIncident ? ` à ${p.heureIncident}` : ""}`],
       ["Type", p.typeIncident || "—"],
       ["Statut", p.statut?.label ?? "—"],
@@ -244,7 +242,7 @@ export class RapportIncidentsDocument extends BaseDocument {
     ];
 
     const lignes = p.lignes.map((l) => ({
-      code: l.numero,
+      code: formatDocumentReference(l.numero),
       designation: fmtDate(l.date),
       type: l.type,
       magasin: l.magasin ?? "—",

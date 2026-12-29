@@ -327,7 +327,7 @@ function SpecimensListPage() {
       <AlertDialog open={!!toCancel} onOpenChange={(o) => !o && setToCancel(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Annuler le spécimen {toCancel?.numero} ?</AlertDialogTitle>
+            <AlertDialogTitle>Annuler le spécimen {formatDocumentReference(toCancel?.numero)} ?</AlertDialogTitle>
             <AlertDialogDescription>
               Cette action réinjectera {toCancel?.total_quantite ?? 0} article(s) dans le stock.
             </AlertDialogDescription>

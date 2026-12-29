@@ -375,7 +375,6 @@ export function ColisageForm({
       <SectionHeader
         icon={PackageCheck}
         title={hasColis ? "Modifier le colisage" : "Créer le colisage"}
-        color="#3B82F6"
       />
       <CardContent className="pl-5 sm:pl-6">
         <fieldset disabled={!modifiable} className="contents">

@@ -96,7 +96,7 @@ export function ScopesTabV3({ profiles }: { profiles: Profile[] }) {
       ) : (
         <ScrollArea className="h-[60vh]">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-background">
+            <thead className="sticky top-0 bg-muted text-foreground">
               <tr>
                 <th className="w-64 py-2 text-left font-medium">Utilisateur</th>
                 {activeDepots.map((d) => (

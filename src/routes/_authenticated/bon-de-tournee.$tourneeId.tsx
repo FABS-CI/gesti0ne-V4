@@ -570,7 +570,7 @@ function FeuilleTourneePage() {
                   <td className="border p-1 font-mono">
                     {l.commande_reference ?? "—"}
                     {l.facture_reference ? (
-                      <div className="text-xs text-muted-foreground">{l.facture_reference}</div>
+                      <div className="text-xs text-muted-foreground">{formatDocumentReference(l.facture_reference)}</div>
                     ) : null}
                   </td>
                   <td className="border p-1">{l.client_nom ?? "—"}</td>

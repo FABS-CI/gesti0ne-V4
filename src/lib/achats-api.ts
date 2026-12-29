@@ -46,6 +46,8 @@ export type AchatLigne = {
   reference_produit: string | null;
   designation: string;
   quantite: number;
+  /** Quantité commandée au fournisseur ; null = non renseignée (jamais déduite). */
+  quantite_commandee?: number | null;
   prix_unitaire: number;
   /** Remise appliquée à la ligne, en pourcentage (0-100). */
   remise_pct: number;
@@ -62,6 +64,8 @@ export type ApprovisionnementLigneInput = {
   reference_produit?: string | null;
   designation: string;
   quantite: number;
+  /** Facultative : quantité commandée, pour l'état du bon de réception. */
+  quantite_commandee?: number | null;
   prix_unitaire: number;
   /** Remise en pourcentage (0-100). */
   remise_pct?: number;
@@ -238,6 +242,7 @@ export async function creerApprovisionnement(input: ApprovisionnementInput) {
       reference_produit: l.reference_produit ?? null,
       designation: l.designation,
       quantite: l.quantite,
+      quantite_commandee: l.quantite_commandee ?? null,
       prix_unitaire: l.prix_unitaire,
       remise_pct: l.remise_pct ?? 0,
     })),
@@ -261,6 +266,7 @@ export async function modifierApprovisionnement(id: string, input: Approvisionne
       reference_produit: l.reference_produit ?? null,
       designation: l.designation,
       quantite: l.quantite,
+      quantite_commandee: l.quantite_commandee ?? null,
       prix_unitaire: l.prix_unitaire,
       remise_pct: l.remise_pct ?? 0,
     })),

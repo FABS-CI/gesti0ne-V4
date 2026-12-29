@@ -3,7 +3,7 @@ import { formatDocumentReference } from "@/lib/document-reference";
 
 import { BaseDocument, BODY, roundedRect, COLORS, MARGINS, PAGE, CONTENT_W, CONTENT_BOTTOM } from "./base-document";
 import tamponUrl from "@/assets/tampon-comptabilite.png";
-import { formatFCFA } from "@/lib/format";
+import { formatFCFA, formatDate } from "@/lib/format";
 import { numberToLetters } from "./number-to-letters";
 
 export type ReceiptData = {
@@ -59,7 +59,7 @@ export class ReceiptDocument extends BaseDocument {
 
   async drawReceiptClient(y: number): Promise<number> {
     if (this.receiptData.isReprint) {
-      this.page.drawText(`Réimprimé le : ${new Date().toLocaleDateString("fr-FR")}`, {
+      this.page.drawText(`Réimprimé le : ${formatDate(new Date())}`, {
         x: PAGE.w - MARGINS.x - 100,
         y: y + 25,
         size: 7,
@@ -274,7 +274,7 @@ export class ReceiptDocument extends BaseDocument {
     // Payment Info
     this.page.drawText(`Mode : ${this.receiptData.paymentMethod}`, { x: MARGINS.x + 15, y: curY, size: 9, font: this.fonts.italic });
     curY -= 12;
-    this.page.drawText(`Référence : ${this.receiptData.paymentReference || "—"}`, { x: MARGINS.x + 15, y: curY, size: 9, font: this.fonts.italic });
+    this.page.drawText(`Référence : ${formatDocumentReference(this.receiptData.paymentReference) || "—"}`, { x: MARGINS.x + 15, y: curY, size: 9, font: this.fonts.italic });
 
     return y - boxH - 16;
   }

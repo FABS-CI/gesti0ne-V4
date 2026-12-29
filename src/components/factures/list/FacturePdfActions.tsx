@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDocumentReference } from "@/lib/document-reference";
 import { resteFacture, attachRetoursFactures, statutFactureAffiche } from "@/lib/facture-reste";
 import { toast } from "sonner";
 import { Receipt, Truck, CircleDollarSign, Loader2 } from "lucide-react";
@@ -134,7 +135,7 @@ export function FacturePdfActions({ facture: f, pdfState: st }: Props) {
         </Button>
       )}
       <SuperAdminDeleteButton
-        entityLabel={`la facture ${f.reference}`}
+        entityLabel={`la facture ${formatDocumentReference(f.reference)}`}
         onConfirm={() => deleteFactureDefinitif(f.facture_id)}
         invalidateKeys={[["factures"]]}
       />

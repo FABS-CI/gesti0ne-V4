@@ -256,7 +256,7 @@ export function EmployeForm({ employe }: { employe?: Employe }) {
         {/* IDENTITÉ */}
         <TabsContent value="identite">
           <Card>
-            <SectionHeader icon={UserCircle2} title="Identité" color="#3B82F6" />
+            <SectionHeader icon={UserCircle2} title="Identité" />
             <CardContent className="grid gap-4 sm:grid-cols-2 pl-5 sm:pl-6">
               <div className="sm:col-span-2 flex items-center gap-4">
                 <Avatar className="h-20 w-20">
@@ -358,7 +358,7 @@ export function EmployeForm({ employe }: { employe?: Employe }) {
         {/* CONTACT */}
         <TabsContent value="contact">
           <Card>
-            <SectionHeader icon={Phone} title="Contact" color="#0EA5E9" />
+            <SectionHeader icon={Phone} title="Contact" />
             <CardContent className="grid gap-4 sm:grid-cols-2 pl-5 sm:pl-6">
               <Field label="Lieu de résidence" full>
                 <Input
@@ -399,7 +399,7 @@ export function EmployeForm({ employe }: { employe?: Employe }) {
         {/* PROFESSIONNEL */}
         <TabsContent value="professionnel">
           <Card>
-            <SectionHeader icon={Briefcase} title="Informations professionnelles" color="#8B5CF6" />
+            <SectionHeader icon={Briefcase} title="Informations professionnelles" />
             <CardContent className="grid gap-4 sm:grid-cols-2 pl-5 sm:pl-6">
               <Field label="Service">
                 <Input
@@ -462,7 +462,7 @@ export function EmployeForm({ employe }: { employe?: Employe }) {
         {/* FINANCIER */}
         <TabsContent value="financier">
           <Card>
-            <SectionHeader icon={Banknote} title="Rémunération & paiement" color="#10B981" />
+            <SectionHeader icon={Banknote} title="Rémunération & paiement" />
             <CardContent className="grid gap-4 sm:grid-cols-2 pl-5 sm:pl-6">
               <Field label="Salaire de base (FCFA) *">
                 <Input
@@ -548,7 +548,7 @@ export function EmployeForm({ employe }: { employe?: Employe }) {
         {/* ADMINISTRATIF */}
         <TabsContent value="administratif">
           <Card>
-            <SectionHeader icon={IdCard} title="Administratif & sécurité sociale" color="#F97316" />
+            <SectionHeader icon={IdCard} title="Administratif & sécurité sociale" />
             <CardContent className="grid gap-4 sm:grid-cols-2 pl-5 sm:pl-6">
               <Field label="Niveau d'études" full>
                 <Input

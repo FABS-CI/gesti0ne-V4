@@ -1,3 +1,4 @@
+import { formatDocumentReference } from "@/lib/document-reference";
 import { formatDateTime } from "@/lib/format";
 import {
   Dialog,
@@ -80,7 +81,7 @@ export function OnlineUserDialog({
                   </TableCell>
                   <TableCell className="capitalize text-xs">{r.table_name}</TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
-                    {r.record_ref ?? r.record_id ?? "—"}
+                    {formatDocumentReference(r.record_ref ?? r.record_id) || "—"}
                   </TableCell>
                 </TableRow>
               ))}

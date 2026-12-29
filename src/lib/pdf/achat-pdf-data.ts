@@ -6,7 +6,7 @@ import type { DocBase } from "@/lib/pdf/fabsTemplates";
 type LignePdf = Pick<
   AchatLigne,
   "reference_produit" | "designation" | "quantite" | "prix_unitaire" | "remise_pct" | "total_ligne"
-> & { produits?: unknown };
+> & { produits?: unknown; quantite_commandee?: number | null | undefined };
 
 /** Code article de secours lu sur le produit joint, quand la ligne n'en a pas. */
 const codeProduit = (produits: unknown) =>
@@ -48,6 +48,8 @@ export function buildAchatPdfData(achat: Achat, lignes: LignePdf[]): AchatPdfDat
       codeArticle: l.reference_produit || codeProduit(l.produits),
       reference: l.designation,
       qte: Number(l.quantite),
+      // Quantité commandée : uniquement la valeur saisie dans l'ERP, jamais déduite.
+      ...(l.quantite_commandee != null ? { qteCommandee: Number(l.quantite_commandee) } : {}),
       prixUnitaire: Number(l.prix_unitaire),
       remisePct: Number(l.remise_pct ?? 0),
       montant: Number(l.total_ligne),
