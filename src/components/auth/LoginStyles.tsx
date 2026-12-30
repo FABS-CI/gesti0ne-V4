@@ -12,13 +12,9 @@ export function LoginStyles() {
       .login-page-root > :not(.login-fond):not(.login-voile) { position: relative; z-index: 1; }
 
       .login-card-box {
-        background: var(--login-glass); border: 1px solid var(--login-glass-border);
+        background: color-mix(in oklab, var(--login-glass) 75%, transparent); border: 1px solid var(--login-glass-border);
         backdrop-filter: blur(18px); box-shadow: var(--login-shadow);
       }
-      .login-brand { color: var(--login-blue); }
-      .login-page-root .fla-signature { font-size: clamp(11px, 3.2vw, 14px); max-width: 100%; }
-      .login-page-root .fla-signature::before, .login-page-root .fla-signature::after { display: none; }
-      .login-reserve { border-color: var(--login-glass-border); }
       .login-card-box input[type="email"], .login-card-box input[type="password"], .login-card-box input[type="text"] {
         height: 48px; border-radius: 12px; font-size: 16px; background: var(--login-field); border-color: var(--login-field-border);
         transition: border-color .2s ease, box-shadow .2s ease;

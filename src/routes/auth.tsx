@@ -277,17 +277,15 @@ function AuthPage() {
       <LoginStyles />
       <img className="login-fond" src={guideBackground.url} width={1317} height={1874} alt="" fetchPriority="high" aria-hidden="true" />
       <div className="login-voile" aria-hidden="true" />
+      <div className="mb-7 flex flex-col items-center text-center">
+        <LogoAnimation logo={LOGO_ORIGINAL_TRANSPARENT} signature className="w-[min(86vw,400px)]" />
+      </div>
       <div
         data-testid="login-card"
-        className="login-card-box w-full max-w-[460px] rounded-[28px] p-8 sm:p-10"
+        className="login-card-box w-full max-w-[400px] rounded-[16px] p-8"
       >
-        <div className="login-identite mb-7 flex flex-col items-center text-center">
-          <LogoAnimation logo={LOGO_ORIGINAL_TRANSPARENT} signature className="w-full max-w-[270px]" />
-          <p className="login-brand mt-5 text-2xl font-semibold tracking-tight">GESTI-ONE</p>
-          <p className="mt-1 text-[11px] font-medium tracking-[0.2em] text-muted-foreground">ERP FABS-CI</p>
-        </div>
-        <h1 className="text-center font-sans text-xl font-semibold tracking-tight text-foreground">Connexion à votre espace</h1>
-        <p className="mb-7 mt-2 text-center text-sm text-muted-foreground">Accédez à votre espace GESTI-ONE.</p>
+        <h1 className="font-sans text-2xl font-semibold tracking-tight text-primary">Connexion</h1>
+        <p className="mb-6 mt-1.5 text-sm text-muted-foreground">Accédez à votre espace GESTI-ONE.</p>
 
         <LoginForm
           email={email}
@@ -304,7 +302,6 @@ function AuthPage() {
           setRemember={setRemember}
           authReady={authReady}
         />
-        <p className="login-reserve mt-6 border-t pt-5 text-center text-xs text-muted-foreground">Accès réservé aux utilisateurs autorisés</p>
       </div>
       <footer className="login-pied mt-7 rounded-full px-4 py-1.5 text-center text-xs text-muted-foreground">
         <p>
