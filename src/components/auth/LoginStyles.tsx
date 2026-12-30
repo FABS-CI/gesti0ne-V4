@@ -12,8 +12,8 @@ export function LoginStyles() {
       .login-page-root > :not(.login-fond):not(.login-voile) { position: relative; z-index: 1; }
 
       .login-card-box {
-        background: color-mix(in oklab, var(--login-glass) 75%, transparent); border: 1px solid var(--login-glass-border);
-        backdrop-filter: blur(18px); box-shadow: var(--login-shadow);
+        background: var(--login-glass); border: 1px solid var(--login-glass-border);
+        backdrop-filter: blur(6px); box-shadow: inset 0 1px 0 var(--login-glass-border), var(--login-shadow);
       }
       .login-card-box input[type="email"], .login-card-box input[type="password"], .login-card-box input[type="text"] {
         height: 48px; border-radius: 12px; font-size: 16px; background: var(--login-field); border-color: var(--login-field-border);
