@@ -9,6 +9,29 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Connexion uniquement : palette institutionnelle et surfaces en verre. */
+:root {
+  --login-blue: oklch(0.33 0.22 269);
+  --login-orange: oklch(0.64 0.21 39);
+  --login-white: oklch(1 0 0);
+  --login-glass: oklch(1 0 0 / 0.78);
+  --login-glass-border: oklch(1 0 0 / 0.8);
+  --login-field: oklch(1 0 0 / 0.76);
+  --login-field-border: oklch(0.33 0.22 269 / 0.16);
+  --login-veil: oklch(0.97 0.015 75 / 0.38);
+  --login-shadow: 0 24px 80px -20px oklch(0.25 0.05 269 / 0.24), 0 2px 8px oklch(0.25 0.05 269 / 0.06);
+  --login-button: linear-gradient(115deg, oklch(0.39 0.22 269), oklch(0.3 0.2 269));
+  --login-button-shadow: 0 6px 18px -5px oklch(0.33 0.22 269 / 0.35);
+}
+.dark {
+  --login-blue: oklch(0.78 0.12 269);
+  --login-glass: oklch(0.22 0.035 269 / 0.86);
+  --login-glass-border: oklch(1 0 0 / 0.22);
+  --login-field: oklch(0.19 0.025 269 / 0.8);
+  --login-field-border: oklch(0.78 0.12 269 / 0.3);
+  --login-veil: oklch(0.18 0.025 269 / 0.62);
+}
+
 /*
  * Design system definition.
  *

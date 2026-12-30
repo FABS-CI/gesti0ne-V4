@@ -1,5 +1,10 @@
 # Audit ERP — module par module
 
+## Connexion en verre dépoli — 30 décembre 2026
+- [x] Extraire la page « VERSION COURTE DE L’ABIDJANAISE » et moderniser uniquement /auth, sans changer le formulaire ni l’authentification
+- [x] Vérifier ordinateur, téléphone, mode sombre, validation des champs vides, affichage du mot de passe, mémorisation, aide et navigation de récupération ; quatre tests existants réussis
+- [ ] Connexion valide et redirection réelle : nécessitent des identifiants de contrôle autorisés
+
 ## Normalisation globale dates et références — 17 décembre 2026
 - [x] Auditer les formats dispersés et les références longues dans les écrans, PDF et exports, sans modifier les données historiques
 - [x] Centraliser JJ/MM/AAAA, JJ/MM/AAAA HH:mm et HH:mm ; conserver les dates enregistrées et les périodes mensuelles françaises
